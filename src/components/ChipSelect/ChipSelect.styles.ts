@@ -1,9 +1,9 @@
 import styled from 'styled-components/native';
 import { spacing, typography } from '../../constants';
 
-export const Wrapper = styled.View`
+export const Wrapper = styled.View<{ $wrap: boolean }>`
   flex-direction: row;
-  flex-wrap: wrap;
+  flex-wrap: ${({ $wrap }) => ($wrap ? 'wrap' : 'nowrap')};
   gap: ${spacing.sm}px;
 `;
 

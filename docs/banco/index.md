@@ -14,6 +14,8 @@ auth.users
 └── workout_sessions (1:N)
     ├── workout_session_weights (1:N)
     └── workout_session_feedback (1:1)
+
+exercises (catálogo global, sem user_id, somente leitura no app)
 ```
 
 ## Tabelas
@@ -28,6 +30,7 @@ auth.users
 | [workout_sessions](workout-sessions.md) | Sessões de treino finalizadas | A criar | workoutService (a criar) | [sessão de treino](../funcionalidades/sessao-treino.md) |
 | [workout_session_weights](workout-session-weights.md) | Cargas por exercício por sessão | A criar | workoutService (a criar) | — |
 | [workout_session_feedback](workout-session-feedback.md) | Feedback da sessão (intensidade, exercícios difíceis, comentário) | Integrada | workoutService | [feedback de treino](../funcionalidades/feedback-treino.md) |
+| [exercises](exercises.md) | Catálogo global de exercícios (seed do scrapper) | A criar | exerciseService | — |
 
 ## RLS (Row Level Security)
 
@@ -36,5 +39,7 @@ Todas as tabelas devem ter RLS habilitado com política:
 - `INSERT`: `auth.uid() = user_id`
 - `UPDATE`: `auth.uid() = user_id`
 - `DELETE`: `auth.uid() = user_id`
+
+Exceção: `exercises` é um catálogo global. Só tem política de `SELECT` para `authenticated`, e a escrita acontece apenas via SQL Editor.
 
 Para tabelas sem `user_id` direto (workout_plan_days, workout_plan_exercises, etc.), o RLS deve ser via JOIN com a tabela pai até chegar em `user_id`.

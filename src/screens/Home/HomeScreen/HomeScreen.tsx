@@ -542,6 +542,17 @@ const HomeScreen: React.FC = () => {
             <ProfileMenuDivider />
             <ProfileMenuItem
               onPress={() => {
+                setShowProfileMenu(false);
+                navigation.navigate('Exercises');
+              }}
+              accessibilityLabel="Exercícios"
+            >
+              <MaterialCommunityIcons name="dumbbell" size={20} color={colors.text} />
+              <ProfileMenuItemText>Exercícios</ProfileMenuItemText>
+            </ProfileMenuItem>
+            <ProfileMenuDivider />
+            <ProfileMenuItem
+              onPress={() => {
                 toggleTheme().finally(() => {
                   setShowProfileMenu(false);
                 });

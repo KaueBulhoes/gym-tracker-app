@@ -3,6 +3,7 @@ import React, { useEffect } from 'react';
 import { ActivityIndicator } from 'react-native';
 import { colors } from '../../constants';
 import ResetPasswordScreen from '../../screens/Auth/ResetPasswordScreen/ResetPasswordScreen';
+import ExercisesScreen from '../../screens/Exercises/ExercisesScreen';
 import HomeScreen from '../../screens/Home/HomeScreen';
 import OnboardingScreen from '../../screens/Onboarding/OnboardingScreen';
 import SettingsScreen from '../../screens/Settings/SettingsScreen';
@@ -58,6 +59,7 @@ const AppNavigator: React.FC = () => {
             <Stack.Screen name="ActiveWorkout" component={ActiveWorkoutScreen} />
             <Stack.Screen name="WorkoutFeedback" component={WorkoutFeedbackScreen} />
             <Stack.Screen name="Statistics" component={StatisticsScreen} />
+            <Stack.Screen name="Exercises" component={ExercisesScreen} />
             <Stack.Screen name="ResetPassword" component={ResetPasswordScreen} />
         </Stack.Navigator>
     );

@@ -17,7 +17,8 @@ App
     │   ├── BottomBar (Planos) → WorkoutPlans
     │   ├── BottomBar (Começar) → ActiveWorkout
     │   ├── BottomBar (Estatísticas) → Statistics
-    │   └── Menu perfil → Settings
+    │   ├── Menu perfil → Settings
+    │   └── Menu perfil → Exercises
     ├── Settings
     ├── WorkoutPlans → AddWorkoutPlan (criar novo)
     ├── AddWorkoutPlan → AddWorkoutExercises
@@ -25,7 +26,8 @@ App
     ├── WorkoutDay
     ├── ActiveWorkout → WorkoutFeedback (ao finalizar)
     ├── WorkoutFeedback → Home (após salvar feedback)
-    └── Statistics
+    ├── Statistics
+    └── Exercises
 ```
 
 ## Telas implementadas
@@ -46,3 +48,4 @@ App
 | [Onboarding](onboarding.md) | `src/screens/Onboarding/OnboardingScreen/` | profileStore.saveProfile | profiles |
 | [Configurações](settings.md) | `src/screens/Settings/SettingsScreen/` | profileStore, authStore | profiles, auth.users |
 | [Estatísticas](statistics.md) | `src/screens/Statistics/StatisticsScreen/` | workoutStore, profileStore, useHomeStats | — (client-side) |
+| [Exercícios](exercicios.md) | `src/screens/Exercises/ExercisesScreen/` | exerciseStore.loadCatalog | exercises |

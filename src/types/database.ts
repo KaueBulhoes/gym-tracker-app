@@ -86,3 +86,23 @@ export type FeedbackRow = {
   comment: string | null;
   created_at: string;
 };
+
+// Catálogo global de exercícios (tabela `exercises`)
+export type CatalogExerciseRow = {
+  id: string;
+  name: string;
+  muscle_group: string;
+  target_muscle: string;
+  secondary_muscles: string[];
+  equipment: string;
+  equipment_category: string;
+  exercise_kind: string;
+  source_name: string;
+  source_url: string | null;
+  media_url: string | null;
+  // Opcionais: só existem depois da migration 005
+  preparation?: string[] | null;
+  execution?: string[] | null;
+  tips?: string[] | null;
+  created_at: string;
+};

@@ -9,7 +9,7 @@ Tela principal do app após login. Vê métricas do seu treino e lista dos trein
 
 ## Seções
 
-1. **Header** — Boas-vindas com nome do usuário, botão de perfil/logout
+1. **Header** — Boas-vindas com nome do usuário e botão de perfil, que abre o menu com: Editar perfil, Exercícios, Dark/Light Mode, Manter tela ativa e Sair
 2. **Meta Semanal** — Card roxo com progresso X/Y, barra de progresso e texto motivacional
 3. **Métricas** — 2 cards: último treino (nome do dia ou "-") e total de treinos no mês
 4. **Começar Treino** — Card destacado visível quando há planos salvos mas nenhum treino iniciado. Botão ativa `lastCompleted` no store
@@ -38,4 +38,4 @@ Tela principal do app após login. Vê métricas do seu treino e lista dos trein
 ## Navegação
 
 - **Vem de:** RootNavigator (quando há sessão ativa)
-- **Vai para:** [Adicionar Plano de Treino](add-workout-plan.md) (FAB +) | LoginScreen (logout)
+- **Vai para:** [Adicionar Plano de Treino](add-workout-plan.md) (FAB +) | [Configurações](settings.md) (menu → Editar perfil) | [Exercícios](exercicios.md) (menu → Exercícios) | LoginScreen (logout)

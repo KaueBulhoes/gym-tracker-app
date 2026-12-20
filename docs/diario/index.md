@@ -15,3 +15,8 @@ Registro cronológico do progresso do projeto.
 - [2026-04-13 (Estatísticas)](2026-04-13-estatisticas.md) — Tela de estatísticas e métricas customizáveis na Home
 - [2026-04-13 (Recuperação)](2026-04-13-recuperacao-senha.md) — Fluxo completo de recuperação e redefinição de senha com deep link
 - [2026-04-27](2026-04-27.md) — Tema Dark/Light + theming completo + tela de Feedback de Treino (intensidade, dificuldade, comentário)
+
+## 2026-12
+
+- [2026-12-19](2026-12-19.md) — Catálogo de exercícios no Supabase (454 exercícios do scrapper) + tela Exercícios no menu do perfil
+- [2026-12-20](2026-12-20.md) — Instruções em PT-BR (349 exercícios) + modal de detalhe do exercício

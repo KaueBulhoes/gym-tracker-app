@@ -27,6 +27,7 @@ export const linking: LinkingOptions<RootLinkingParamList> = {
       WorkoutDay: 'workout-day',
       ActiveWorkout: 'active-workout',
       Statistics: 'statistics',
+      Exercises: 'exercises',
     },
   },
 };

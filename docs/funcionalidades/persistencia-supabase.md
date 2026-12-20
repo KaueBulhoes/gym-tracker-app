@@ -16,6 +16,9 @@ Todos os dados do usuário (perfil, planos de treino, sessões de treino e carga
 | Store | `src/stores/profileStore.ts` | Estado do perfil com loading/error + async actions |
 | Store | `src/stores/workoutStore.ts` | Estado de treinos com loading/error + async actions |
 | Store | `src/stores/authStore.ts` | Reset dos stores no signOut |
+| Service | `src/services/exerciseService.ts` | Leitura do catálogo global de exercícios |
+| Store | `src/stores/exerciseStore.ts` | Catálogo de exercícios em memória (carrega 1x por sessão) |
+| Util | `src/utils/exerciseMapper.ts` | Row de `exercises` → `CatalogExercise` |
 | Util | `src/utils/caseMapper.ts` | Conversão snake_case ↔ camelCase + datas BR ↔ ISO |
 | Types | `src/types/database.ts` | Tipos das rows do banco (snake_case) |
 | Nav | `src/navigation/AppNavigator/AppNavigator.tsx` | Carrega dados no startup, mostra loading |
@@ -29,6 +32,7 @@ Todos os dados do usuário (perfil, planos de treino, sessões de treino e carga
 - `exercise_rep_schemes` — blocos de reps para drop sets
 - `workout_sessions` — sessões finalizadas
 - `workout_session_weights` — cargas por exercício
+- `exercises` — catálogo global de exercícios (somente leitura, populado por seed), ver [exercises](../banco/exercises.md)
 
 ## Fluxo de dados
 
@@ -36,4 +40,5 @@ Todos os dados do usuário (perfil, planos de treino, sessões de treino e carga
 2. **Onboarding:** saveProfile → INSERT profiles → navega para Home
 3. **Criar plano:** draft local → saveDraft → INSERT sequencial (plan → days → exercises → schemes) → re-fetch
 4. **Treinar:** finishWorkout → INSERT session + weights
-5. **Sign out:** reset profile + workout stores → volta para auth
+5. **Catálogo de exercícios:** ao abrir a tela Exercícios, loadCatalog → SELECT exercises (só na primeira vez por sessão)
+6. **Sign out:** reset profile + workout + exercise stores → volta para auth

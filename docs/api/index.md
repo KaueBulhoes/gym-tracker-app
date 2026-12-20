@@ -10,6 +10,7 @@ Registro de todos os services e integração com Supabase.
 | [Auth Service](auth-service.md) | `src/services/authService.ts` | authStore | auth.users |
 | [Profile Service](profile-service.md) | `src/services/profileService.ts` | profileStore | profiles |
 | [Workout Service](workout-service.md) | `src/services/workoutService.ts` | workoutStore | workout_plans, workout_plan_days, workout_plan_exercises, exercise_rep_schemes, workout_sessions, workout_session_weights, workout_session_feedback |
+| [Exercise Service](exercise-service.md) | `src/services/exerciseService.ts` | exerciseStore | exercises |
 | [Case Mapper](case-mapper.md) | `src/utils/caseMapper.ts` | profileService, workoutService | — |
 
 ## Stores
@@ -20,6 +21,7 @@ Registro de todos os services e integração com Supabase.
 | [Profile Store](profile-store.md) | `src/stores/profileStore.ts` | OnboardingScreen, HomeScreen, SettingsScreen, AppNavigator | Supabase (profiles) |
 | [Workout Store](workout-store.md) | `src/stores/workoutStore.ts` | HomeScreen, WorkoutPlans, AddWorkoutPlan, AddWorkoutExercises, WorkoutDay, ActiveWorkout | Supabase (7 tabelas) |
 | [Theme Store](theme-store.md) | `src/stores/themeStore.ts` | App.tsx, HomeScreen | AsyncStorage |
+| [Exercise Store](exercise-store.md) | `src/stores/exerciseStore.ts` | ExercisesScreen | Supabase (exercises), só leitura |
 
 ## Tabelas Supabase
 
@@ -35,3 +37,4 @@ Documentação detalhada de cada tabela em [docs/banco/](../banco/index.md).
 | [workout_sessions](../banco/workout-sessions.md) | Integrada | workoutService | Sessões de treino finalizadas |
 | [workout_session_weights](../banco/workout-session-weights.md) | Integrada | workoutService | Cargas por exercício por sessão |
 | [workout_session_feedback](../banco/workout-session-feedback.md) | Integrada | workoutService | Feedback da sessão (intensidade, exercícios difíceis, comentário) |
+| [exercises](../banco/exercises.md) | A criar (migrations 003/004) | exerciseService | Catálogo global de exercícios |

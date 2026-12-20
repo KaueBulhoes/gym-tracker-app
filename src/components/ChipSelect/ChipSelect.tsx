@@ -6,15 +6,19 @@ interface ChipItem {
   label: string;
 }
 
-interface SingleSelectProps {
+interface BaseProps {
   items: ChipItem[];
+  // false = uma linha só (use dentro de ScrollView horizontal)
+  wrap?: boolean;
+}
+
+interface SingleSelectProps extends BaseProps {
   multiple?: false;
   selected: string;
   onSelect: (value: string) => void;
 }
 
-interface MultiSelectProps {
-  items: ChipItem[];
+interface MultiSelectProps extends BaseProps {
   multiple: true;
   selected: string[];
   onSelect: (values: string[]) => void;
@@ -23,7 +27,7 @@ interface MultiSelectProps {
 type ChipSelectProps = SingleSelectProps | MultiSelectProps;
 
 const ChipSelect: React.FC<ChipSelectProps> = (props) => {
-  const { items, multiple } = props;
+  const { items, multiple, wrap = true } = props;
 
   const isSelected = (value: string) =>
     multiple ? props.selected.includes(value) : props.selected === value;
@@ -41,7 +45,7 @@ const ChipSelect: React.FC<ChipSelectProps> = (props) => {
   };
 
   return (
-    <Wrapper>
+    <Wrapper $wrap={wrap}>
       {items.map(({ value, label }) => {
         const active = isSelected(value);
         return (

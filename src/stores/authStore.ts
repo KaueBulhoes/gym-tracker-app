@@ -2,6 +2,7 @@ import type { Session, User } from '@supabase/supabase-js';
 import { create } from 'zustand';
 import { authService } from '../services/authService';
 import { AppError } from '../types/errors';
+import { useExerciseStore } from './exerciseStore';
 import { useProfileStore } from './profileStore';
 import { useWorkoutStore } from './workoutStore';
 
@@ -104,6 +105,7 @@ export const useAuthStore = create<AuthState>(set => ({
       await authService.signOut();
       useProfileStore.getState().reset();
       useWorkoutStore.getState().reset();
+      useExerciseStore.getState().reset();
       set({
         user: null,
         session: null,
