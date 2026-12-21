@@ -12,7 +12,7 @@ import { useKeepAwakeStore } from './src/stores/keepAwakeStore';
 import { useThemeStore } from './src/stores/themeStore';
 import { useKeepAwake } from './src/hooks/useKeepAwake';
 import { navigationRef } from './src/navigation/navigationRef';
-import { startRestNotificationSync } from './src/stores/restNotificationSync';
+import { startRestNotificationSync } from './src/services/restNotificationSync';
 import RootNavigator from './src/navigation/RootNavigator';
 
 const App: React.FC = () => {

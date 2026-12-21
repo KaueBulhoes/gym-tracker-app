@@ -70,7 +70,7 @@
 ### `startActiveRest(seconds): void` / `clearActiveRest(): void`
 - **O que faz:** grava/limpa `activeWorkout.rest = { endsAt, totalSeconds, minimized: false }` e persiste
 - **Usada em:** hook `useRestTimer` (ActiveWorkoutScreen). O hook chama `clearActiveRest` quando o tempo restante chega a 0
-- **Notificações (desde 2026-12-21):** as actions não chamam o notifee diretamente. `src/stores/restNotificationSync.ts` assina o store e agenda/cancela as notificações sempre que `rest.endsAt` muda (ver [notificationService](notification-service.md))
+- **Notificações (desde 2026-12-21):** as actions não chamam o notifee diretamente. `src/services/restNotificationSync.ts` assina o store e agenda/cancela as notificações sempre que `rest.endsAt` muda (ver [notificationService](notification-service.md))
 
 ### `setActiveRestMinimized(minimized): void`
 - **O que faz:** grava `activeWorkout.rest.minimized` e persiste. Não faz nada sem descanso ou se o valor já é o mesmo (2026-12-21, F2)

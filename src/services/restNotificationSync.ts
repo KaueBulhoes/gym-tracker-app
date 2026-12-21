@@ -1,6 +1,6 @@
-import { notificationService } from '../services/notificationService';
+import { notificationService } from './notificationService';
 import { getRestNotificationChange } from '../utils/restAlert';
-import { useWorkoutStore } from './workoutStore';
+import { useWorkoutStore } from '../stores/workoutStore';
 
 /**
  * Keeps the rest notifications (F3) in sync with `activeWorkout.rest`.

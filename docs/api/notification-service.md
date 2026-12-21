@@ -34,7 +34,7 @@ A trigger usa `alarmManager.type`:
 
 | Origem | Arquivo | Quando |
 |--------|---------|--------|
-| Sincronização com o store | `src/stores/restNotificationSync.ts` | Observa `activeWorkout.rest`: `endsAt` novo agenda e `rest` virando `null` cancela. Cobre iniciar descanso, pular, fim do descanso, finalizar, zerar, trocar de dia, logout e hidratação. Iniciado em `App.tsx` |
+| Sincronização com o store | `src/services/restNotificationSync.ts` | Observa `activeWorkout.rest`: `endsAt` novo agenda e `rest` virando `null` cancela. Cobre iniciar descanso, pular, fim do descanso, finalizar, zerar, trocar de dia, logout e hidratação. Iniciado em `App.tsx` |
 | Hook do descanso | `src/hooks/useRestTimer.ts` | `cancelRestEndAlert` a 1,5s do fim com o app em primeiro plano; vibra no fim |
 | Navegação | `src/hooks/useRestNotificationNavigation.ts` | Usa `onRestNotificationPress` e o `navigationRef` (`src/navigation/navigationRef.ts`) para abrir `ActiveWorkout` |
 

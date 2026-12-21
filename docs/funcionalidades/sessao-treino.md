@@ -20,7 +20,7 @@ O progresso do treino ativo é persistido localmente para evitar perda ao sair d
 | Modal     | `src/screens/Workout/components/RestTimerModal/`                  | Modal do descanso (minimizável, F2) |
 | Componente | `src/screens/Workout/components/RestHeaderBadge/`                | Caixinha do descanso minimizado no header |
 | Service   | `src/services/notificationService.ts`                             | Notificação do fim do descanso e contagem regressiva (notifee, F3) |
-| Sync      | `src/stores/restNotificationSync.ts`                              | Agenda/cancela as notificações quando `activeWorkout.rest` muda |
+| Sync      | `src/services/restNotificationSync.ts`                              | Agenda/cancela as notificações quando `activeWorkout.rest` muda |
 | Tipos     | `src/types/workout.ts`                                            | `WorkoutSession`, `ExerciseWeight`, `ActiveWorkout`                                                         |
 | Home      | `src/screens/Home/HomeScreen/HomeScreen.tsx`                      | Botões de navegação para iniciar ou retomar treino                                                          |
 | Navegação | `src/navigation/AppNavigator/AppNavigator.tsx`                    | Reidrata treino ativo salvo no bootstrap                                                                    |
