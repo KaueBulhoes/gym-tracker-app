@@ -8,19 +8,26 @@ import type { ExerciseDuration, ExerciseTimer } from '../types/workout';
 
 const toIso = (now: number): string => new Date(now).toISOString();
 
-export const computeExerciseSeconds = (
+/** Exact elapsed seconds (with fractions) — used to accumulate across pauses. */
+const computeExactExerciseSeconds = (
   timer: ExerciseTimer,
   now: number,
 ): number => {
   if (!timer.resumedAt) {
-    return Math.max(0, Math.floor(timer.accumulatedSeconds));
+    return Math.max(0, timer.accumulatedSeconds);
   }
   const resumedAtMs = Date.parse(timer.resumedAt);
   const running = Number.isNaN(resumedAtMs)
     ? 0
-    : Math.max(0, Math.floor((now - resumedAtMs) / 1000));
-  return Math.max(0, Math.floor(timer.accumulatedSeconds) + running);
+    : Math.max(0, (now - resumedAtMs) / 1000);
+  return Math.max(0, timer.accumulatedSeconds + running);
 };
+
+/** Whole seconds for display and persistence. */
+export const computeExerciseSeconds = (
+  timer: ExerciseTimer,
+  now: number,
+): number => Math.floor(computeExactExerciseSeconds(timer, now));
 
 export const createExerciseTimer = (
   groupId: string,
@@ -41,7 +48,7 @@ export const pauseExerciseTimer = (
   }
   return {
     ...timer,
-    accumulatedSeconds: computeExerciseSeconds(timer, now),
+    accumulatedSeconds: computeExactExerciseSeconds(timer, now),
     resumedAt: null,
   };
 };

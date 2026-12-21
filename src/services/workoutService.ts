@@ -435,6 +435,13 @@ export const workoutService = {
   },
 
   async saveSession(session: WorkoutSession): Promise<WorkoutSession> {
+    // Supabase has no client-side transactions: if a child insert fails, delete
+    // the session row (ON DELETE CASCADE cleans children) so a retry won't
+    // create a duplicate session.
+    const rollbackSession = async (id: string) => {
+      await supabase.from('workout_sessions').delete().eq('id', id);
+    };
+
     const userId = await getUserId();
 
     // 1. Insert session
@@ -459,6 +466,7 @@ export const workoutService = {
         .insert(weightInserts);
 
       if (weightsError) {
+        await rollbackSession(sessionId);
         throw mapDatabaseError(weightsError);
       }
     }
@@ -473,6 +481,7 @@ export const workoutService = {
         .insert(timeInserts);
 
       if (timesError) {
+        await rollbackSession(sessionId);
         throw mapDatabaseError(timesError);
       }
     }
@@ -484,6 +493,7 @@ export const workoutService = {
         .insert(feedbackToRow(session.feedback, sessionId));
 
       if (feedbackError) {
+        await rollbackSession(sessionId);
         throw mapDatabaseError(feedbackError);
       }
     }

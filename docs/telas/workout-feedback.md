@@ -23,7 +23,7 @@ Se o usuário voltar pelo botão do header, retorna ao treino ativo (que está p
 
 | Recurso | Tipo | Descrição |
 | ------- | ---- | --------- |
-| `useWorkoutStore.activeWorkout` | Store | Lê dados do treino para construir a sessão (planId, dayName, startedAt, elapsedSeconds, exerciseWeights) |
+| `useWorkoutStore.activeWorkout` | Store | Lê dados do treino para construir a sessão (planId, dayName, startedAt, accumulatedSeconds/resumedAt via `computeElapsedSeconds`, exerciseWeights, exerciseDurations) |
 | `useWorkoutStore.plans` | Store | Lê o plano do treino para listar exercícios disponíveis no dropdown de dificuldade |
 | `useWorkoutStore.finishWorkout(session)` | Store | Salva sessão + feedback (a session agora carrega `feedback` no payload) |
 | `workout_session_feedback` | Tabela | Persistido via [workoutService.saveSession](../api/workout-service.md) |
