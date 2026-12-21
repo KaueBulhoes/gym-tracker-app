@@ -7,6 +7,7 @@ interface ButtonProps {
   title: string;
   onPress: () => void;
   variant?: 'primary' | 'outline';
+  size?: 'md' | 'sm';
   isLoading?: boolean;
   disabled?: boolean;
   style?: ViewStyle;
@@ -16,6 +17,7 @@ const Button: React.FC<ButtonProps> = ({
   title,
   onPress,
   variant = 'primary',
+  size = 'md',
   isLoading = false,
   disabled = false,
   style,
@@ -30,6 +32,7 @@ const Button: React.FC<ButtonProps> = ({
       accessibilityLabel={title}
       accessibilityRole="button"
       $variant={variant}
+      $size={size}
       $isDisabled={isDisabled}
       style={style}
     >
@@ -39,7 +42,7 @@ const Button: React.FC<ButtonProps> = ({
           size="small"
         />
       ) : (
-        <Title $variant={variant} $isDisabled={isDisabled}>
+        <Title $variant={variant} $size={size} $isDisabled={isDisabled}>
           {title}
         </Title>
       )}

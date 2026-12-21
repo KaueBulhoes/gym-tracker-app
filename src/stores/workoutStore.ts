@@ -9,10 +9,13 @@ import type {
 } from '../types/workout';
 import { AppError } from '../types/errors';
 import { workoutService } from '../services/workoutService';
+import {
+  accumulateRunningSegment,
+  buildRest,
+  normalizeStoredActiveWorkout,
+} from '../utils/workoutTimer';
 
 const ACTIVE_WORKOUT_STORAGE_KEY = '@gymtracker:active-workout';
-
-let activeWorkoutTicker: ReturnType<typeof setInterval> | null = null;
 
 const saveActiveWorkout = async (activeWorkout: ActiveWorkout | null) => {
   if (!activeWorkout) {
@@ -38,6 +41,11 @@ interface WorkoutState {
   sessions: WorkoutSession[];
   activeWorkout: ActiveWorkout | null;
   isLoading: boolean;
+  /** True after the first loadPlans/loadSessions attempt finished (success or error). */
+  isPlansLoaded: boolean;
+  isSessionsLoaded: boolean;
+  /** True once hydrateActiveWorkout finished reading AsyncStorage (any outcome). */
+  isActiveWorkoutHydrated: boolean;
   error: string | null;
 
   editingPlanId: string | null;
@@ -65,10 +73,14 @@ interface WorkoutState {
   ) => void;
   pauseActiveWorkout: () => void;
   resumeActiveWorkout: () => void;
+  startActiveRest: (seconds: number) => void;
+  clearActiveRest: () => void;
+  setActiveRestMinimized: (minimized: boolean) => void;
   cancelActiveWorkout: () => void;
   setActivePlan: (planId: string) => Promise<void>;
   renewPlan: (planId: string, days: number) => Promise<void>;
   dismissExpiry: (planId: string) => Promise<void>;
+  updateExerciseTiming: (updater: (current: ActiveWorkout) => ExerciseTimingPatch) => void;
 
   // Sync (local only)
   startDraft: (
@@ -88,6 +100,10 @@ interface WorkoutState {
   reset: () => void;
 }
 
+type ExerciseTimingPatch = Partial<
+  Pick<ActiveWorkout, 'exerciseTimer' | 'exerciseTimers' | 'exerciseDurations'>
+>;
+
 const createEmptyDay = (name: string): WorkoutDay => ({
   name,
   description: null,
@@ -97,34 +113,6 @@ const createEmptyDay = (name: string): WorkoutDay => ({
 });
 
 export const useWorkoutStore = create<WorkoutState>((set, get) => {
-  const stopTicker = () => {
-    if (activeWorkoutTicker) {
-      clearInterval(activeWorkoutTicker);
-      activeWorkoutTicker = null;
-    }
-  };
-
-  const startTicker = () => {
-    stopTicker();
-    activeWorkoutTicker = setInterval(() => {
-      const current = get().activeWorkout;
-      if (!current || current.isPaused) {
-        return;
-      }
-
-      const next: ActiveWorkout = {
-        ...current,
-        elapsedSeconds: current.elapsedSeconds + 1,
-      };
-
-      set({ activeWorkout: next });
-
-      if (next.elapsedSeconds % 5 === 0) {
-        saveActiveWorkout(next).catch(() => undefined);
-      }
-    }, 1000);
-  };
-
   return {
     plans: [],
     draft: null,
@@ -133,28 +121,41 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => {
     sessions: [],
     activeWorkout: null,
     isLoading: false,
+    isPlansLoaded: false,
+    isSessionsLoaded: false,
+    isActiveWorkoutHydrated: false,
     error: null,
 
     loadPlans: async () => {
       try {
         set({ isLoading: true, error: null });
         const plans = await workoutService.getPlans();
-        set({ plans, isLoading: false });
+        set({ plans, isLoading: false, isPlansLoaded: true });
       } catch (err) {
         const message =
           err instanceof AppError ? err.message : 'Erro ao carregar planos';
-        set({ error: message, isLoading: false });
+        set({ error: message, isLoading: false, isPlansLoaded: true });
       }
     },
 
     loadSessions: async () => {
       try {
         const sessions = await workoutService.getSessions();
-        set({ sessions });
+        // lastCompleted drives "next workout" and "last workout" on Home. It
+        // must come from the saved sessions (newest first), otherwise it is
+        // lost on every app restart and on other devices.
+        const latest = sessions[0];
+        set({
+          sessions,
+          isSessionsLoaded: true,
+          lastCompleted: latest
+            ? { planId: latest.planId, dayName: latest.dayName }
+            : null,
+        });
       } catch (err) {
         const message =
           err instanceof AppError ? err.message : 'Erro ao carregar sessões';
-        set({ error: message });
+        set({ error: message, isSessionsLoaded: true });
       }
     },
 
@@ -290,7 +291,6 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => {
       try {
         set({ isLoading: true, error: null });
         const savedSession = await workoutService.saveSession(session);
-        stopTicker();
         await saveActiveWorkout(null);
         set(state => ({
           sessions: [savedSession, ...state.sessions],
@@ -314,48 +314,41 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => {
       try {
         const raw = await AsyncStorage.getItem(ACTIVE_WORKOUT_STORAGE_KEY);
         if (!raw) {
-          stopTicker();
-          set({ activeWorkout: null });
+          set({ activeWorkout: null, isActiveWorkoutHydrated: true });
           return;
         }
 
-        const parsed = JSON.parse(raw) as ActiveWorkout;
-        set({ activeWorkout: parsed });
-
-        if (!parsed.isPaused) {
-          startTicker();
-        } else {
-          stopTicker();
+        const parsed = normalizeStoredActiveWorkout(JSON.parse(raw), Date.now());
+        set({ activeWorkout: parsed, isActiveWorkoutHydrated: true });
+        if (parsed) {
+          // Persist the migrated shape so legacy payloads are converted once.
+          saveActiveWorkout(parsed).catch(() => undefined);
         }
       } catch {
-        stopTicker();
-        set({ activeWorkout: null });
+        set({ activeWorkout: null, isActiveWorkoutHydrated: true });
       }
     },
 
     ensureActiveWorkout: (planId, dayName) => {
       const { activeWorkout } = get();
       if (activeWorkout) {
-        if (!activeWorkout.isPaused) {
-          startTicker();
-        } else {
-          stopTicker();
-        }
         return;
       }
 
+      const nowIso = new Date().toISOString();
       const created: ActiveWorkout = {
         planId,
         dayName,
-        startedAt: new Date().toISOString(),
-        elapsedSeconds: 0,
+        startedAt: nowIso,
+        accumulatedSeconds: 0,
+        resumedAt: nowIso,
+        rest: null,
         isPaused: false,
         completedSets: {},
         exerciseWeights: {},
       };
 
       set({ activeWorkout: created });
-      startTicker();
       saveActiveWorkout(created).catch(() => undefined);
     },
 
@@ -449,9 +442,17 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => {
         return;
       }
 
-      const next: ActiveWorkout = { ...activeWorkout, isPaused: true };
+      if (activeWorkout.isPaused) {
+        return;
+      }
+
+      const next: ActiveWorkout = {
+        ...activeWorkout,
+        accumulatedSeconds: accumulateRunningSegment(activeWorkout, Date.now()),
+        resumedAt: null,
+        isPaused: true,
+      };
       set({ activeWorkout: next });
-      stopTicker();
       saveActiveWorkout(next).catch(() => undefined);
     },
 
@@ -461,14 +462,62 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => {
         return;
       }
 
-      const next: ActiveWorkout = { ...activeWorkout, isPaused: false };
+      if (!activeWorkout.isPaused) {
+        return;
+      }
+
+      const next: ActiveWorkout = {
+        ...activeWorkout,
+        resumedAt: new Date().toISOString(),
+        isPaused: false,
+      };
       set({ activeWorkout: next });
-      startTicker();
+      saveActiveWorkout(next).catch(() => undefined);
+    },
+
+    startActiveRest: seconds => {
+      const { activeWorkout } = get();
+      if (!activeWorkout || seconds <= 0) {
+        return;
+      }
+
+      const next: ActiveWorkout = {
+        ...activeWorkout,
+        rest: buildRest(seconds, Date.now()),
+      };
+      set({ activeWorkout: next });
+      saveActiveWorkout(next).catch(() => undefined);
+    },
+
+    clearActiveRest: () => {
+      const { activeWorkout } = get();
+      if (!activeWorkout || !activeWorkout.rest) {
+        return;
+      }
+
+      const next: ActiveWorkout = { ...activeWorkout, rest: null };
+      set({ activeWorkout: next });
+      saveActiveWorkout(next).catch(() => undefined);
+    },
+
+    setActiveRestMinimized: minimized => {
+      const { activeWorkout } = get();
+      if (!activeWorkout || !activeWorkout.rest) {
+        return;
+      }
+      if (activeWorkout.rest.minimized === minimized) {
+        return;
+      }
+
+      const next: ActiveWorkout = {
+        ...activeWorkout,
+        rest: { ...activeWorkout.rest, minimized },
+      };
+      set({ activeWorkout: next });
       saveActiveWorkout(next).catch(() => undefined);
     },
 
     cancelActiveWorkout: () => {
-      stopTicker();
       set({ activeWorkout: null });
       saveActiveWorkout(null).catch(() => undefined);
     },
@@ -522,6 +571,19 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => {
       }
     },
 
+    updateExerciseTiming: updater => {
+      set(state => {
+        const current = state.activeWorkout;
+        if (!current) {
+          return state;
+        }
+
+        const next: ActiveWorkout = { ...current, ...updater(current) };
+        saveActiveWorkout(next).catch(() => undefined);
+        return { activeWorkout: next };
+      });
+    },
+
     startLastWorkout: () => {
       set(state => {
         const activePlan = state.plans.find(p => p.isActive);
@@ -538,7 +600,6 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => {
     clearError: () => set({ error: null }),
 
     reset: () => {
-      stopTicker();
       saveActiveWorkout(null).catch(() => undefined);
       set({
         plans: [],
@@ -548,6 +609,9 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => {
         sessions: [],
         activeWorkout: null,
         isLoading: false,
+        isPlansLoaded: false,
+        isSessionsLoaded: false,
+        isActiveWorkoutHydrated: false,
         error: null,
       });
     },

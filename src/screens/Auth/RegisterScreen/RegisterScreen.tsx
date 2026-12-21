@@ -1,12 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { Modal, Platform } from 'react-native';
+import { Modal } from 'react-native';
 import Button from '../../../components/Button';
 import Input from '../../../components/Input';
+import KeyboardAwareScreen from '../../../components/KeyboardAwareScreen';
 import type { RegisterScreenProps } from '../../../navigation/types';
 import { useAuthStore } from '../../../stores/authStore';
 import {
-  Container,
-  Content,
   Header,
   Title,
   Subtitle,
@@ -55,12 +54,8 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) => {
   };
 
   return (
-    <Container behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-      <Content
-        contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
+    <>
+      <KeyboardAwareScreen>
         <Header>
           <Title>Criar conta</Title>
           <Subtitle>Comece a registrar seus treinos</Subtitle>
@@ -111,7 +106,7 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) => {
             variant="outline"
           />
         </Form>
-      </Content>
+      </KeyboardAwareScreen>
 
       <Modal
         visible={showConfirmModal}
@@ -133,7 +128,7 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) => {
           </ModalCard>
         </ModalOverlay>
       </Modal>
-    </Container>
+    </>
   );
 };
 

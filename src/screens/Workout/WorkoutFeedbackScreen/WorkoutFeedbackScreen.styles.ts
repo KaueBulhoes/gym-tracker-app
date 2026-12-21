@@ -10,13 +10,16 @@ export const KeyboardArea = styled.KeyboardAvoidingView`
   flex: 1;
 `;
 
-export const Header = styled.View`
+export const Header = styled.View<{ $topInset: number }>`
   padding-horizontal: ${spacing.screenHorizontal}px;
-  padding-top: ${spacing.huge}px;
-  padding-bottom: ${spacing.xl}px;
-  min-height: 132px;
+  height: ${({ $topInset }) =>
+    $topInset + spacing.headerTopGap + spacing.headerBodyHeight}px;
+  padding-top: ${({ $topInset }) => $topInset + spacing.headerTopGap}px;
+  padding-bottom: ${spacing.headerBottomPadding}px;
   justify-content: flex-end;
   background-color: ${({ theme }) => theme.colors.secondaryDark};
+  border-bottom-width: 1px;
+  border-bottom-color: ${({ theme }) => theme.colors.neutral600};
 `;
 
 export const HeaderRow = styled.View`

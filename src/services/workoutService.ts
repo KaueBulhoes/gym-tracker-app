@@ -1,6 +1,7 @@
 import type { WorkoutPlan, WorkoutSession } from '../types/workout';
 import {
   dayToRow,
+  exerciseTimeToRow,
   exerciseToRow,
   feedbackToRow,
   repSchemeToRow,
@@ -434,6 +435,13 @@ export const workoutService = {
   },
 
   async saveSession(session: WorkoutSession): Promise<WorkoutSession> {
+    // Supabase has no client-side transactions: if a child insert fails, delete
+    // the session row (ON DELETE CASCADE cleans children) so a retry won't
+    // create a duplicate session.
+    const rollbackSession = async (id: string) => {
+      await supabase.from('workout_sessions').delete().eq('id', id);
+    };
+
     const userId = await getUserId();
 
     // 1. Insert session
@@ -458,22 +466,39 @@ export const workoutService = {
         .insert(weightInserts);
 
       if (weightsError) {
+        await rollbackSession(sessionId);
         throw mapDatabaseError(weightsError);
       }
     }
 
-    // 3. Insert feedback (optional)
+    // 3. Insert per-exercise times (only timed exercises; table from migration 007)
+    const exerciseDurations = session.exerciseDurations ?? [];
+    if (exerciseDurations.length > 0) {
+      const timeInserts = exerciseDurations.map((d) => exerciseTimeToRow(d, sessionId));
+
+      const { error: timesError } = await supabase
+        .from('workout_session_exercise_times')
+        .insert(timeInserts);
+
+      if (timesError) {
+        await rollbackSession(sessionId);
+        throw mapDatabaseError(timesError);
+      }
+    }
+
+    // 4. Insert feedback (optional)
     if (session.feedback) {
       const { error: feedbackError } = await supabase
         .from('workout_session_feedback')
         .insert(feedbackToRow(session.feedback, sessionId));
 
       if (feedbackError) {
+        await rollbackSession(sessionId);
         throw mapDatabaseError(feedbackError);
       }
     }
 
-    // 4. Re-fetch to return consistent data
+    // 5. Re-fetch to return consistent data
     const { data: fullSession, error: fetchError } = await supabase
       .from('workout_sessions')
       .select('*, workout_session_weights (*), workout_session_feedback (*)')
@@ -484,6 +509,7 @@ export const workoutService = {
       throw mapDatabaseError(fetchError);
     }
 
-    return rowToSession(fullSession);
+    // Keep the durations we just saved (the re-fetch does not join them yet).
+    return { ...rowToSession(fullSession), exerciseDurations };
   },
 };

@@ -14,7 +14,13 @@ O progresso do treino ativo é persistido localmente para evitar perda ao sair d
 | Camada    | Arquivo                                                           | Descrição                                                                                                   |
 | --------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | Tela      | `src/screens/Workout/ActiveWorkoutScreen/ActiveWorkoutScreen.tsx` | Cronômetro, lista de exercícios, modais de descanso e carga                                                 |
-| Store     | `src/stores/workoutStore.ts`                                      | Gerencia treino ativo persistido (`activeWorkout`), ticker, pausa/retomada/cancelamento e `finishWorkout()` |
+| Store     | `src/stores/workoutStore.ts`                                      | Gerencia treino ativo persistido (`activeWorkout`), descanso, pausa/retomada/cancelamento e `finishWorkout()` |
+| Utils     | `src/utils/workoutTimer.ts`                                       | Funções puras de tempo (decorrido, descanso restante) e migração do formato salvo |
+| Hooks     | `src/hooks/useElapsedSeconds.ts`, `useRestTimer.ts`, `useClockTick.ts` | Re-render a cada 1s e ao voltar ao primeiro plano; o tempo vem dos timestamps |
+| Modal     | `src/screens/Workout/components/RestTimerModal/`                  | Modal do descanso (minimizável, F2) |
+| Componente | `src/screens/Workout/components/RestHeaderBadge/`                | Caixinha do descanso minimizado no header |
+| Service   | `src/services/notificationService.ts`                             | Notificação do fim do descanso e contagem regressiva (notifee, F3) |
+| Sync      | `src/services/restNotificationSync.ts`                              | Agenda/cancela as notificações quando `activeWorkout.rest` muda |
 | Tipos     | `src/types/workout.ts`                                            | `WorkoutSession`, `ExerciseWeight`, `ActiveWorkout`                                                         |
 | Home      | `src/screens/Home/HomeScreen/HomeScreen.tsx`                      | Botões de navegação para iniciar ou retomar treino                                                          |
 | Navegação | `src/navigation/AppNavigator/AppNavigator.tsx`                    | Reidrata treino ativo salvo no bootstrap                                                                    |
@@ -35,10 +41,39 @@ A finalização é um fluxo de duas telas: o botão Finalizar pausa o cronômetr
 - `id`, `planId`, `dayName`
 - `startedAt`, `finishedAt`, `durationSeconds`
 - `exerciseWeights[]` — carga por exercício (uniforme ou por série)
-- `lastCompleted` é atualizado automaticamente ao finalizar
+- `lastCompleted` é atualizado automaticamente ao finalizar e, ao abrir o app, vem da sessão mais recente salva no Supabase (`loadSessions`). Antes de 2026-12-21 ele só existia em memória: depois de reiniciar o app (ou em outro aparelho) o "próximo treino" voltava para o primeiro dia e o "Último treino" mostrava "-"
 
 ## Persistência local
 
 - Chave AsyncStorage: `@gymtracker:active-workout`
-- Estado salvo: plano/dia, `startedAt`, `elapsedSeconds`, `isPaused`, séries concluídas e cargas
-- O cronômetro continua enquanto o app está aberto (mesmo fora da tela) e para ao encerrar o app
+- Estado salvo: plano/dia, `startedAt`, `accumulatedSeconds`, `resumedAt`, `rest`, `isPaused`, séries concluídas, cargas, `exerciseTimer` e `exerciseDurations`
+- Desde 2026-12-21 o cronômetro e o descanso são calculados por timestamp: continuam corretos em segundo plano, com a tela desligada e com o app fechado (se não pausado)
+- `durationSeconds` da sessão = `computeElapsedSeconds(activeWorkout, Date.now())`, o mesmo valor do cronômetro
+- Treinos salvos no formato antigo (`elapsedSeconds`) são migrados na hidratação. Detalhes em [workoutStore](../api/workout-store.md)
+
+## Tempo por exercício (2026-12-21)
+
+- Cada exercício (ou par conjugado) tem um mini-cronômetro que começa ao abrir o accordion, continua contando com o accordion fechado se já houver série feita (zera ao fechar só se nenhuma série foi feita) e é registrado ao concluir. Regras em [ActiveWorkoutScreen](../telas/active-workout.md#mini-cronômetro-por-exercício-f1).
+- Estado persistido no `activeWorkout`: `exerciseTimers` (cronômetros em andamento, por grupo) e `exerciseDurations` (tempos registrados por `exerciseId`).
+- Ao concluir na [tela de Feedback](feedback-treino.md), `buildSessionExerciseDurations` converte os tempos para `WorkoutSession.exerciseDurations` (por nome do exercício) e o `saveSession` grava em [workout_session_exercise_times](../banco/workout-session-exercise-times.md).
+- Exercícios sem tempo não geram linha.
+- Desmarcar um exercício concluído pede confirmação e descarta o tempo (F7). O modal de carga fecha sem salvar (F5).
+
+| Camada | Arquivo | Descrição |
+|--------|---------|-----------|
+| Util | `src/utils/exerciseTimer.ts` | Cálculo por timestamp, pausa/retomada, registro/descarte, conversão para a sessão |
+| Hook | `src/hooks/useExerciseTimer.ts` | Regras: abrir → inicia, fechar → zera, concluir → registra, treino pausado → pausa |
+| Componente | `src/screens/Workout/components/ExerciseTimerBadge/` | Exibição do mini-cronômetro |
+
+## Descanso: minimizar, vibração e notificação (2026-12-21, Lote B)
+
+- **Minimizar (F2):** o modal de descanso recolhe com animação para uma caixinha ao lado do cronômetro geral, liberando a tela. `rest.minimized` é persistido. Ver [ActiveWorkoutScreen](../telas/active-workout.md#minimizar-o-descanso-f2).
+- **Fim do descanso (F3):**
+  - App aberto: vibra uma vez (`Vibration`). A notificação agendada é cancelada 1,5s antes do fim, para não vibrar duas vezes.
+  - App em segundo plano ou tela desligada: notificação "Descanso finalizado! Bora pra próxima série 💪" com som e vibração, agendada para `rest.endsAt` (AlarmManager, dispara em Doze; pode atrasar alguns segundos).
+  - Android: notificação contínua com a contagem regressiva enquanto o descanso roda.
+  - As notificações são canceladas ao pular, ao iniciar outro descanso, ao finalizar ou zerar o treino, no logout e quando o descanso acaba com o app aberto.
+  - A permissão de notificação é pedida no primeiro descanso. Se for negada, só a vibração em primeiro plano funciona, sem erro.
+  - Tocar na notificação abre a tela de treino ativo.
+- **Ícone (F4):** a linha da série mostra `⏱ 120s` em vez de "Descanso: 120s".
+- Decisão da lib: [ADR-003](../decisoes/adr-003-notificacoes.md). Service: [notificationService](../api/notification-service.md).

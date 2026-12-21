@@ -1,7 +1,9 @@
 import React, { useMemo, useState } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar, Switch } from 'react-native';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useTheme } from 'styled-components/native';
+import Loader from '../../../components/Loader';
 import WorkloadEvolutionCard from '../../../components/WorkloadEvolutionCard';
 import { useHomeStats, type HomeStatKey } from '../../../hooks/useHomeStats';
 import { useWorkloadChartPrefs } from '../../../hooks/useWorkloadChartPrefs';
@@ -192,8 +194,10 @@ type StatConfig = { key: HomeStatKey; label: string; value: string };
 // ─── Component ────────────────────────────────────────
 
 const StatisticsScreen: React.FC<StatisticsScreenProps> = ({ navigation }) => {
+  const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const sessions = useWorkoutStore(state => state.sessions);
+  const isSessionsLoaded = useWorkoutStore(state => state.isSessionsLoaded);
   const lastCompleted = useWorkoutStore(state => state.lastCompleted);
   const weeklyGoal = useProfileStore(state => state.profile?.weeklyGoal ?? 5);
   const selected = useHomeStats(state => state.selected);
@@ -292,7 +296,7 @@ const StatisticsScreen: React.FC<StatisticsScreenProps> = ({ navigation }) => {
     <Container>
       <StatusBar barStyle="light-content" backgroundColor={colors.secondaryDark} />
 
-      <Header>
+      <Header $topInset={insets.top}>
         <BackButton onPress={() => navigation.goBack()} accessibilityLabel="Voltar">
           <MaterialCommunityIcons name="arrow-left" size={24} color={colors.onSecondary} />
         </BackButton>
@@ -301,7 +305,9 @@ const StatisticsScreen: React.FC<StatisticsScreenProps> = ({ navigation }) => {
 
       <ScrollContent showsVerticalScrollIndicator={false}>
         <Content>
-          {stats.totalSessions === 0 ? (
+          {!isSessionsLoaded && stats.totalSessions === 0 ? (
+            <Loader text="Carregando estatísticas..." />
+          ) : stats.totalSessions === 0 ? (
             <EmptyText>Nenhum treino registrado ainda. Complete seu primeiro treino para ver suas estatísticas!</EmptyText>
           ) : (
             <>

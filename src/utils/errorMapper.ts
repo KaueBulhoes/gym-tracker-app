@@ -53,6 +53,14 @@ const DB_ERROR_MAP: Record<string, { code: string; message: string }> = {
     code: 'NOT_FOUND',
     message: 'Registro não encontrado',
   },
+  '42P01': {
+    code: 'UNKNOWN',
+    message: 'Recurso do servidor indisponível. Atualize o banco de dados e tente novamente',
+  },
+  PGRST205: {
+    code: 'UNKNOWN',
+    message: 'Recurso do servidor indisponível. Atualize o banco de dados e tente novamente',
+  },
 };
 
 export const mapAuthError = (error: AuthError): AppError => {
@@ -113,4 +121,15 @@ const extractAuthErrorCode = (error: AuthError): string => {
     return 'user_already_registered';
   }
   return '';
+};
+
+/** For plain fetch() calls outside the Supabase client (e.g. public Storage files). */
+export const mapFetchError = (error: unknown, fallbackMessage: string): AppError => {
+  if (error instanceof AppError) {
+    return error;
+  }
+  if (error instanceof TypeError) {
+    return new AppError('NETWORK_ERROR', 'Sem conexão com a internet', error);
+  }
+  return new AppError('UNKNOWN', fallbackMessage, error);
 };

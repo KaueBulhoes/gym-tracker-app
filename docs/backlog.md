@@ -23,3 +23,17 @@
 - [ ] Modo offline com sync
 - [ ] Tema escuro/claro
 - [ ] Compartilhar treino com amigos
+
+## Melhorias do teste na academia (2026-12-21) — Lote A
+
+- [x] F1 — Mini-cronômetro por exercício com persistência no banco (migration 007 pendente de execução no Supabase)
+- [x] F5 — Botão de fechar sem salvar no modal de carga
+- [x] F6 — Loaders e bloqueio de duplo envio nas ações assíncronas
+- [x] F7 — Confirmação ao desmarcar exercício concluído
+- [x] F8 — Logo / ícone do app (Android adaptive icon + PNGs legados; iOS AppIcon)
+
+## Melhorias do teste na academia (2026-12-21) — Lote B
+
+- [x] F2 — Minimizar o descanso para o header (animação `Animated`, estado `rest.minimized` persistido)
+- [x] F3 — Vibração no fim do descanso (primeiro plano) e notificação com o app em segundo plano/tela desligada (`@notifee/react-native`, precisa de rebuild nativo + `pod install`)
+- [x] F4 — Ícone de relógio no lugar de "Descanso:" na linha da série

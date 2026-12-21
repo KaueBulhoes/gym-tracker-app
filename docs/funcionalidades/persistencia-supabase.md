@@ -32,13 +32,19 @@ Todos os dados do usuário (perfil, planos de treino, sessões de treino e carga
 - `exercise_rep_schemes` — blocos de reps para drop sets
 - `workout_sessions` — sessões finalizadas
 - `workout_session_weights` — cargas por exercício
+- `workout_session_exercise_times` — tempo de execução por exercício (2026-12-21, migration 007), ver [workout_session_exercise_times](../banco/workout-session-exercise-times.md)
 - `exercises` — catálogo global de exercícios (somente leitura, populado por seed), ver [exercises](../banco/exercises.md)
+- Storage `app-releases` — APKs + `latest.json` lidos pela [atualização do app](atualizacao-app.md) (2026-12-21, migration 008), ver [app-releases](../banco/storage-app-releases.md)
 
 ## Fluxo de dados
 
 1. **Startup:** AppNavigator carrega profile, plans e sessions em paralelo
 2. **Onboarding:** saveProfile → INSERT profiles → navega para Home
 3. **Criar plano:** draft local → saveDraft → INSERT sequencial (plan → days → exercises → schemes) → re-fetch
-4. **Treinar:** finishWorkout → INSERT session + weights
+4. **Treinar:** finishWorkout → INSERT session + weights + tempos por exercício (desde 2026-12-21) + feedback
 5. **Catálogo de exercícios:** ao abrir a tela Exercícios, loadCatalog → SELECT exercises (só na primeira vez por sessão)
 6. **Sign out:** reset profile + workout + exercise stores → volta para auth
+
+## Loaders (2026-12-21)
+
+O `workoutStore` expõe `isPlansLoaded` e `isSessionsLoaded`, que ficam `true` quando a primeira carga termina (sucesso ou erro). Home, Planos de Treino e Estatísticas usam esses flags para mostrar o componente `Loader` em vez do estado vazio durante a carga inicial.

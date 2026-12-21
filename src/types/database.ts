@@ -78,6 +78,14 @@ export type WeightRow = {
   created_at: string;
 };
 
+export type ExerciseTimeRow = {
+  id: string;
+  session_id: string;
+  exercise_name: string;
+  duration_seconds: number;
+  created_at: string;
+};
+
 export type FeedbackRow = {
   id: string;
   session_id: string;

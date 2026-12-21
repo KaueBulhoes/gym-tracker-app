@@ -307,7 +307,7 @@ const WorkoutDayScreen: React.FC<WorkoutDayScreenProps> = ({ route, navigation }
         <Container>
             <StatusBar barStyle="light-content" backgroundColor={colors.secondaryDark} />
 
-            <Header>
+            <Header $topInset={insets.top}>
                 <BackButton onPress={() => navigation.goBack()} accessibilityLabel="Voltar">
                     <MaterialCommunityIcons name="arrow-left" size={24} color={colors.onSecondary} />
                 </BackButton>

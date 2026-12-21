@@ -11,7 +11,10 @@ import { useAuthStore } from './src/stores/authStore';
 import { useKeepAwakeStore } from './src/stores/keepAwakeStore';
 import { useThemeStore } from './src/stores/themeStore';
 import { useKeepAwake } from './src/hooks/useKeepAwake';
+import { navigationRef, notifyNavigationReady } from './src/navigation/navigationRef';
+import { startRestNotificationSync } from './src/services/restNotificationSync';
 import RootNavigator from './src/navigation/RootNavigator';
+import AppUpdateModal from './src/components/AppUpdateModal';
 
 const App: React.FC = () => {
   const [isReady, setIsReady] = React.useState(false);
@@ -21,6 +24,8 @@ const App: React.FC = () => {
   const appTheme = React.useMemo(() => getTheme(themeMode), [themeMode]);
 
   useKeepAwake();
+
+  React.useEffect(() => startRestNotificationSync(), []);
 
   React.useEffect(() => {
     let isMounted = true;
@@ -80,8 +85,9 @@ const App: React.FC = () => {
           backgroundColor={appTheme.colors.background}
         />
         {isReady ? (
-          <NavigationContainer linking={linking}>
+          <NavigationContainer ref={navigationRef} linking={linking} onReady={notifyNavigationReady}>
             <RootNavigator />
+            <AppUpdateModal />
           </NavigationContainer>
         ) : (
           <ActivityIndicator size="large" color={colors.primary} />

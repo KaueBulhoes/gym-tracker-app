@@ -1,8 +1,10 @@
 import React, { useRef, useState } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Modal, StatusBar, Switch, type View } from 'react-native';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useTheme } from 'styled-components/native';
 import Button from '../../../components/Button';
+import Loader from '../../../components/Loader';
 import { spacing } from '../../../constants';
 import type { WorkoutPlansScreenProps } from '../../../navigation/types';
 import { useWorkoutStore } from '../../../stores/workoutStore';
@@ -40,12 +42,14 @@ import {
 } from './WorkoutPlansScreen.styles';
 
 const WorkoutPlansScreen: React.FC<WorkoutPlansScreenProps> = ({ navigation }) => {
+  const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const plans = useWorkoutStore(state => state.plans);
   const setActivePlan = useWorkoutStore(state => state.setActivePlan);
   const loadDraftFromPlan = useWorkoutStore(state => state.loadDraftFromPlan);
   const deletePlan = useWorkoutStore(state => state.deletePlan);
   const isLoading = useWorkoutStore(state => state.isLoading);
+  const isPlansLoaded = useWorkoutStore(state => state.isPlansLoaded);
 
   const [selectMode, setSelectMode] = useState(false);
   const [detailPlan, setDetailPlan] = useState<WorkoutPlan | null>(null);
@@ -71,6 +75,7 @@ const WorkoutPlansScreen: React.FC<WorkoutPlansScreenProps> = ({ navigation }) =
 
   const handleDelete = async (plan: WorkoutPlan) => {
     setMenuPlan(null);
+    if (isLoading) { return; }
     await deletePlan(plan.id);
   };
 
@@ -78,7 +83,7 @@ const WorkoutPlansScreen: React.FC<WorkoutPlansScreenProps> = ({ navigation }) =
     <Container>
       <StatusBar barStyle="light-content" backgroundColor={colors.secondaryDark} />
 
-      <Header>
+      <Header $topInset={insets.top}>
         <BackButton onPress={() => navigation.goBack()} accessibilityLabel="Voltar">
           <MaterialCommunityIcons name="arrow-left" size={24} color={colors.onSecondary} />
         </BackButton>
@@ -87,10 +92,13 @@ const WorkoutPlansScreen: React.FC<WorkoutPlansScreenProps> = ({ navigation }) =
 
       <ScrollContent showsVerticalScrollIndicator={false}>
         <Content>
-          {plans.length === 0 ? (
+          {!isPlansLoaded && plans.length === 0 ? (
+            <Loader text="Carregando planos..." />
+          ) : plans.length === 0 ? (
             <EmptyText>Nenhum plano criado ainda.</EmptyText>
           ) : (
             <>
+              {isLoading && <Loader text="Atualizando planos..." />}
               <SelectRow>
                 <SelectLabel>Selecionar ficha ativa</SelectLabel>
                 <Switch

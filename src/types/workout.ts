@@ -51,6 +51,22 @@ export type WorkoutFeedback = {
   comment: string | null;
 };
 
+export type ExerciseDuration = {
+  exerciseName: string;
+  durationSeconds: number;
+};
+
+/**
+ * Per-exercise stopwatch (one accordion group at a time).
+ * Time is derived from timestamps: accumulatedSeconds + (now - resumedAt).
+ * resumedAt is null while paused.
+ */
+export type ExerciseTimer = {
+  groupId: string;
+  accumulatedSeconds: number;
+  resumedAt: string | null;
+};
+
 export type WorkoutSession = {
   id: string;
   planId: string;
@@ -60,14 +76,33 @@ export type WorkoutSession = {
   durationSeconds: number;
   exerciseWeights: ExerciseWeight[];
   feedback: WorkoutFeedback | null;
+  exerciseDurations?: ExerciseDuration[];
+};
+
+export type ActiveRest = {
+  /** ISO timestamp at which the rest period ends. */
+  endsAt: string;
+  totalSeconds: number;
+  /** Rest collapsed into the header box (F2). Missing in older payloads = false. */
+  minimized: boolean;
 };
 
 export type ActiveWorkout = {
   planId: string;
   dayName: string;
   startedAt: string;
-  elapsedSeconds: number;
+  /** Seconds from every running segment already closed by a pause (may be fractional). */
+  accumulatedSeconds: number;
+  /** ISO timestamp of when the current running segment started; null while paused. */
+  resumedAt: string | null;
+  rest: ActiveRest | null;
   isPaused: boolean;
   completedSets: Record<string, number[]>;
   exerciseWeights: Record<string, ExerciseWeight>;
+  // Optional so active workouts persisted before these fields existed still load.
+  /** @deprecated single-timer format (before 2026-12-21 v2); read via readExerciseTimers. */
+  exerciseTimer?: ExerciseTimer | null;
+  /** Running/paused per-exercise timers, keyed by group id (one per exercise in progress). */
+  exerciseTimers?: Record<string, ExerciseTimer>;
+  exerciseDurations?: Record<string, number>;
 };

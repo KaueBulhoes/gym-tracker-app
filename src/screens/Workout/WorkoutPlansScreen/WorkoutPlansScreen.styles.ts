@@ -9,14 +9,17 @@ export const Container = styled(SafeAreaView).attrs({
   background-color: ${({ theme }) => theme.colors.background};
 `;
 
-export const Header = styled.View`
+export const Header = styled.View<{ $topInset: number }>`
   flex-direction: row;
   align-items: flex-end;
-  min-height: 126px;
   padding-horizontal: ${spacing.screenHorizontal}px;
-  padding-top: ${spacing.huge}px;
-  padding-bottom: ${spacing.xl}px;
+  height: ${({ $topInset }) =>
+    $topInset + spacing.headerTopGap + spacing.headerBodyHeight}px;
+  padding-top: ${({ $topInset }) => $topInset + spacing.headerTopGap}px;
+  padding-bottom: ${spacing.headerBottomPadding}px;
   background-color: ${({ theme }) => theme.colors.secondaryDark};
+  border-bottom-width: 1px;
+  border-bottom-color: ${({ theme }) => theme.colors.neutral600};
 `;
 
 export const BackButton = styled.Pressable`

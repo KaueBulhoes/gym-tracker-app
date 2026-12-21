@@ -9,9 +9,13 @@
 |-------|------|-----------|
 | `plans` | `WorkoutPlan[]` | Planos de treino salvos |
 | `draft` | `WorkoutPlan \| null` | Plano em criação (rascunho, local apenas) |
-| `lastCompleted` | `{ planId, dayName } \| null` | Último dia de treino feito |
+| `lastCompleted` | `{ planId, dayName } \| null` | Último dia de treino feito. Preenchido pelo `loadSessions` a partir da sessão mais recente do Supabase (desde 2026-12-21) e atualizado pelo `finishWorkout` |
 | `sessions` | `WorkoutSession[]` | Sessões de treino finalizadas |
+| `activeWorkout` | `ActiveWorkout \| null` | Treino em andamento, persistido em AsyncStorage |
 | `isLoading` | `boolean` | Se há operação em andamento |
+| `isPlansLoaded` | `boolean` | `true` depois que a primeira `loadPlans` terminou (sucesso ou erro). Usado para mostrar loader em vez de estado vazio (2026-12-21) |
+| `isSessionsLoaded` | `boolean` | Idem para `loadSessions` (2026-12-21) |
+| `isActiveWorkoutHydrated` | `boolean` | `true` quando `hydrateActiveWorkout` terminou de ler o AsyncStorage (com ou sem treino). Volta a `false` no `reset`. Usado para tratar o toque na notificação de descanso só depois da hidratação (2026-12-21) |
 | `error` | `string \| null` | Mensagem de erro da última operação |
 
 ## Ações Async (Supabase)
@@ -32,7 +36,7 @@
 - **Usada em:** [AddWorkoutExercisesScreen](../telas/add-workout-exercises.md)
 
 ### `finishWorkout(session): Promise<boolean>`
-- **O que faz:** Salva sessão de treino + cargas + feedback no Supabase, atualiza `lastCompleted`. Aceita `session.feedback` opcional (intensidade, exercícios com dificuldade, comentário)
+- **O que faz:** Salva sessão de treino + cargas + tempos por exercício (`session.exerciseDurations`, desde 2026-12-21) + feedback no Supabase, atualiza `lastCompleted`. Aceita `session.feedback` opcional (intensidade, exercícios com dificuldade, comentário)
 - **Service:** [workoutService](workout-service.md).saveSession()
 - **Usada em:** [WorkoutFeedbackScreen](../telas/workout-feedback.md) (a [ActiveWorkoutScreen](../telas/active-workout.md) apenas pausa o cronômetro e navega — quem chama `finishWorkout` é a tela de feedback)
 
@@ -52,10 +56,58 @@
 ### `startLastWorkout(): void`
 - **O que faz:** Marca o primeiro dia do último plano como `lastCompleted`
 
+### `updateExerciseTiming(updater): void`
+- **O que faz:** Atualiza `activeWorkout.exerciseTimers` e/ou `activeWorkout.exerciseDurations` a partir do estado atual e persiste no AsyncStorage. Não faz nada sem treino ativo
+- **Usada em:** hook `useExerciseTimer` (cronômetro por exercício da [ActiveWorkoutScreen](../telas/active-workout.md)) — adicionada em 2026-12-21
+
 ### `reset(): void`
 - **O que faz:** Limpa todo o estado (usado no sign out)
 - **Usada em:** [authStore](auth-store.md) (signOut)
 
+### `pauseActiveWorkout(): void` / `resumeActiveWorkout(): void`
+- **Pausar:** soma `now - resumedAt` em `accumulatedSeconds`, zera `resumedAt` e marca `isPaused`. Ignorado se já pausado
+- **Retomar:** define `resumedAt = now` e desmarca `isPaused`. Ignorado se já rodando
+
+### `startActiveRest(seconds): void` / `clearActiveRest(): void`
+- **O que faz:** grava/limpa `activeWorkout.rest = { endsAt, totalSeconds, minimized: false }` e persiste
+- **Usada em:** hook `useRestTimer` (ActiveWorkoutScreen). O hook chama `clearActiveRest` quando o tempo restante chega a 0
+- **Notificações (desde 2026-12-21):** as actions não chamam o notifee diretamente. `src/services/restNotificationSync.ts` assina o store e agenda/cancela as notificações sempre que `rest.endsAt` muda (ver [notificationService](notification-service.md))
+
+### `setActiveRestMinimized(minimized): void`
+- **O que faz:** grava `activeWorkout.rest.minimized` e persiste. Não faz nada sem descanso ou se o valor já é o mesmo (2026-12-21, F2)
+- **Usada em:** `useRestTimer` (`minimizeRest`/`expandRest`)
+
+### `hydrateActiveWorkout(): Promise<void>`
+- **O que faz:** lê `@gymtracker:active-workout`, normaliza com `normalizeStoredActiveWorkout` (migra o formato antigo) e regrava o formato novo
+
+## Formato do `ActiveWorkout` (desde 2026-12-21)
+
+| Campo | Tipo | Descrição |
+|-------|------|-----------|
+| `planId`, `dayName`, `startedAt` | `string` | Identificação e início do treino |
+| `accumulatedSeconds` | `number` | Soma dos trechos já encerrados por pausa (pode ser fracionário) |
+| `resumedAt` | `string \| null` | ISO do início do trecho atual; `null` quando pausado |
+| `rest` | `{ endsAt: string; totalSeconds: number; minimized: boolean } \| null` | Descanso em andamento. `minimized` (F2) indica o descanso recolhido no header; payloads antigos sem o campo carregam como `false` |
+| `isPaused` | `boolean` | Treino pausado |
+| `completedSets` | `Record<string, number[]>` | Séries concluídas por exercício |
+| `exerciseWeights` | `Record<string, ExerciseWeight>` | Cargas por exercício |
+
+O campo `elapsedSeconds` (contador `+1/s`) foi removido. O store **não roda mais ticker**: o tempo é derivado pelas funções puras de `src/utils/workoutTimer.ts` (`computeElapsedSeconds`, `computeRestRemainingSeconds`), e os hooks `useElapsedSeconds`/`useRestTimer` re-renderizam a cada 1s e no `AppState` `active` (via `useClockTick`).
+
+**Migração:** um objeto antigo com `elapsedSeconds` vira `accumulatedSeconds = elapsedSeconds`; se não estava pausado, `resumedAt = now` (o tempo com o app fechado no formato antigo é desconhecido). Descanso expirado é descartado na hidratação. Campos desconhecidos são preservados.
+
 ## Persistência
 
 Integrado com Supabase via [workoutService](workout-service.md). O `draft` permanece local (in-memory).
+
+## Cronômetro por exercício (2026-12-21)
+
+Campos opcionais no `ActiveWorkout` (opcionais para que treinos salvos antes continuem carregando):
+
+| Campo | Tipo | Descrição |
+|-------|------|-----------|
+| `exerciseTimers` | `Record<groupId, { groupId, accumulatedSeconds, resumedAt }>` | Cronômetros dos exercícios em andamento (vários ao mesmo tempo). Tempo = `accumulatedSeconds + (agora - resumedAt)`; `resumedAt = null` quando pausado |
+| `exerciseTimer` | `{ groupId, accumulatedSeconds, resumedAt } \| null` | **Legado** (um cronômetro só). Lido por `readExerciseTimers` e convertido para `exerciseTimers`; zerado na próxima escrita |
+| `exerciseDurations` | `Record<exerciseId, number>` | Tempos registrados (segundos). Num par conjugado, os dois exercícios recebem o mesmo valor |
+
+Lógica pura em `src/utils/exerciseTimer.ts` (testes em `__tests__/exerciseTimer.test.ts`); regras no hook `src/hooks/useExerciseTimer.ts`. As actions `pauseActiveWorkout`/`resumeActiveWorkout` não mexem nesses campos: quem pausa/retoma o cronômetro do exercício é o hook.

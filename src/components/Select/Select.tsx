@@ -153,7 +153,13 @@ const Select: React.FC<SelectProps> = (props) => {
         />
       </Trigger>
 
-      <Modal visible={isOpen} transparent animationType="fade" onRequestClose={close}>
+      <Modal
+        visible={isOpen}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={close}
+      >
         <Overlay onPress={close}>
           <ModalCard onStartShouldSetResponder={() => true}>
             <ModalHeader>

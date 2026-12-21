@@ -44,12 +44,14 @@
 
 ### `saveSession(session: WorkoutSession): Promise<WorkoutSession>`
 - **O que faz:** Salva uma sessão de treino finalizada com cargas e feedback opcional
-- **Tabelas:** `workout_sessions` (INSERT), `workout_session_weights` (INSERT), `workout_session_feedback` (INSERT — quando `session.feedback` está presente)
+- **Tabelas:** `workout_sessions` (INSERT), `workout_session_weights` (INSERT), [`workout_session_exercise_times`](../banco/workout-session-exercise-times.md) (INSERT — desde 2026-12-21, quando há tempos), `workout_session_feedback` (INSERT — quando `session.feedback` está presente)
 - **Fluxo:**
   1. INSERT session → UUID
   2. INSERT weights vinculados ao session_id
-  3. INSERT feedback vinculado ao session_id (apenas se `session.feedback != null`)
-  4. Re-fetch da sessão com weights + feedback aninhados
+  3. INSERT tempos por exercício (`session.exerciseDurations`, uma linha por exercício cronometrado; exercícios sem tempo não geram linha). Erro → `mapDatabaseError`
+  4. INSERT feedback vinculado ao session_id (apenas se `session.feedback != null`)
+  5. Re-fetch da sessão com weights + feedback aninhados. Os tempos recém-salvos são devolvidos a partir do próprio `session` (o re-fetch ainda não faz join com a tabela nova)
+- **Atenção:** exige a migration [007](../banco/migrations/007_workout_session_exercise_times.sql). Sem ela, salvar uma sessão com tempos falha
 - **Usada em:** [workoutStore](workout-store.md) (`finishWorkout`), invocada a partir de [WorkoutFeedbackScreen](../telas/workout-feedback.md)
 
 ## Regras de negócio

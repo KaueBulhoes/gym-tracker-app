@@ -85,11 +85,56 @@ adb install -r .\app\build\outputs\apk\release\app-release.apk
 - Abra o arquivo no celular para instalar.
 - Se necessário, habilite a permissão de instalar apps de fontes externas.
 
+## Publicar atualização para os usuários
+
+Em vez de enviar o APK para cada pessoa, publique no Supabase Storage. O app avisa sozinho quando abre ([Atualização do App](funcionalidades/atualizacao-app.md)).
+
+### Configuração (uma vez)
+
+1. Rode [008_app_releases_bucket.sql](banco/migrations/008_app_releases_bucket.sql) no SQL Editor do Supabase.
+2. Crie `.env.release` na raiz do projeto (já está no `.gitignore`) com a chave secreta do projeto:
+   ```
+   SUPABASE_SERVICE_ROLE_KEY=...
+   ```
+   Fica em Supabase → Project Settings → API Keys (`service_role` ou `secret`). **Nunca** coloque essa chave em `src/config.ts` nem em código do app.
+
+### A cada versão
+
+Na raiz do projeto:
+
+```powershell
+npm run release:android -- -Notes "Novo catálogo de exercícios"
+```
+
+O script:
+1. Incrementa `versionCode` e `versionName` em `version.json` (patch por padrão; `-Bump minor` ou `-Bump major` para outros)
+2. Roda `assembleRelease` (arm64; `-AllArchitectures` para todas)
+3. Envia o APK para `app-releases/android/gym-tracker-<versão>-<code>.apk`
+4. Sobrescreve `app-releases/android/latest.json`
+5. Se algo falhar, restaura o `version.json`
+
+Depois, **commite o `version.json`**, senão a próxima release tenta reaproveitar o mesmo número (o script detecta e aborta).
+
+### Canal dev (testers)
+
+Na branch `main` o script publica no canal `production`; em qualquer outra (ex.: `development`) publica no canal `dev`, que só os APKs de teste enxergam. Para forçar: `-Channel dev` ou `-Channel production`.
+
+Fluxo para testers:
+1. Na `development`: `npm run release:android -- -Notes "o que testar"`
+2. Na primeira vez, mande o link do APK (impresso no fim do script) para cada tester instalar
+3. Nas próximas releases dev, eles recebem o aviso no app
+
+APKs gerados direto com `gradlew` (sem o script) saem sempre no canal `production`.
+
+Opções úteis:
+- `-NotesFile notas.txt`: lê as novidades de um arquivo UTF-8 (melhor para acentos e várias linhas)
+- `-Required`: torna a atualização obrigatória para todas as versões anteriores. Use quando mudanças no banco quebrarem versões antigas
+
 ## Observação importante sobre assinatura
 
-Atualmente, o build `release` está configurado com assinatura de debug no projeto. Isso é suficiente para testes no aparelho, mas não é o ideal para distribuição final.
+O build `release` está configurado com a assinatura de debug (`android/app/debug.keystore`, versionada no repo). Para a atualização por cima funcionar, **todos os APKs precisam ser assinados com a mesma chave**. Não troque o keystore sem planejar, porque quem já tem o app teria que desinstalar (perdendo a sessão local) e instalar de novo.
 
-Para distribuição real (ou Play Store), configure keystore de release e assinatura própria.
+Para Play Store, configure keystore de release e assinatura própria.
 
 ## Comandos resumidos
 
