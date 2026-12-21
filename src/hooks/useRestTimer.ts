@@ -5,6 +5,7 @@ import { useWorkoutStore } from '../stores/workoutStore';
 import {
   getRestAlertStep,
   REST_END_VIBRATION_PATTERN,
+  shouldVibrateOnRestEnd,
 } from '../utils/restAlert';
 import { computeRestRemainingSeconds } from '../utils/workoutTimer';
 import { useClockTick } from './useClockTick';
@@ -57,7 +58,8 @@ export const useRestTimer = (): RestTimer => {
     }
 
     if (remainingSeconds <= 0) {
-      if (step === 'finishedNow' && isForeground) {
+      const wasPreempted = preemptedEndsAt.current === rest.endsAt;
+      if (shouldVibrateOnRestEnd(step, isForeground, wasPreempted)) {
         Vibration.vibrate(REST_END_VIBRATION_PATTERN);
       }
       clearActiveRest();

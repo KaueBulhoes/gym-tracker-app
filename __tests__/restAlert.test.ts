@@ -5,6 +5,7 @@ import {
   REST_PREEMPT_MS,
   resolveAlarmMode,
   shouldScheduleRestEnd,
+  shouldVibrateOnRestEnd,
 } from '../src/utils/restAlert';
 
 const END = Date.parse('2026-12-21T10:01:00.000Z');
@@ -77,5 +78,17 @@ describe('resolveAlarmMode', () => {
 
   it('falls back to inexact and asks to explain the permission when denied', () => {
     expect(resolveAlarmMode('disabled')).toEqual({ exact: false, shouldPromptExactAlarm: true });
+  });
+});
+
+describe('shouldVibrateOnRestEnd', () => {
+  it('vibrates only when the app cancelled the notification for this rest', () => {
+    expect(shouldVibrateOnRestEnd('finishedNow', true, true)).toBe(true);
+    expect(shouldVibrateOnRestEnd('finishedNow', true, false)).toBe(false);
+  });
+
+  it('never vibrates in background or for late endings', () => {
+    expect(shouldVibrateOnRestEnd('finishedNow', false, true)).toBe(false);
+    expect(shouldVibrateOnRestEnd('finishedLate', true, true)).toBe(false);
   });
 });

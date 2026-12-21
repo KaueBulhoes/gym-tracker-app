@@ -34,6 +34,17 @@ export const getRestAlertStep = (endsAtMs: number, now: number): RestAlertStep =
   return -remainingMs <= REST_LATE_TOLERANCE_MS ? 'finishedNow' : 'finishedLate';
 };
 
+/**
+ * Foreground vibration only when this app cancelled the scheduled
+ * notification for the same rest (`wasPreempted`); otherwise the notification
+ * may already have vibrated and the device would buzz twice.
+ */
+export const shouldVibrateOnRestEnd = (
+  step: RestAlertStep,
+  isForeground: boolean,
+  wasPreempted: boolean,
+): boolean => step === 'finishedNow' && isForeground && wasPreempted;
+
 export type RestNotificationChange = 'schedule' | 'cancel' | 'none';
 
 /**
