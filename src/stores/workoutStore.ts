@@ -44,6 +44,8 @@ interface WorkoutState {
   /** True after the first loadPlans/loadSessions attempt finished (success or error). */
   isPlansLoaded: boolean;
   isSessionsLoaded: boolean;
+  /** True once hydrateActiveWorkout finished reading AsyncStorage (any outcome). */
+  isActiveWorkoutHydrated: boolean;
   error: string | null;
 
   editingPlanId: string | null;
@@ -121,6 +123,7 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => {
     isLoading: false,
     isPlansLoaded: false,
     isSessionsLoaded: false,
+    isActiveWorkoutHydrated: false,
     error: null,
 
     loadPlans: async () => {
@@ -301,18 +304,18 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => {
       try {
         const raw = await AsyncStorage.getItem(ACTIVE_WORKOUT_STORAGE_KEY);
         if (!raw) {
-          set({ activeWorkout: null });
+          set({ activeWorkout: null, isActiveWorkoutHydrated: true });
           return;
         }
 
         const parsed = normalizeStoredActiveWorkout(JSON.parse(raw), Date.now());
-        set({ activeWorkout: parsed });
+        set({ activeWorkout: parsed, isActiveWorkoutHydrated: true });
         if (parsed) {
           // Persist the migrated shape so legacy payloads are converted once.
           saveActiveWorkout(parsed).catch(() => undefined);
         }
       } catch {
-        set({ activeWorkout: null });
+        set({ activeWorkout: null, isActiveWorkoutHydrated: true });
       }
     },
 
@@ -598,6 +601,7 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => {
         isLoading: false,
         isPlansLoaded: false,
         isSessionsLoaded: false,
+        isActiveWorkoutHydrated: false,
         error: null,
       });
     },
