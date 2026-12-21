@@ -63,6 +63,51 @@ export const resumeExerciseTimer = (
   return { ...timer, resumedAt: toIso(now) };
 };
 
+/**
+ * Reads the per-group timers, migrating the legacy single-timer field
+ * (`exerciseTimer`) used before multiple timers were supported.
+ */
+export const readExerciseTimers = (workout: {
+  exerciseTimer?: ExerciseTimer | null;
+  exerciseTimers?: Record<string, ExerciseTimer>;
+}): Record<string, ExerciseTimer> => {
+  if (workout.exerciseTimers) {
+    return workout.exerciseTimers;
+  }
+  const legacy = workout.exerciseTimer;
+  return legacy ? { [legacy.groupId]: legacy } : {};
+};
+
+export const mapExerciseTimers = (
+  timers: Record<string, ExerciseTimer>,
+  fn: (timer: ExerciseTimer) => ExerciseTimer,
+): Record<string, ExerciseTimer> => {
+  const next: Record<string, ExerciseTimer> = {};
+  Object.entries(timers).forEach(([groupId, timer]) => {
+    next[groupId] = fn(timer);
+  });
+  return next;
+};
+
+export const withoutTimer = (
+  timers: Record<string, ExerciseTimer>,
+  groupId: string,
+): Record<string, ExerciseTimer> => {
+  if (!(groupId in timers)) {
+    return timers;
+  }
+  const next = { ...timers };
+  delete next[groupId];
+  return next;
+};
+
+/**
+ * A timer is kept when its accordion closes only if the exercise is in
+ * progress (at least one set done). Otherwise closing it resets the time.
+ */
+export const shouldKeepTimerOnClose = (completedSetCount: number): boolean =>
+  completedSetCount > 0;
+
 export const recordDuration = (
   durations: Record<string, number>,
   exerciseIds: string[],

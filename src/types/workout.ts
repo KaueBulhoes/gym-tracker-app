@@ -99,7 +99,10 @@ export type ActiveWorkout = {
   isPaused: boolean;
   completedSets: Record<string, number[]>;
   exerciseWeights: Record<string, ExerciseWeight>;
-  // Optional so active workouts persisted before this field existed still load.
+  // Optional so active workouts persisted before these fields existed still load.
+  /** @deprecated single-timer format (before 2026-12-21 v2); read via readExerciseTimers. */
   exerciseTimer?: ExerciseTimer | null;
+  /** Running/paused per-exercise timers, keyed by group id (one per exercise in progress). */
+  exerciseTimers?: Record<string, ExerciseTimer>;
   exerciseDurations?: Record<string, number>;
 };

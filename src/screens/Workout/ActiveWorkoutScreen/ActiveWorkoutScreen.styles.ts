@@ -6,13 +6,16 @@ export const Container = styled.View`
   background-color: ${({ theme }) => theme.colors.background};
 `;
 
-export const Header = styled.View`
+export const Header = styled.View<{ $topInset: number }>`
   padding-horizontal: ${spacing.screenHorizontal}px;
-  padding-top: ${spacing.huge}px;
-  padding-bottom: ${spacing.xl}px;
-  min-height: 126px;
+  height: ${({ $topInset }) =>
+    $topInset + spacing.headerTopGap + spacing.headerBodyHeight}px;
+  padding-top: ${({ $topInset }) => $topInset + spacing.headerTopGap}px;
+  padding-bottom: ${spacing.headerBottomPadding}px;
   justify-content: flex-end;
   background-color: ${({ theme }) => theme.colors.secondaryDark};
+  border-bottom-width: 1px;
+  border-bottom-color: ${({ theme }) => theme.colors.neutral600};
 `;
 
 export const HeaderRow = styled.View`
@@ -24,7 +27,8 @@ export const HeaderRow = styled.View`
 // Both sides share the same width so the timer stays visually centered.
 // 90px fits the back button on the left and the minimized rest box (F2,
 // `RestHeaderBadge`) on the right.
-const HEADER_SIDE_WIDTH = 90;
+// Just enough for the back button: leaves room for clock + rest box in the middle.
+const HEADER_SIDE_WIDTH = 44;
 
 export const HeaderLeft = styled.View`
   width: ${HEADER_SIDE_WIDTH}px;
@@ -39,8 +43,21 @@ export const HeaderMeta = styled.View`
 
 export const HeaderCenter = styled.View`
   flex: 1;
+  flex-direction: row;
   align-items: center;
   justify-content: center;
+`;
+
+/** Gap between the workout clock and the minimized rest box. */
+export const REST_BADGE_GAP = spacing.sm;
+
+export const RestBadgeSlot = styled.View`
+  margin-left: ${REST_BADGE_GAP}px;
+`;
+
+export const RestBadgeGhost = styled.View`
+  margin-right: ${REST_BADGE_GAP}px;
+  opacity: 0;
 `;
 
 export const HeaderRight = styled.View`
@@ -63,6 +80,7 @@ export const TimerText = styled.Text`
   font-weight: ${typography.number.fontWeight};
   color: ${({ theme }) => theme.colors.primary};
   font-variant: tabular-nums;
+  flex-shrink: 1;
 `;
 
 export const TimerActionsRow = styled.View`
@@ -171,11 +189,18 @@ export const ExerciseName = styled.Text<{ $done: boolean }>`
     $done ? theme.colors.success : theme.colors.text};
 `;
 
+export const ExerciseMetaRow = styled.View`
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: ${spacing.sm}px;
+  margin-top: ${spacing.xxs}px;
+`;
+
 export const ExerciseMeta = styled.Text`
   font-size: ${typography.caption.fontSize}px;
   font-weight: ${typography.caption.fontWeight};
   color: ${({ theme }) => theme.colors.textSecondary};
-  margin-top: ${spacing.xxs}px;
 `;
 
 export const ExerciseHeaderRight = styled.View`

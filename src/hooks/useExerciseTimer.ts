@@ -1,13 +1,18 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { useWorkoutStore } from '../stores/workoutStore';
+import type { ActiveWorkout, ExerciseTimer } from '../types/workout';
 import {
   clearDuration,
   computeExerciseSeconds,
   createExerciseTimer,
   getRecordedDuration,
+  mapExerciseTimers,
   pauseExerciseTimer,
+  readExerciseTimers,
   recordDuration,
   resumeExerciseTimer,
+  shouldKeepTimerOnClose,
+  withoutTimer,
 } from '../utils/exerciseTimer';
 
 export type TimedGroup = {
@@ -15,17 +20,46 @@ export type TimedGroup = {
   exerciseIds: string[];
 };
 
+/** Group whose accordion is being closed, with how many sets are done. */
+export type ClosingGroup = {
+  group: TimedGroup;
+  completedSetCount: number;
+};
+
+const timersPatch = (timers: Record<string, ExerciseTimer>) => ({
+  exerciseTimers: timers,
+  // Legacy single-timer field: cleared once the multi-timer map is written.
+  exerciseTimer: null,
+});
+
+const timersOf = (workout: ActiveWorkout) => readExerciseTimers(workout);
+
 /**
- * Per-exercise stopwatch for the active workout accordion.
+ * Per-exercise stopwatches for the active workout accordion.
  * State lives in workoutStore.activeWorkout (persisted in AsyncStorage);
- * this hook only exposes the rules (open → start, close → reset,
- * done → record, workout paused → paused).
+ * this hook only exposes the rules:
+ * - opening an accordion starts its timer;
+ * - closing it resets the timer only if no set was done yet; an exercise in
+ *   progress keeps counting while collapsed (several can run at once);
+ * - completing the exercise records the time;
+ * - pausing the workout pauses every timer.
  */
 export const useExerciseTimer = () => {
-  const timer = useWorkoutStore(s => s.activeWorkout?.exerciseTimer ?? null);
+  const storedTimers = useWorkoutStore(s => s.activeWorkout?.exerciseTimers);
+  const legacyTimer = useWorkoutStore(s => s.activeWorkout?.exerciseTimer);
   const durations = useWorkoutStore(s => s.activeWorkout?.exerciseDurations);
   const isPaused = useWorkoutStore(s => s.activeWorkout?.isPaused ?? false);
   const updateExerciseTiming = useWorkoutStore(s => s.updateExerciseTiming);
+
+  const timers = useMemo(
+    () => readExerciseTimers({ exerciseTimers: storedTimers, exerciseTimer: legacyTimer }),
+    [legacyTimer, storedTimers],
+  );
+
+  const getTimer = useCallback(
+    (groupId: string): ExerciseTimer | null => timers[groupId] ?? null,
+    [timers],
+  );
 
   const getRecorded = useCallback(
     (group: TimedGroup): number | null =>
@@ -33,43 +67,50 @@ export const useExerciseTimer = () => {
     [durations],
   );
 
-  /** Called whenever the expanded accordion changes (null = all closed). */
+  /** Called whenever the expanded accordion changes. */
   const handleExpandedChange = useCallback(
-    (group: TimedGroup | null, groupDone: boolean) => {
+    (closing: ClosingGroup | null, opening: TimedGroup | null, openingDone: boolean) => {
       updateExerciseTiming(current => {
-        const existing = current.exerciseTimer ?? null;
-        if (!group || groupDone) {
-          return { exerciseTimer: null };
+        let next = timersOf(current);
+        if (
+          closing &&
+          closing.group.id !== opening?.id &&
+          !shouldKeepTimerOnClose(closing.completedSetCount)
+        ) {
+          next = withoutTimer(next, closing.group.id);
         }
-        if (existing?.groupId === group.id) {
-          return {};
+        const canStart =
+          opening &&
+          !openingDone &&
+          !next[opening.id] &&
+          getRecordedDuration(current.exerciseDurations, opening.exerciseIds) === null;
+        if (opening && canStart) {
+          next = {
+            ...next,
+            [opening.id]: createExerciseTimer(opening.id, current.isPaused, Date.now()),
+          };
         }
-        if (getRecordedDuration(current.exerciseDurations, group.exerciseIds) !== null) {
-          return { exerciseTimer: null };
-        }
-        return {
-          exerciseTimer: createExerciseTimer(group.id, current.isPaused, Date.now()),
-        };
+        return timersPatch(next);
       });
     },
     [updateExerciseTiming],
   );
 
-  /** Stops the running timer of the group and records its time. */
+  /** Stops the group's timer and records its time. */
   const completeGroup = useCallback(
     (group: TimedGroup) => {
       updateExerciseTiming(current => {
-        const existing = current.exerciseTimer;
-        if (!existing || existing.groupId !== group.id) {
+        const all = timersOf(current);
+        const existing = all[group.id];
+        if (!existing) {
           return {};
         }
-        const seconds = computeExerciseSeconds(existing, Date.now());
         return {
-          exerciseTimer: null,
+          ...timersPatch(withoutTimer(all, group.id)),
           exerciseDurations: recordDuration(
             current.exerciseDurations ?? {},
             group.exerciseIds,
-            seconds,
+            computeExerciseSeconds(existing, Date.now()),
           ),
         };
       });
@@ -80,55 +121,71 @@ export const useExerciseTimer = () => {
   /** Discards the recorded time; restarts from 0 if the accordion is open. */
   const discardGroup = useCallback(
     (group: TimedGroup, isExpanded: boolean) => {
-      updateExerciseTiming(current => ({
-        exerciseDurations: clearDuration(
-          current.exerciseDurations ?? {},
-          group.exerciseIds,
-        ),
-        exerciseTimer: isExpanded
-          ? createExerciseTimer(group.id, current.isPaused, Date.now())
-          : current.exerciseTimer ?? null,
-      }));
+      updateExerciseTiming(current => {
+        const all = withoutTimer(timersOf(current), group.id);
+        return {
+          ...timersPatch(
+            isExpanded
+              ? { ...all, [group.id]: createExerciseTimer(group.id, current.isPaused, Date.now()) }
+              : all,
+          ),
+          exerciseDurations: clearDuration(current.exerciseDurations ?? {}, group.exerciseIds),
+        };
+      });
+    },
+    [updateExerciseTiming],
+  );
+
+  /** Drops timers of collapsed groups that no longer have any set done. */
+  const dropIdleTimers = useCallback(
+    (groupIds: string[]) => {
+      if (groupIds.length === 0) {
+        return;
+      }
+      updateExerciseTiming(current => {
+        let next = timersOf(current);
+        groupIds.forEach(id => {
+          next = withoutTimer(next, id);
+        });
+        return timersPatch(next);
+      });
     },
     [updateExerciseTiming],
   );
 
   const pause = useCallback(() => {
     updateExerciseTiming(current =>
-      current.exerciseTimer
-        ? { exerciseTimer: pauseExerciseTimer(current.exerciseTimer, Date.now()) }
-        : {},
+      timersPatch(mapExerciseTimers(timersOf(current), t => pauseExerciseTimer(t, Date.now()))),
     );
   }, [updateExerciseTiming]);
 
   const resume = useCallback(() => {
     updateExerciseTiming(current =>
-      current.exerciseTimer
-        ? { exerciseTimer: resumeExerciseTimer(current.exerciseTimer, Date.now()) }
-        : {},
+      timersPatch(mapExerciseTimers(timersOf(current), t => resumeExerciseTimer(t, Date.now()))),
     );
   }, [updateExerciseTiming]);
 
-  // Safety net: keep the exercise timer in sync with the workout pause state
-  // even if the workout was paused/resumed from somewhere else.
-  const isRunning = timer?.resumedAt != null;
+  // Safety net: keep the timers in sync with the workout pause state even if
+  // the workout was paused/resumed from somewhere else.
+  const timerList = Object.values(timers);
+  const anyRunning = timerList.some(t => t.resumedAt != null);
+  const anyStopped = timerList.some(t => t.resumedAt == null);
   useEffect(() => {
-    if (!timer) {
-      return;
-    }
-    if (isPaused && isRunning) {
+    if (isPaused && anyRunning) {
       pause();
-    } else if (!isPaused && !isRunning) {
+    } else if (!isPaused && anyStopped) {
       resume();
     }
-  }, [isPaused, isRunning, pause, resume, timer]);
+  }, [anyRunning, anyStopped, isPaused, pause, resume]);
 
   return {
-    timer,
+    timers,
+    getTimer,
     getRecorded,
     handleExpandedChange,
     completeGroup,
     discardGroup,
+    dropIdleTimers,
     pause,
     resume,
   };

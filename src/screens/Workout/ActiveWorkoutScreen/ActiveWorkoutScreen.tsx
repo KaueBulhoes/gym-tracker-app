@@ -7,6 +7,7 @@ import ConfirmModal from '../../../components/ConfirmModal';
 import { spacing } from '../../../constants';
 import { useElapsedSeconds } from '../../../hooks/useElapsedSeconds';
 import { useExerciseTimer, type TimedGroup } from '../../../hooks/useExerciseTimer';
+import { readExerciseTimers } from '../../../utils/exerciseTimer';
 import { useRestMinimizeTarget } from '../../../hooks/useRestMinimizeTarget';
 import { useRestTimer } from '../../../hooks/useRestTimer';
 import type { ActiveWorkoutScreenProps } from '../../../navigation/types';
@@ -32,6 +33,7 @@ import {
     ExerciseHeaderRight,
     ExerciseInfo,
     ExerciseMeta,
+    ExerciseMetaRow,
     ExerciseName,
     Header,
     HeaderCenter,
@@ -43,6 +45,8 @@ import {
     SetRow,
     SetText,
     SetWeight,
+    RestBadgeGhost,
+    RestBadgeSlot,
     TimerText,
     WeightButton,
     WeightButtonLabel,
@@ -117,6 +121,12 @@ const isGroupCompleted = (
     group.exercises.every(
         ex => (completedSets[ex.id] ?? []).length >= buildSetList(ex).length,
     );
+
+const countGroupCompletedSets = (
+    group: ExerciseGroup,
+    completedSets: Record<string, number[]>,
+): number =>
+    group.exercises.reduce((sum, ex) => sum + (completedSets[ex.id] ?? []).length, 0);
 
 const toTimedGroup = (group: ExerciseGroup): TimedGroup => ({
     id: group.id,
@@ -232,11 +242,18 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
     ]);
 
     const exerciseTimer = useExerciseTimer();
-    // Reopen the accordion whose exercise timer is still running (e.g. after
-    // leaving the screen or restarting the app).
-    const [expandedGroup, setExpandedGroup] = useState<string | null>(
-        () => useWorkoutStore.getState().activeWorkout?.exerciseTimer?.groupId ?? null,
-    );
+    // Reopen the accordion whose timer was running with no set done yet (it was
+    // the open one when the user left the screen or the app restarted).
+    const [expandedGroup, setExpandedGroup] = useState<string | null>(() => {
+        const current = useWorkoutStore.getState().activeWorkout;
+        if (!current) {
+            return null;
+        }
+        const idle = Object.keys(readExerciseTimers(current)).find(
+            groupId => (current.completedSets[groupId] ?? []).length === 0,
+        );
+        return idle ?? null;
+    });
     const [uncheckGroupId, setUncheckGroupId] = useState<string | null>(null);
 
     const elapsedSeconds = useElapsedSeconds();
@@ -249,6 +266,7 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
         expandRest,
     } = useRestTimer();
     const restTarget = useRestMinimizeTarget();
+    const showRestBadge = isRestMinimized && restSeconds > 0;
 
     const getRestForExercise = (exerciseId: string): number => {
         const exercise = exercises.find(e => e.id === exerciseId);
@@ -266,7 +284,17 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
         const nextId = expandedGroup === groupId ? null : groupId;
         setExpandedGroup(nextId);
         const nextGroup = groups.find(g => g.id === nextId) ?? null;
+        const closingGroup = groups.find(g => g.id === expandedGroup) ?? null;
         exerciseTimer.handleExpandedChange(
+            closingGroup
+                ? {
+                      group: toTimedGroup(closingGroup),
+                      completedSetCount: countGroupCompletedSets(
+                          closingGroup,
+                          activeWorkout?.completedSets ?? {},
+                      ),
+                  }
+                : null,
             nextGroup ? toTimedGroup(nextGroup) : null,
             nextGroup ? isGroupDone(nextGroup) : false,
         );
@@ -318,20 +346,32 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
     const isGroupDone = (group: ExerciseGroup) =>
         isGroupCompleted(group, activeWorkout?.completedSets ?? {});
 
-    // Stop and record the exercise timer as soon as its group is completed
-    // (last set checked or main checkbox).
+    // Keep timers consistent with the sets: record the time as soon as a
+    // group is completed, and drop the timer of a collapsed group whose sets
+    // were all unchecked (nothing in progress anymore).
     const completedSets = activeWorkout?.completedSets;
-    const timerGroupId = exerciseTimer.timer?.groupId ?? null;
-    const { completeGroup } = exerciseTimer;
+    const { timers: exerciseTimers, completeGroup, dropIdleTimers } = exerciseTimer;
     useEffect(() => {
-        if (!timerGroupId || !completedSets) {
+        if (!completedSets) {
             return;
         }
-        const group = groups.find(g => g.id === timerGroupId);
-        if (group && isGroupCompleted(group, completedSets)) {
-            completeGroup(toTimedGroup(group));
-        }
-    }, [completeGroup, completedSets, groups, timerGroupId]);
+        const idle: string[] = [];
+        Object.keys(exerciseTimers).forEach(groupId => {
+            const group = groups.find(g => g.id === groupId);
+            if (!group) {
+                return;
+            }
+            if (isGroupCompleted(group, completedSets)) {
+                completeGroup(toTimedGroup(group));
+            } else if (
+                groupId !== expandedGroup &&
+                countGroupCompletedSets(group, completedSets) === 0
+            ) {
+                idle.push(groupId);
+            }
+        });
+        dropIdleTimers(idle);
+    }, [completeGroup, completedSets, dropIdleTimers, exerciseTimers, expandedGroup, groups]);
 
     const setGroupDone = (group: ExerciseGroup, target: boolean) => {
         group.exercises.forEach(ex => {
@@ -444,7 +484,7 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
         <Container>
             <StatusBar barStyle="light-content" backgroundColor={colors.secondaryDark} />
 
-            <Header>
+            <Header $topInset={insets.top}>
                 <HeaderRow>
                     <HeaderLeft>
                         <BackButton
@@ -456,16 +496,29 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
                     </HeaderLeft>
 
                     <HeaderCenter>
-                        <TimerText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+                        {showRestBadge && (
+                            // Invisible twin of the rest box: keeps the workout
+                            // clock centered while the box sits on its right.
+                            <RestBadgeGhost pointerEvents="none" importantForAccessibility="no-hide-descendants">
+                                <RestHeaderBadge remainingSeconds={restSeconds} onPress={expandRest} />
+                            </RestBadgeGhost>
+                        )}
+                        <TimerText
+                            numberOfLines={1}
+                            adjustsFontSizeToFit
+                            minimumFontScale={0.6}
+                            onLayout={restTarget.onLayout}
+                        >
                             {formatTime(elapsedSeconds)}
                         </TimerText>
+                        {showRestBadge && (
+                            <RestBadgeSlot>
+                                <RestHeaderBadge remainingSeconds={restSeconds} onPress={expandRest} />
+                            </RestBadgeSlot>
+                        )}
                     </HeaderCenter>
 
-                    <HeaderRight onLayout={restTarget.onLayout}>
-                        {isRestMinimized && restSeconds > 0 && (
-                            <RestHeaderBadge remainingSeconds={restSeconds} onPress={expandRest} />
-                        )}
-                    </HeaderRight>
+                    <HeaderRight />
                 </HeaderRow>
             </Header>
 
@@ -504,13 +557,13 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
                                     </Checkbox>
                                     <ExerciseInfo>
                                         <ExerciseName $done={done}>{groupName}</ExerciseName>
-                                        <ExerciseMeta>{schemeLabel}</ExerciseMeta>
-                                        {(isExpanded || done) && (
+                                        <ExerciseMetaRow>
+                                            <ExerciseMeta>{schemeLabel}</ExerciseMeta>
                                             <ExerciseTimerBadge
-                                                timer={timerGroupId === group.id ? exerciseTimer.timer : null}
+                                                timer={exerciseTimer.getTimer(group.id)}
                                                 recordedSeconds={exerciseTimer.getRecorded(toTimedGroup(group))}
                                             />
-                                        )}
+                                        </ExerciseMetaRow>
                                     </ExerciseInfo>
                                     <ExerciseHeaderRight>
                                         <WeightButton
