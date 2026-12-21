@@ -528,20 +528,33 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
                                             const repsLabel = set.reps
                                                 .map(r => r ?? '-')
                                                 .join(' + ');
+                                            const showRest = rest > 0 && !isLastSet;
+                                            const restA11y = showRest ? `, descanso de ${rest} segundos` : '';
                                             return (
                                                 <SetRow
                                                     key={set.index}
                                                     onPress={() => toggleGroupSet(group, set.index, setList.length)}
-                                                    accessibilityLabel={`Série ${set.index + 1}`}
+                                                    accessibilityLabel={`Série ${set.index + 1} x ${repsLabel}${restA11y}`}
                                                 >
                                                     <SetCheckbox $checked={checked}>
                                                         {checked && (
                                                             <MaterialCommunityIcons name="check" size={12} color={colors.textInverse} />
                                                         )}
                                                     </SetCheckbox>
-                                                    <SetText $checked={checked}>
+                                                    <SetText
+                                                        $checked={checked}
+                                                        accessibilityLabel={`Série ${set.index + 1} x ${repsLabel}${restA11y}`}
+                                                    >
                                                         Série {set.index + 1} x {repsLabel}
-                                                        {rest > 0 && !isLastSet ? `  •  Descanso: ${rest}s` : ''}
+                                                        {showRest ? '  •  ' : ''}
+                                                        {showRest && (
+                                                            <MaterialCommunityIcons
+                                                                name="timer-outline"
+                                                                size={13}
+                                                                color={checked ? colors.neutral400 : colors.text}
+                                                            />
+                                                        )}
+                                                        {showRest ? ` ${rest}s` : ''}
                                                     </SetText>
                                                     <SetWeight $checked={checked}>
                                                         {weightLabel}
