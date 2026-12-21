@@ -44,3 +44,8 @@ Array fixo com 6 frases (sorteia uma por sessão via `useMemo`). Definido no top
 - **Vem de:** [Treino Ativo](active-workout.md) (botão "Finalizar" pausa o cronômetro e navega pra cá)
 - **Vai para:** Home (via `navigation.reset` ao concluir, evitando voltar pra esta tela)
 - **Voltar:** retorna pra [Treino Ativo](active-workout.md) (treino segue pausado, usuário pode retomar)
+
+## Atualização 2026-12-21
+
+- O botão "Concluir" mostra um spinner enquanto salva e tem uma trava síncrona (`useRef`) contra duplo toque, para não criar sessões duplicadas.
+- A sessão enviada inclui `exerciseDurations` (tempos do [cronômetro por exercício](active-workout.md#mini-cronômetro-por-exercício-f1)), gravados em [workout_session_exercise_times](../banco/workout-session-exercise-times.md).

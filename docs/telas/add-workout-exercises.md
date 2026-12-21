@@ -25,3 +25,7 @@ Visualiza a lista de divisões (dias) do plano em criação. Cada card mostra a 
 
 - **Vem de:** [Adicionar Plano de Treino](add-workout-plan.md)
 - **Vai para:** [Dia do Treino](workout-day.md) (ao tocar num dia) | [Home](home.md) (ao salvar)
+
+## Atualização 2026-12-21
+
+O botão "Salvar" mostra um spinner (em vez do texto "Salvando...") enquanto o plano é salvo e tem uma trava síncrona contra duplo toque.

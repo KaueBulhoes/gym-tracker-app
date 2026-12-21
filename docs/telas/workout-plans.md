@@ -29,3 +29,8 @@ Visualiza todas as fichas de treino criadas, seleciona qual ficha deve ser a ati
 
 - **Vem de:** HomeScreen (botão "Planos" no bottom bar)
 - **Vai para:** AddWorkoutPlanScreen (botão "Criar novo plano")
+
+## Loader (2026-12-21)
+
+- Antes da primeira carga dos planos (`isPlansLoaded === false`), mostra o `Loader` "Carregando planos..." no lugar de "Nenhum plano criado ainda.".
+- Enquanto uma ação do store roda (ativar/excluir ficha), mostra "Atualizando planos..." acima da lista. Excluir é ignorado se já houver uma ação em andamento.

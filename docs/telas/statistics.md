@@ -35,3 +35,7 @@ No bloco **Evolução de Carga**, o card mostra um sparkline preview e, ao ser t
 
 - **Vem de:** HomeScreen (botão "Estatísticas" no bottom bar)
 - **Vai para:** — (tela final)
+
+## Loader (2026-12-21)
+
+Antes da primeira carga das sessões (`isSessionsLoaded === false`), mostra o `Loader` "Carregando estatísticas..." no lugar da mensagem de "Nenhum treino registrado".
