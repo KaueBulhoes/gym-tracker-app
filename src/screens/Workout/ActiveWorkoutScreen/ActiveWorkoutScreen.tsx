@@ -555,10 +555,7 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
                                                             <MaterialCommunityIcons name="check" size={12} color={colors.textInverse} />
                                                         )}
                                                     </SetCheckbox>
-                                                    <SetText
-                                                        $checked={checked}
-                                                        accessibilityLabel={`Série ${set.index + 1} x ${repsLabel}${restA11y}`}
-                                                    >
+                                                    <SetText $checked={checked}>
                                                         Série {set.index + 1} x {repsLabel}
                                                         {showRest ? '  •  ' : ''}
                                                         {showRest && (

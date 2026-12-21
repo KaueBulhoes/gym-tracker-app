@@ -23,7 +23,7 @@ const RestHeaderBadge: React.FC<RestHeaderBadgeProps> = ({
       accessibilityLabel={`Descanso minimizado, ${remainingSeconds} segundos restantes. Toque para abrir`}
     >
       <MaterialCommunityIcons name="timer-outline" size={14} color={colors.primary} />
-      <BadgeText numberOfLines={1}>{formatRestClock(remainingSeconds)}</BadgeText>
+      <BadgeText numberOfLines={1} maxFontSizeMultiplier={1.2}>{formatRestClock(remainingSeconds)}</BadgeText>
     </BadgeButton>
   );
 };
