@@ -11,6 +11,7 @@ Registro de todos os services e integração com Supabase.
 | [Profile Service](profile-service.md) | `src/services/profileService.ts` | profileStore | profiles |
 | [Workout Service](workout-service.md) | `src/services/workoutService.ts` | workoutStore | workout_plans, workout_plan_days, workout_plan_exercises, exercise_rep_schemes, workout_sessions, workout_session_weights, workout_session_feedback |
 | [Exercise Service](exercise-service.md) | `src/services/exerciseService.ts` | exerciseStore | exercises |
+| [Notification Service](notification-service.md) | `src/services/notificationService.ts` | restNotificationSync, useRestTimer, useRestNotificationNavigation | — (notifee, notificações locais) |
 | [Case Mapper](case-mapper.md) | `src/utils/caseMapper.ts` | profileService, workoutService | — |
 
 ## Stores

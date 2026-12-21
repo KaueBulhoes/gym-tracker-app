@@ -53,3 +53,10 @@ O objeto salvo em `@gymtracker:active-workout` ganhou dois campos **opcionais**:
 - `exerciseDurations: Record<exerciseId, number>` — tempos já registrados.
 
 Treinos salvos antes dessa versão não têm os campos e carregam normalmente (tratados como `null` / `{}`). Os campos são gravados pela action `updateExerciseTiming`.
+
+## Atualização 2026-12-21 — descanso minimizado (Lote B)
+
+O `rest` salvo em `@gymtracker:active-workout` ganhou o campo `minimized: boolean` (F2): o descanso está recolhido na caixinha do header.
+- Gravado por `setActiveRestMinimized`. Todo descanso novo começa com `minimized: false`.
+- Na hidratação, `normalizeStoredActiveWorkout` → `parseRest` usa `minimized === true`. Payloads antigos, sem o campo, carregam como `false` (o modal reabre). Descanso expirado continua sendo descartado.
+- As notificações agendadas (F3) **não** são guardadas no AsyncStorage: ficam no sistema (AlarmManager / notification center). Ao reabrir o app com descanso em andamento, a hidratação muda `rest` e o `restNotificationSync` reagenda a mesma notificação (com o mesmo id, então não duplica).
