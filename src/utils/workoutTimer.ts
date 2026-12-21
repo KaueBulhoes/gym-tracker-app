@@ -67,6 +67,7 @@ export const computeRestRemainingSeconds = (
 export const buildRest = (seconds: number, now: number): ActiveRest => ({
   endsAt: new Date(now + seconds * 1000).toISOString(),
   totalSeconds: seconds,
+  minimized: false,
 });
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -81,6 +82,8 @@ const parseRest = (value: unknown, now: number): ActiveRest | null => {
     endsAt: value.endsAt,
     totalSeconds:
       typeof value.totalSeconds === 'number' ? value.totalSeconds : 0,
+    // Rests persisted before F2 have no `minimized` flag: show the modal.
+    minimized: value.minimized === true,
   };
 
   return computeRestRemainingSeconds(rest, now) > 0 ? rest : null;

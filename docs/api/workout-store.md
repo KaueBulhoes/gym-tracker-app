@@ -15,6 +15,7 @@
 | `isLoading` | `boolean` | Se há operação em andamento |
 | `isPlansLoaded` | `boolean` | `true` depois que a primeira `loadPlans` terminou (sucesso ou erro). Usado para mostrar loader em vez de estado vazio (2026-12-21) |
 | `isSessionsLoaded` | `boolean` | Idem para `loadSessions` (2026-12-21) |
+| `isActiveWorkoutHydrated` | `boolean` | `true` quando `hydrateActiveWorkout` terminou de ler o AsyncStorage (com ou sem treino). Volta a `false` no `reset`. Usado para tratar o toque na notificação de descanso só depois da hidratação (2026-12-21) |
 | `error` | `string \| null` | Mensagem de erro da última operação |
 
 ## Ações Async (Supabase)
@@ -68,8 +69,13 @@
 - **Retomar:** define `resumedAt = now` e desmarca `isPaused`. Ignorado se já rodando
 
 ### `startActiveRest(seconds): void` / `clearActiveRest(): void`
-- **O que faz:** grava/limpa `activeWorkout.rest = { endsAt, totalSeconds }` e persiste
+- **O que faz:** grava/limpa `activeWorkout.rest = { endsAt, totalSeconds, minimized: false }` e persiste
 - **Usada em:** hook `useRestTimer` (ActiveWorkoutScreen). O hook chama `clearActiveRest` quando o tempo restante chega a 0
+- **Notificações (desde 2026-12-21):** as actions não chamam o notifee diretamente. `src/services/restNotificationSync.ts` assina o store e agenda/cancela as notificações sempre que `rest.endsAt` muda (ver [notificationService](notification-service.md))
+
+### `setActiveRestMinimized(minimized): void`
+- **O que faz:** grava `activeWorkout.rest.minimized` e persiste. Não faz nada sem descanso ou se o valor já é o mesmo (2026-12-21, F2)
+- **Usada em:** `useRestTimer` (`minimizeRest`/`expandRest`)
 
 ### `hydrateActiveWorkout(): Promise<void>`
 - **O que faz:** lê `@gymtracker:active-workout`, normaliza com `normalizeStoredActiveWorkout` (migra o formato antigo) e regrava o formato novo
@@ -81,7 +87,7 @@
 | `planId`, `dayName`, `startedAt` | `string` | Identificação e início do treino |
 | `accumulatedSeconds` | `number` | Soma dos trechos já encerrados por pausa (pode ser fracionário) |
 | `resumedAt` | `string \| null` | ISO do início do trecho atual; `null` quando pausado |
-| `rest` | `{ endsAt: string; totalSeconds: number } \| null` | Descanso em andamento |
+| `rest` | `{ endsAt: string; totalSeconds: number; minimized: boolean } \| null` | Descanso em andamento. `minimized` (F2) indica o descanso recolhido no header; payloads antigos sem o campo carregam como `false` |
 | `isPaused` | `boolean` | Treino pausado |
 | `completedSets` | `Record<string, number[]>` | Séries concluídas por exercício |
 | `exerciseWeights` | `Record<string, ExerciseWeight>` | Cargas por exercício |

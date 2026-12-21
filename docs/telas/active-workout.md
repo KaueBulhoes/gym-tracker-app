@@ -25,7 +25,7 @@ Executa um treino em tempo real. Vê o cronômetro total do treino (hh:mm:ss) no
 
 ## Header
 
-- `HeaderLeft` e `HeaderRight` têm a mesma largura (90px) para manter o cronômetro centralizado. O lado direito fica reservado para a caixa de descanso minimizado (Fase 2, F2).
+- `HeaderLeft` e `HeaderRight` têm a mesma largura (90px) para manter o cronômetro centralizado. O lado direito mostra a caixa de descanso minimizado (`RestHeaderBadge`, F2), que cabe nos 90px.
 - `TimerText` usa `numberOfLines={1}` + `adjustsFontSizeToFit` como rede de segurança; `00:04:04` e `01:23:45` cabem numa linha em 360dp.
 
 ## Dados e integrações
@@ -40,7 +40,7 @@ Executa um treino em tempo real. Vê o cronômetro total do treino (hh:mm:ss) no
 | `useWorkoutStore.resumeActiveWorkout` | Store | Retoma o cronômetro do treino ativo                        |
 | `useWorkoutStore.cancelActiveWorkout` | Store | Descarta treino ativo sem salvar sessão                    |
 | `useElapsedSeconds()`                 | Hook  | Tempo total derivado de `accumulatedSeconds` + `resumedAt`  |
-| `useRestTimer()`                      | Hook  | `remainingSeconds`, `startRest(s)` e `skipRest()` do descanso salvo no store |
+| `useRestTimer()`                      | Hook  | `remainingSeconds`, `isMinimized`, `startRest(s)`, `skipRest()`, `minimizeRest()`, `expandRest()`; vibra no fim do descanso (F3) |
 
 ## Componentes usados
 
@@ -48,7 +48,8 @@ Executa um treino em tempo real. Vê o cronômetro total do treino (hh:mm:ss) no
 - `Checkbox` — checkbox do exercício (marca/desmarca todas as séries)
 - `SetRow` / `SetCheckbox` — linha de série individual com checkbox, reps e carga
 - `WeightButton` — botão com ícone de peso e label "Carga"
-- `RestTimerModal` (`src/screens/Workout/components/`) — modal com contagem regressiva mm:ss e botão "Pular"; overlay cobre a status bar (`statusBarTranslucent`)
+- `RestTimerModal` (`src/screens/Workout/components/`) — modal com contagem regressiva mm:ss e botões "Minimizar" e "Pular"; overlay cobre a status bar (`statusBarTranslucent`)
+- `RestHeaderBadge` (`src/screens/Workout/components/`) — caixinha com borda `primary` no `HeaderRight` com o descanso minimizado
 - `WeightModal` — modal de carga com toggle cargas diferentes, inputs por série, botão "Salvar"
 - `TimerActionsRow` — botões de Pausar/Retomar e Cancelar próximos ao cronômetro
 - `FinishButton` — botão vermelho fixo no rodapé para finalizar treino
@@ -85,3 +86,31 @@ Executa um treino em tempo real. Vê o cronômetro total do treino (hh:mm:ss) no
 | `ExerciseTimerBadge` | Componente | Mini-cronômetro do header do accordion |
 | `WeightModal` | Componente | Modal de carga com fechar sem salvar |
 | `ConfirmModal` | Componente | Confirmação genérica (`src/components/ConfirmModal/`) |
+
+## Atualizações de 2026-12-21 (Lote B)
+
+### Minimizar o descanso (F2)
+- O `RestTimerModal` tem o botão "Minimizar" (ícone `arrow-collapse`, `accessibilityLabel="Minimizar descanso"`), além de "Pular".
+- Ao minimizar, o card anima com `Animated` (escala 1 → 0,25 + translação, 300 ms, `useNativeDriver`) até a posição da caixinha no header, e o overlay some junto. A posição é medida com `measureInWindow` no `onLayout` do `HeaderRight` (`useRestMinimizeTarget`). No Android soma `StatusBar.currentHeight`, porque o modal é `statusBarTranslucent` e começa em y = 0. Sem medição, usa o canto superior direito.
+- Com o descanso minimizado, o modal não fica montado: não há overlay e dá para abrir o modal de carga e marcar séries.
+- No `HeaderRight` aparece o `RestHeaderBadge` (ícone `timer-outline` + `mm:ss`). Tocar nele reabre o modal com a animação inversa.
+- O estado fica em `activeWorkout.rest.minimized` (persistido). Sair da tela e voltar mantém o descanso minimizado.
+- O descanso acabou minimizado: a caixinha some (e vibra, F3). Um novo descanso sempre começa com o modal aberto.
+- O voltar do Android com o modal aberto agora **minimiza** em vez de pular (antes pulava o descanso sem querer).
+
+### Vibração e notificação (F3)
+- Com o app aberto, o fim do descanso vibra uma vez (`Vibration.vibrate([0, 400, 200, 400])`).
+- Com o app em segundo plano ou a tela desligada, a notificação "Descanso finalizado!" toca e vibra (notifee). No Android, enquanto o descanso corre, uma notificação contínua mostra a contagem regressiva.
+- Detalhes em [notificationService](../api/notification-service.md).
+
+### Ícone no descanso da série (F4)
+- A linha da série mostra `Série 1 x 15  •  ⏱ 120s` (ícone `timer-outline` do `MaterialCommunityIcons` dentro do `SetText`), sem a palavra "Descanso". O ícone usa a mesma cor do texto, inclusive esmaecido (`neutral400`) nas séries concluídas.
+- Acessibilidade: o `SetRow` (elemento tocável) tem `accessibilityLabel` "Série 1 x 15, descanso de 120 segundos". O texto interno não repete o label.
+- O texto da caixinha do descanso minimizado tem `maxFontSizeMultiplier={1.2}` para não truncar com a fonte grande do sistema.
+
+| Recurso | Tipo | Descrição |
+|---------|------|-----------|
+| `useRestMinimizeTarget` | Hook | Mede o destino da animação de minimizar |
+| `useWorkoutStore.setActiveRestMinimized` | Store | Persiste `rest.minimized` |
+| `RestHeaderBadge` | Componente | Caixinha do descanso minimizado |
+| `src/utils/restDisplay.ts` | Utils | `formatRestClock`, `computeMinimizeOffset` (testados) |

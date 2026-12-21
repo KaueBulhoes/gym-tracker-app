@@ -22,8 +22,8 @@ export const HeaderRow = styled.View`
 `;
 
 // Both sides share the same width so the timer stays visually centered.
-// 90px fits the back button on the left and leaves room on the right for the
-// minimized rest box planned for phase 2 (F2).
+// 90px fits the back button on the left and the minimized rest box (F2,
+// `RestHeaderBadge`) on the right.
 const HEADER_SIDE_WIDTH = 90;
 
 export const HeaderLeft = styled.View`
