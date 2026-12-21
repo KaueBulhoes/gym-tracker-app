@@ -9,6 +9,7 @@ import Button from '../../../components/Button';
 import Card from '../../../components/Card';
 import ProgressBar from '../../../components/ProgressBar';
 import { spacing } from '../../../constants';
+import ActiveWorkoutConflictModal from '../components/ActiveWorkoutConflictModal';
 import {
   BottomBar,
   BottomBarButton,
@@ -97,6 +98,7 @@ const HomeScreen: React.FC = () => {
   const plans = useWorkoutStore(state => state.plans);
   const lastCompleted = useWorkoutStore(state => state.lastCompleted);
   const activeWorkout = useWorkoutStore(state => state.activeWorkout);
+  const cancelActiveWorkout = useWorkoutStore(state => state.cancelActiveWorkout);
   const profile = useProfileStore(state => state.profile);
   const sessions = useWorkoutStore(state => state.sessions);
   const themeMode = useThemeStore(state => state.mode);
@@ -244,6 +246,36 @@ const HomeScreen: React.FC = () => {
       planId: fallbackPlanId,
       dayName: fallbackDayName,
     });
+  };
+
+  const [conflictDay, setConflictDay] = useState<{ planId: string; dayName: string } | null>(null);
+
+  const isActiveDay = (planId: string, dayName: string) =>
+    activeWorkout?.planId === planId && activeWorkout?.dayName === dayName;
+
+  const handleAccordionStart = (planId: string, dayName: string) => {
+    if (activeWorkout && !isActiveDay(planId, dayName)) {
+      setConflictDay({ planId, dayName });
+      return;
+    }
+    openWorkout(planId, dayName);
+  };
+
+  const handleConflictResume = () => {
+    setConflictDay(null);
+    if (activeWorkout) {
+      openWorkout(activeWorkout.planId, activeWorkout.dayName);
+    }
+  };
+
+  const handleConflictRestart = () => {
+    const target = conflictDay;
+    setConflictDay(null);
+    if (!target) {
+      return;
+    }
+    cancelActiveWorkout();
+    navigation.navigate('ActiveWorkout', target);
   };
 
   return (
@@ -417,8 +449,8 @@ const HomeScreen: React.FC = () => {
                             );
                           })}
                           <Button
-                            title="Começar Treino"
-                            onPress={() => openWorkout(day.planId, day.name)}
+                            title={isActiveDay(day.planId, day.name) ? 'Retomar treino' : 'Começar Treino'}
+                            onPress={() => handleAccordionStart(day.planId, day.name)}
                             style={{ marginTop: spacing.md }}
                           />
                         </WorkoutAccordionBody>
@@ -603,6 +635,14 @@ const HomeScreen: React.FC = () => {
           </ProfileMenuCard>
         </ProfileMenuOverlay>
       </Modal>
+
+      <ActiveWorkoutConflictModal
+        visible={conflictDay !== null}
+        activeDayName={activeWorkout?.dayName ?? ''}
+        onResume={handleConflictResume}
+        onRestart={handleConflictRestart}
+        onClose={() => setConflictDay(null)}
+      />
     </Container>
   );
 };
