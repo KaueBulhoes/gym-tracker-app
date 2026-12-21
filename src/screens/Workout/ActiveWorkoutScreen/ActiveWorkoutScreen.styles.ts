@@ -307,43 +307,6 @@ export const Overlay = styled.View`
   background-color: ${({ theme }) => theme.colors.overlay};
 `;
 
-export const RestModal = styled.View`
-  width: 220px;
-  background-color: ${({ theme }) => theme.colors.backgroundElevated};
-  border-radius: ${spacing.cardRadius}px;
-  padding: ${spacing.xl}px;
-  align-items: center;
-  gap: ${spacing.md}px;
-  border-width: 1px;
-  border-color: ${({ theme }) => theme.colors.neutral600};
-`;
-
-export const RestModalTitle = styled.Text`
-  font-size: ${typography.bodyBold.fontSize}px;
-  font-weight: ${typography.bodyBold.fontWeight};
-  color: ${({ theme }) => theme.colors.text};
-`;
-
-export const RestModalTimer = styled.Text`
-  font-size: 48px;
-  font-weight: ${typography.number.fontWeight};
-  color: ${({ theme }) => theme.colors.primary};
-  font-variant: tabular-nums;
-`;
-
-export const RestModalSkip = styled.Pressable`
-  padding-horizontal: ${spacing.lg}px;
-  padding-vertical: ${spacing.sm}px;
-  border-radius: ${spacing.buttonRadius}px;
-  background-color: ${({ theme }) => theme.colors.backgroundHighlight};
-`;
-
-export const RestModalSkipText = styled.Text`
-  font-size: ${typography.caption.fontSize}px;
-  font-weight: ${typography.bodyBold.fontWeight};
-  color: ${({ theme }) => theme.colors.neutral300};
-`;
-
 export const WeightModal = styled.View`
   width: 300px;
   background-color: ${({ theme }) => theme.colors.backgroundElevated};

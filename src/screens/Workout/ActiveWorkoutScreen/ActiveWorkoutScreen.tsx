@@ -1,12 +1,15 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { LayoutAnimation, Modal, Platform, StatusBar, Switch, UIManager } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useTheme } from 'styled-components/native';
 import { spacing } from '../../../constants';
+import { useElapsedSeconds } from '../../../hooks/useElapsedSeconds';
+import { useRestTimer } from '../../../hooks/useRestTimer';
 import type { ActiveWorkoutScreenProps } from '../../../navigation/types';
 import { useWorkoutStore } from '../../../stores/workoutStore';
 import type { Exercise, ExerciseWeight } from '../../../types/workout';
+import RestTimerModal from '../components/RestTimerModal';
 import {
     BackButton,
     BottomControlButton,
@@ -33,11 +36,6 @@ import {
     HeaderRight,
     HeaderRow,
     Overlay,
-    RestModal,
-    RestModalSkip,
-    RestModalSkipText,
-    RestModalTimer,
-    RestModalTitle,
     ScrollContent,
     SetCheckbox,
     SetRow,
@@ -73,12 +71,6 @@ const formatTime = (totalSeconds: number): string => {
     const m = Math.floor((totalSeconds % 3600) / 60);
     const s = totalSeconds % 60;
     return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-};
-
-const formatRest = (totalSeconds: number): string => {
-    const m = Math.floor(totalSeconds / 60);
-    const s = totalSeconds % 60;
-    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 };
 
 type SetInfo = { index: number; reps: string };
@@ -238,41 +230,8 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
 
     const [expandedGroup, setExpandedGroup] = useState<string | null>(null);
 
-    const [restSeconds, setRestSeconds] = useState(0);
-    const restRef = useRef(0);
-    const restIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-
-    const closeRest = useCallback(() => {
-        if (restIntervalRef.current) {
-            clearInterval(restIntervalRef.current);
-            restIntervalRef.current = null;
-        }
-        setRestSeconds(0);
-    }, []);
-
-    const startRest = useCallback((seconds: number) => {
-        if (seconds <= 0) {
-            return;
-        }
-        restRef.current = seconds;
-        setRestSeconds(seconds);
-        restIntervalRef.current = setInterval(() => {
-            restRef.current -= 1;
-            if (restRef.current <= 0) {
-                closeRest();
-            } else {
-                setRestSeconds(restRef.current);
-            }
-        }, 1000);
-    }, [closeRest]);
-
-    useEffect(() => {
-        return () => {
-            if (restIntervalRef.current) {
-                clearInterval(restIntervalRef.current);
-            }
-        };
-    }, []);
+    const elapsedSeconds = useElapsedSeconds();
+    const { remainingSeconds: restSeconds, startRest, skipRest } = useRestTimer();
 
     const getRestForExercise = (exerciseId: string): number => {
         const exercise = exercises.find(e => e.id === exerciseId);
@@ -513,7 +472,7 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
                     </HeaderLeft>
 
                     <HeaderCenter>
-                        <TimerText>{formatTime(activeWorkout?.elapsedSeconds ?? 0)}</TimerText>
+                        <TimerText>{formatTime(elapsedSeconds)}</TimerText>
                     </HeaderCenter>
 
                     <HeaderRight />
@@ -644,17 +603,7 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
                 </BottomControlButton>
             </BottomControlsRow>
 
-            <Modal visible={restSeconds > 0} transparent animationType="fade" onRequestClose={closeRest}>
-                <Overlay>
-                    <RestModal>
-                        <RestModalTitle>Descanso</RestModalTitle>
-                        <RestModalTimer>{formatRest(restSeconds)}</RestModalTimer>
-                        <RestModalSkip onPress={closeRest} accessibilityLabel="Pular descanso">
-                            <RestModalSkipText>Pular</RestModalSkipText>
-                        </RestModalSkip>
-                    </RestModal>
-                </Overlay>
-            </Modal>
+            <RestTimerModal remainingSeconds={restSeconds} onSkip={skipRest} />
 
             <Modal visible={weightModalGroupId !== null} transparent animationType="fade" onRequestClose={closeWeightModal}>
                 <Overlay>

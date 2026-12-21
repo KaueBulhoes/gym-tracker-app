@@ -9,10 +9,13 @@ import type {
 } from '../types/workout';
 import { AppError } from '../types/errors';
 import { workoutService } from '../services/workoutService';
+import {
+  accumulateRunningSegment,
+  buildRest,
+  normalizeStoredActiveWorkout,
+} from '../utils/workoutTimer';
 
 const ACTIVE_WORKOUT_STORAGE_KEY = '@gymtracker:active-workout';
-
-let activeWorkoutTicker: ReturnType<typeof setInterval> | null = null;
 
 const saveActiveWorkout = async (activeWorkout: ActiveWorkout | null) => {
   if (!activeWorkout) {
@@ -65,6 +68,8 @@ interface WorkoutState {
   ) => void;
   pauseActiveWorkout: () => void;
   resumeActiveWorkout: () => void;
+  startActiveRest: (seconds: number) => void;
+  clearActiveRest: () => void;
   cancelActiveWorkout: () => void;
   setActivePlan: (planId: string) => Promise<void>;
   renewPlan: (planId: string, days: number) => Promise<void>;
@@ -97,34 +102,6 @@ const createEmptyDay = (name: string): WorkoutDay => ({
 });
 
 export const useWorkoutStore = create<WorkoutState>((set, get) => {
-  const stopTicker = () => {
-    if (activeWorkoutTicker) {
-      clearInterval(activeWorkoutTicker);
-      activeWorkoutTicker = null;
-    }
-  };
-
-  const startTicker = () => {
-    stopTicker();
-    activeWorkoutTicker = setInterval(() => {
-      const current = get().activeWorkout;
-      if (!current || current.isPaused) {
-        return;
-      }
-
-      const next: ActiveWorkout = {
-        ...current,
-        elapsedSeconds: current.elapsedSeconds + 1,
-      };
-
-      set({ activeWorkout: next });
-
-      if (next.elapsedSeconds % 5 === 0) {
-        saveActiveWorkout(next).catch(() => undefined);
-      }
-    }, 1000);
-  };
-
   return {
     plans: [],
     draft: null,
@@ -290,7 +267,6 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => {
       try {
         set({ isLoading: true, error: null });
         const savedSession = await workoutService.saveSession(session);
-        stopTicker();
         await saveActiveWorkout(null);
         set(state => ({
           sessions: [savedSession, ...state.sessions],
@@ -314,21 +290,17 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => {
       try {
         const raw = await AsyncStorage.getItem(ACTIVE_WORKOUT_STORAGE_KEY);
         if (!raw) {
-          stopTicker();
           set({ activeWorkout: null });
           return;
         }
 
-        const parsed = JSON.parse(raw) as ActiveWorkout;
+        const parsed = normalizeStoredActiveWorkout(JSON.parse(raw), Date.now());
         set({ activeWorkout: parsed });
-
-        if (!parsed.isPaused) {
-          startTicker();
-        } else {
-          stopTicker();
+        if (parsed) {
+          // Persist the migrated shape so legacy payloads are converted once.
+          saveActiveWorkout(parsed).catch(() => undefined);
         }
       } catch {
-        stopTicker();
         set({ activeWorkout: null });
       }
     },
@@ -336,26 +308,23 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => {
     ensureActiveWorkout: (planId, dayName) => {
       const { activeWorkout } = get();
       if (activeWorkout) {
-        if (!activeWorkout.isPaused) {
-          startTicker();
-        } else {
-          stopTicker();
-        }
         return;
       }
 
+      const nowIso = new Date().toISOString();
       const created: ActiveWorkout = {
         planId,
         dayName,
-        startedAt: new Date().toISOString(),
-        elapsedSeconds: 0,
+        startedAt: nowIso,
+        accumulatedSeconds: 0,
+        resumedAt: nowIso,
+        rest: null,
         isPaused: false,
         completedSets: {},
         exerciseWeights: {},
       };
 
       set({ activeWorkout: created });
-      startTicker();
       saveActiveWorkout(created).catch(() => undefined);
     },
 
@@ -449,9 +418,17 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => {
         return;
       }
 
-      const next: ActiveWorkout = { ...activeWorkout, isPaused: true };
+      if (activeWorkout.isPaused) {
+        return;
+      }
+
+      const next: ActiveWorkout = {
+        ...activeWorkout,
+        accumulatedSeconds: accumulateRunningSegment(activeWorkout, Date.now()),
+        resumedAt: null,
+        isPaused: true,
+      };
       set({ activeWorkout: next });
-      stopTicker();
       saveActiveWorkout(next).catch(() => undefined);
     },
 
@@ -461,14 +438,45 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => {
         return;
       }
 
-      const next: ActiveWorkout = { ...activeWorkout, isPaused: false };
+      if (!activeWorkout.isPaused) {
+        return;
+      }
+
+      const next: ActiveWorkout = {
+        ...activeWorkout,
+        resumedAt: new Date().toISOString(),
+        isPaused: false,
+      };
       set({ activeWorkout: next });
-      startTicker();
+      saveActiveWorkout(next).catch(() => undefined);
+    },
+
+    startActiveRest: seconds => {
+      const { activeWorkout } = get();
+      if (!activeWorkout || seconds <= 0) {
+        return;
+      }
+
+      const next: ActiveWorkout = {
+        ...activeWorkout,
+        rest: buildRest(seconds, Date.now()),
+      };
+      set({ activeWorkout: next });
+      saveActiveWorkout(next).catch(() => undefined);
+    },
+
+    clearActiveRest: () => {
+      const { activeWorkout } = get();
+      if (!activeWorkout || !activeWorkout.rest) {
+        return;
+      }
+
+      const next: ActiveWorkout = { ...activeWorkout, rest: null };
+      set({ activeWorkout: next });
       saveActiveWorkout(next).catch(() => undefined);
     },
 
     cancelActiveWorkout: () => {
-      stopTicker();
       set({ activeWorkout: null });
       saveActiveWorkout(null).catch(() => undefined);
     },
@@ -538,7 +546,6 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => {
     clearError: () => set({ error: null }),
 
     reset: () => {
-      stopTicker();
       saveActiveWorkout(null).catch(() => undefined);
       set({
         plans: [],
