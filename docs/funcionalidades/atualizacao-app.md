@@ -14,11 +14,25 @@ Distribui versões novas do app Android sem precisar enviar o APK para cada pess
 
 Só roda no Android. Falhas de rede são ignoradas em silêncio e nunca bloqueiam o uso do app.
 
+## Canais (production e dev)
+
+Cada APK carrega o canal com que foi gerado (`release-channel.json`, embutido no bundle) e só lê o manifesto desse canal:
+
+| Canal | Manifesto | Quem recebe |
+|-------|-----------|-------------|
+| `production` | `android/latest.json` | Usuários normais |
+| `dev` | `android/dev/latest.json` | Você e testers. O modal mostra "(dev)" ao lado da versão |
+
+O arquivo versionado fica sempre como `production`. O script de release grava o canal só durante o build e restaura o valor depois. Por padrão o canal sai da branch atual: `main` publica em `production` e qualquer outra branch em `dev`. Dá para forçar com `-Channel`.
+
+Para alguém migrar de canal, basta instalar manualmente um APK do outro canal uma vez.
+
 ## Composição
 
 | Camada | Arquivo | Descrição |
 |--------|---------|-----------|
 | Config | `version.json` | Fonte única de `versionCode`/`versionName`, lida pelo Gradle e pelo JS |
+| Config | `release-channel.json` | Canal do build (`production` versionado; `dev` só durante o release) |
 | Build | `android/app/build.gradle` | Lê `version.json` com `JsonSlurper` |
 | Constante | `src/constants/appVersion.ts` | `APP_VERSION_CODE`, `APP_VERSION_NAME` |
 | Types | `src/types/appUpdate.ts` | `AppRelease`, `UpdateStatus` |

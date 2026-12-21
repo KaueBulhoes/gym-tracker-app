@@ -6,7 +6,7 @@
 ## Funções
 
 ### `fetchLatestRelease(): Promise<AppRelease>`
-- **O que faz:** Baixa `android/latest.json` do bucket público [app-releases](../banco/storage-app-releases.md) e valida com `parseReleaseManifest`
+- **O que faz:** Baixa o manifesto do canal do build (`android/latest.json` em production, `android/dev/latest.json` em dev, via `APP_RELEASE_CHANNEL`) do bucket público [app-releases](../banco/storage-app-releases.md) e valida com `parseReleaseManifest`
 - **URL:** `supabase.storage.from('app-releases').getPublicUrl('android/latest.json')` + `?t=<timestamp>` para furar cache de CDN
 - **Sem autenticação:** usa `fetch` direto na URL pública, funciona antes do login
 - **Erros** (via `mapFetchError`, todos com a mensagem "Não foi possível verificar atualizações", exceto rede):

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Linking, Modal } from 'react-native';
-import { APP_VERSION_NAME } from '../../constants/appVersion';
+import { APP_RELEASE_CHANNEL, APP_VERSION_NAME } from '../../constants/appVersion';
 import { useAppUpdateCheck } from '../../hooks/useAppUpdateCheck';
 import { useAppUpdateStore } from '../../stores/appUpdateStore';
 import {
@@ -68,6 +68,7 @@ const AppUpdateModal: React.FC = () => {
                     </ModalTitle>
                     <VersionText>
                         {APP_VERSION_NAME} → {release.versionName}
+                        {APP_RELEASE_CHANNEL === 'dev' ? ' (dev)' : ''}
                     </VersionText>
                     {release.notes ? (
                         <NotesScroll>

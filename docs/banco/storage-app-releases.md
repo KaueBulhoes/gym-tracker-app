@@ -23,9 +23,14 @@ Hospeda os APKs Android e o manifesto `latest.json` usados pela [atualização i
 ```
 app-releases/
 └── android/
-    ├── latest.json                        # manifesto da última versão (sobrescrito a cada release)
-    └── gym-tracker-<versionName>-<versionCode>.apk
+    ├── latest.json                        # canal production (sobrescrito a cada release)
+    ├── gym-tracker-<versionName>-<versionCode>.apk
+    └── dev/                               # canal dev/testers (desde 2026-12-21)
+        ├── latest.json
+        └── gym-tracker-<versionName>-<versionCode>.apk
 ```
+
+O canal production ficou na raiz de `android/` para que APKs gerados antes da existência de canais continuem encontrando o manifesto.
 
 ### `android/latest.json`
 
