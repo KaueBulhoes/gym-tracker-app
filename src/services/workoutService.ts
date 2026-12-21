@@ -1,6 +1,7 @@
 import type { WorkoutPlan, WorkoutSession } from '../types/workout';
 import {
   dayToRow,
+  exerciseTimeToRow,
   exerciseToRow,
   feedbackToRow,
   repSchemeToRow,
@@ -462,7 +463,21 @@ export const workoutService = {
       }
     }
 
-    // 3. Insert feedback (optional)
+    // 3. Insert per-exercise times (only timed exercises; table from migration 007)
+    const exerciseDurations = session.exerciseDurations ?? [];
+    if (exerciseDurations.length > 0) {
+      const timeInserts = exerciseDurations.map((d) => exerciseTimeToRow(d, sessionId));
+
+      const { error: timesError } = await supabase
+        .from('workout_session_exercise_times')
+        .insert(timeInserts);
+
+      if (timesError) {
+        throw mapDatabaseError(timesError);
+      }
+    }
+
+    // 4. Insert feedback (optional)
     if (session.feedback) {
       const { error: feedbackError } = await supabase
         .from('workout_session_feedback')
@@ -473,7 +488,7 @@ export const workoutService = {
       }
     }
 
-    // 4. Re-fetch to return consistent data
+    // 5. Re-fetch to return consistent data
     const { data: fullSession, error: fetchError } = await supabase
       .from('workout_sessions')
       .select('*, workout_session_weights (*), workout_session_feedback (*)')
@@ -484,6 +499,7 @@ export const workoutService = {
       throw mapDatabaseError(fetchError);
     }
 
-    return rowToSession(fullSession);
+    // Keep the durations we just saved (the re-fetch does not join them yet).
+    return { ...rowToSession(fullSession), exerciseDurations };
   },
 };

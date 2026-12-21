@@ -8,6 +8,7 @@ import { spacing } from '../../../constants';
 import type { WorkoutFeedbackScreenProps } from '../../../navigation/types';
 import { useWorkoutStore } from '../../../stores/workoutStore';
 import type { WorkoutIntensity } from '../../../types/workout';
+import { buildSessionExerciseDurations } from '../../../utils/exerciseTimer';
 import {
   BackButton,
   CommentInput,
@@ -112,6 +113,8 @@ const WorkoutFeedbackScreen: React.FC<WorkoutFeedbackScreenProps> = ({ navigatio
     setIsSaving(true);
 
     const trimmedComment = comment.trim();
+    const plan = plans.find((p) => p.id === activeWorkout.planId);
+    const dayExercises = plan?.days.find((d) => d.name === activeWorkout.dayName)?.exercises ?? [];
     const success = await finishWorkout({
       id: String(Date.now()),
       planId: activeWorkout.planId,
@@ -120,6 +123,10 @@ const WorkoutFeedbackScreen: React.FC<WorkoutFeedbackScreenProps> = ({ navigatio
       finishedAt: new Date().toISOString(),
       durationSeconds: activeWorkout.elapsedSeconds,
       exerciseWeights: Object.values(activeWorkout.exerciseWeights),
+      exerciseDurations: buildSessionExerciseDurations(
+        activeWorkout.exerciseDurations,
+        dayExercises,
+      ),
       feedback: {
         intensity,
         difficultExercises,

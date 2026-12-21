@@ -69,6 +69,7 @@ interface WorkoutState {
   setActivePlan: (planId: string) => Promise<void>;
   renewPlan: (planId: string, days: number) => Promise<void>;
   dismissExpiry: (planId: string) => Promise<void>;
+  updateExerciseTiming: (updater: (current: ActiveWorkout) => ExerciseTimingPatch) => void;
 
   // Sync (local only)
   startDraft: (
@@ -87,6 +88,10 @@ interface WorkoutState {
   clearError: () => void;
   reset: () => void;
 }
+
+type ExerciseTimingPatch = Partial<
+  Pick<ActiveWorkout, 'exerciseTimer' | 'exerciseDurations'>
+>;
 
 const createEmptyDay = (name: string): WorkoutDay => ({
   name,
@@ -520,6 +525,19 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => {
           err instanceof AppError ? err.message : 'Erro ao dispensar aviso';
         set({ error: message });
       }
+    },
+
+    updateExerciseTiming: updater => {
+      set(state => {
+        const current = state.activeWorkout;
+        if (!current) {
+          return state;
+        }
+
+        const next: ActiveWorkout = { ...current, ...updater(current) };
+        saveActiveWorkout(next).catch(() => undefined);
+        return { activeWorkout: next };
+      });
     },
 
     startLastWorkout: () => {
