@@ -11,6 +11,8 @@ import { useAuthStore } from './src/stores/authStore';
 import { useKeepAwakeStore } from './src/stores/keepAwakeStore';
 import { useThemeStore } from './src/stores/themeStore';
 import { useKeepAwake } from './src/hooks/useKeepAwake';
+import { navigationRef } from './src/navigation/navigationRef';
+import { startRestNotificationSync } from './src/stores/restNotificationSync';
 import RootNavigator from './src/navigation/RootNavigator';
 
 const App: React.FC = () => {
@@ -21,6 +23,8 @@ const App: React.FC = () => {
   const appTheme = React.useMemo(() => getTheme(themeMode), [themeMode]);
 
   useKeepAwake();
+
+  React.useEffect(() => startRestNotificationSync(), []);
 
   React.useEffect(() => {
     let isMounted = true;
@@ -80,7 +84,7 @@ const App: React.FC = () => {
           backgroundColor={appTheme.colors.background}
         />
         {isReady ? (
-          <NavigationContainer linking={linking}>
+          <NavigationContainer ref={navigationRef} linking={linking}>
             <RootNavigator />
           </NavigationContainer>
         ) : (

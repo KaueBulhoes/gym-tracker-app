@@ -14,6 +14,7 @@ import AddWorkoutPlanScreen from '../../screens/Workout/AddWorkoutPlanScreen';
 import WorkoutDayScreen from '../../screens/Workout/WorkoutDayScreen';
 import WorkoutFeedbackScreen from '../../screens/Workout/WorkoutFeedbackScreen';
 import WorkoutPlansScreen from '../../screens/Workout/WorkoutPlansScreen';
+import { useRestNotificationNavigation } from '../../hooks/useRestNotificationNavigation';
 import { useProfileStore } from '../../stores/profileStore';
 import { useWorkoutStore } from '../../stores/workoutStore';
 import type { AppStackParamList } from '../types';
@@ -28,6 +29,8 @@ const AppNavigator: React.FC = () => {
     const loadPlans = useWorkoutStore((s) => s.loadPlans);
     const loadSessions = useWorkoutStore((s) => s.loadSessions);
     const hydrateActiveWorkout = useWorkoutStore((s) => s.hydrateActiveWorkout);
+
+    useRestNotificationNavigation(isProfileLoaded);
 
     useEffect(() => {
         loadProfile();

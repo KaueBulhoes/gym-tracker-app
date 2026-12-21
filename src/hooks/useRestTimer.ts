@@ -1,5 +1,11 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
+import { AppState, Vibration } from 'react-native';
+import { notificationService } from '../services/notificationService';
 import { useWorkoutStore } from '../stores/workoutStore';
+import {
+  getRestAlertStep,
+  REST_END_VIBRATION_PATTERN,
+} from '../utils/restAlert';
 import { computeRestRemainingSeconds } from '../utils/workoutTimer';
 import { useClockTick } from './useClockTick';
 
@@ -33,11 +39,30 @@ export const useRestTimer = (): RestTimer => {
     rest?.totalSeconds || Number.POSITIVE_INFINITY,
   );
 
+  // endsAt of the rest whose scheduled notification was already cancelled.
+  const preemptedEndsAt = useRef<string | null>(null);
+
   useEffect(() => {
-    if (rest && remainingSeconds <= 0) {
+    if (!rest) {
+      return;
+    }
+    const step = getRestAlertStep(new Date(rest.endsAt).getTime(), now);
+    const isForeground = AppState.currentState === 'active';
+
+    // App open near the end: drop the scheduled notification so the device
+    // vibrates only once, from here (F3).
+    if (step === 'preempt' && isForeground && preemptedEndsAt.current !== rest.endsAt) {
+      preemptedEndsAt.current = rest.endsAt;
+      notificationService.cancelRestEndAlert();
+    }
+
+    if (remainingSeconds <= 0) {
+      if (step === 'finishedNow' && isForeground) {
+        Vibration.vibrate(REST_END_VIBRATION_PATTERN);
+      }
       clearActiveRest();
     }
-  }, [clearActiveRest, remainingSeconds, rest]);
+  }, [clearActiveRest, now, remainingSeconds, rest]);
 
   const startRest = useCallback(
     (seconds: number) => startActiveRest(seconds),
