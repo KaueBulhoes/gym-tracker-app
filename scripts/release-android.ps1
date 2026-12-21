@@ -66,6 +66,10 @@ if (-not $serviceKey) {
   throw "SUPABASE_SERVICE_ROLE_KEY não encontrada. Crie .env.release na raiz com SUPABASE_SERVICE_ROLE_KEY=... (Supabase > Project Settings > API Keys)."
 }
 
+if ($serviceKey.StartsWith('sb_publishable_')) {
+  throw "A chave em SUPABASE_SERVICE_ROLE_KEY é a publishable (pública), que não pode subir arquivos. Use a Secret key (sb_secret_...) em Supabase > Project Settings > API Keys."
+}
+
 $configText = [IO.File]::ReadAllText($configFile)
 if ($configText -notmatch "SUPABASE_URL\s*=\s*['""]([^'""]+)['""]") { throw "SUPABASE_URL não encontrada em src/config.ts" }
 $supabaseUrl = $Matches[1].TrimEnd('/')
