@@ -1,13 +1,11 @@
 import { useNavigation } from '@react-navigation/native';
 import React, { useEffect, useState } from 'react';
-import { Platform } from 'react-native';
 import type { NavigationProp, ParamListBase } from '@react-navigation/native';
 import Button from '../../../components/Button';
 import Input from '../../../components/Input';
+import KeyboardAwareScreen from '../../../components/KeyboardAwareScreen';
 import { useAuthStore } from '../../../stores/authStore';
 import {
-    Container,
-    Content,
     Header,
     Title,
     Subtitle,
@@ -62,55 +60,49 @@ const ResetPasswordScreen: React.FC = () => {
     };
 
     return (
-        <Container behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-            <Content
-                contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}
-                keyboardShouldPersistTaps="handled"
-                showsVerticalScrollIndicator={false}
-            >
-                <Header>
-                    <Title>Definir nova senha</Title>
-                    <Subtitle>Digite sua nova senha para concluir a recuperação</Subtitle>
-                </Header>
+        <KeyboardAwareScreen>
+            <Header>
+                <Title>Definir nova senha</Title>
+                <Subtitle>Digite sua nova senha para concluir a recuperação</Subtitle>
+            </Header>
 
-                <Form>
-                    <Input
-                        label="Nova senha"
-                        value={password}
-                        onChangeText={setPassword}
-                        placeholder="Mínimo 6 caracteres"
-                        secureTextEntry
-                        autoCapitalize="none"
-                    />
+            <Form>
+                <Input
+                    label="Nova senha"
+                    value={password}
+                    onChangeText={setPassword}
+                    placeholder="Mínimo 6 caracteres"
+                    secureTextEntry
+                    autoCapitalize="none"
+                />
 
-                    <Input
-                        label="Confirmar nova senha"
-                        value={confirmPassword}
-                        onChangeText={setConfirmPassword}
-                        placeholder="Repita a nova senha"
-                        secureTextEntry
-                        autoCapitalize="none"
-                        error={passwordMismatch ? 'As senhas não coincidem' : undefined}
-                    />
+                <Input
+                    label="Confirmar nova senha"
+                    value={confirmPassword}
+                    onChangeText={setConfirmPassword}
+                    placeholder="Repita a nova senha"
+                    secureTextEntry
+                    autoCapitalize="none"
+                    error={passwordMismatch ? 'As senhas não coincidem' : undefined}
+                />
 
-                    {successMessage && <SuccessText>{successMessage}</SuccessText>}
-                    {error && <ErrorText>{error}</ErrorText>}
+                {successMessage && <SuccessText>{successMessage}</SuccessText>}
+                {error && <ErrorText>{error}</ErrorText>}
 
-                    <Button
-                        title="Atualizar senha"
-                        onPress={handleUpdatePassword}
-                        isLoading={isLoading}
-                        disabled={!isFormValid}
-                    />
+                <Button
+                    title="Atualizar senha"
+                    onPress={handleUpdatePassword}
+                    isLoading={isLoading}
+                    disabled={!isFormValid}
+                />
 
-                    <Button
-                        title={successMessage ? 'Ir para login' : 'Cancelar'}
-                        onPress={handleBackToLogin}
-                        variant="outline"
-                    />
-                </Form>
-            </Content>
-        </Container>
+                <Button
+                    title={successMessage ? 'Ir para login' : 'Cancelar'}
+                    onPress={handleBackToLogin}
+                    variant="outline"
+                />
+            </Form>
+        </KeyboardAwareScreen>
     );
 };
 
