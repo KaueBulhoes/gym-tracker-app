@@ -6,6 +6,8 @@ Coordena três agentes a partir do teste real do app feito em 2026-12-21.
 - [Plano de Features](2026-12-21-features-academia.md): 8 features, divididas nos lotes A e B
 - Revisor: checklist no fim deste documento
 
+Todas as branches saem de `development` e voltam para `development`. A `main` só recebe quando tudo estiver pronto e testado no aparelho.
+
 ## Decisões já tomadas (2026-12-21)
 
 | Tema | Decisão |
@@ -24,14 +26,14 @@ Fase 1 (paralelo, worktrees separadas)
  └─ Agente FEATURE A → branch feat/melhorias-academia-a (F1, F5, F6, F7, F8)
         │
         ▼
- Revisor → aprova ou devolve com pendências → merge de FIX, depois de FEATURE A
+ Revisor → aprova ou devolve com pendências → merge em `development`: FIX primeiro, depois FEATURE A
         │
         ▼
 Fase 2
- └─ Agente FEATURE B → branch feat/melhorias-academia-b (F2, F3, F4), criada após o merge da Fase 1
+ └─ Agente FEATURE B → branch feat/melhorias-academia-b (F2, F3, F4), criada a partir de `development` após a Fase 1
         │
         ▼
- Revisor → aprova ou devolve com pendências → merge
+ Revisor → aprova ou devolve com pendências → merge em `development`
 ```
 
 Por que em duas fases: as features do descanso (F2 minimizar, F3 vibração, F4 ícone) dependem da refatoração do timer de descanso feita no B1. Rodar tudo junto causaria conflito no `ActiveWorkoutScreen.tsx`.
