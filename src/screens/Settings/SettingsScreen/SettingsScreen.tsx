@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useTheme } from 'styled-components/native';
 import Button from '../../../components/Button';
@@ -58,12 +59,13 @@ const formatBirthDate = (text: string): string => {
 };
 
 const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation }) => {
+  const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const [activeTab, setActiveTab] = useState<Tab>('profile');
 
   return (
     <Container>
-      <TopBar>
+      <TopBar $topInset={insets.top}>
         <BackButton
           onPress={() => navigation.goBack()}
           accessibilityLabel="Voltar"

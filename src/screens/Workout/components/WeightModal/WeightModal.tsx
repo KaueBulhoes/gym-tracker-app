@@ -23,7 +23,6 @@ import {
     SaveButton,
     SaveButtonText,
     Title,
-    TitleRow,
     ToggleLabel,
     ToggleRow,
     WeightInput,
@@ -123,12 +122,10 @@ const WeightModal: React.FC<WeightModalProps> = ({
         >
             <ModalOverlay onPress={onClose} accessibilityLabel="Fechar modal de carga">
                 <ModalCard onStartShouldSetResponder={() => true}>
-                    <TitleRow>
-                        <Title>{exercises.map(e => e.name).join(' + ')}</Title>
-                        <CloseButton onPress={onClose} hitSlop={8} accessibilityLabel="Fechar sem salvar">
-                            <MaterialCommunityIcons name="close" size={20} color={colors.neutral400} />
-                        </CloseButton>
-                    </TitleRow>
+                    <CloseButton onPress={onClose} hitSlop={8} accessibilityLabel="Fechar sem salvar">
+                        <MaterialCommunityIcons name="close" size={18} color={colors.neutral400} />
+                    </CloseButton>
+                    <Title>{exercises.map(e => e.name).join(' + ')}</Title>
 
                     {exercises.length > 1 && (
                         <ExerciseTabsRow>

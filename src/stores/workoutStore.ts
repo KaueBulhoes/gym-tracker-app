@@ -101,7 +101,7 @@ interface WorkoutState {
 }
 
 type ExerciseTimingPatch = Partial<
-  Pick<ActiveWorkout, 'exerciseTimer' | 'exerciseDurations'>
+  Pick<ActiveWorkout, 'exerciseTimer' | 'exerciseTimers' | 'exerciseDurations'>
 >;
 
 const createEmptyDay = (name: string): WorkoutDay => ({
@@ -141,7 +141,17 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => {
     loadSessions: async () => {
       try {
         const sessions = await workoutService.getSessions();
-        set({ sessions, isSessionsLoaded: true });
+        // lastCompleted drives "next workout" and "last workout" on Home. It
+        // must come from the saved sessions (newest first), otherwise it is
+        // lost on every app restart and on other devices.
+        const latest = sessions[0];
+        set({
+          sessions,
+          isSessionsLoaded: true,
+          lastCompleted: latest
+            ? { planId: latest.planId, dayName: latest.dayName }
+            : null,
+        });
       } catch (err) {
         const message =
           err instanceof AppError ? err.message : 'Erro ao carregar sessões';

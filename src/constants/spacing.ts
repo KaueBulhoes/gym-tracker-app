@@ -13,6 +13,16 @@ export const spacing = {
   screenHorizontal: 16,
   cardPadding: 16,
 
+  /** Gap between the status bar (safe area top inset) and the header content. */
+  headerTopGap: 8,
+  /** Space below the header content. */
+  headerBottomPadding: 16,
+  /**
+   * Fixed header height below the top gap (48 content + 16 bottom padding).
+   * Every screen header uses the same total height so transitions don't jump.
+   */
+  headerBodyHeight: 64,
+
   cardRadius: 12,
   buttonRadius: 8,
   inputRadius: 8,

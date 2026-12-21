@@ -5,7 +5,11 @@ import {
   createExerciseTimer,
   formatExerciseTime,
   getRecordedDuration,
+  mapExerciseTimers,
   pauseExerciseTimer,
+  readExerciseTimers,
+  shouldKeepTimerOnClose,
+  withoutTimer,
   recordDuration,
   resumeExerciseTimer,
 } from '../src/utils/exerciseTimer';
@@ -107,5 +111,39 @@ describe('exerciseTimer', () => {
     expect(formatExerciseTime(0)).toBe('00:00');
     expect(formatExerciseTime(133)).toBe('02:13');
     expect(formatExerciseTime(3725)).toBe('1:02:05');
+  });
+
+  describe('multiple timers', () => {
+    it('migrates the legacy single timer into the map', () => {
+      const legacy = createExerciseTimer('g1', false, T0);
+      expect(readExerciseTimers({ exerciseTimer: legacy })).toEqual({ g1: legacy });
+      expect(readExerciseTimers({ exerciseTimer: null })).toEqual({});
+      expect(readExerciseTimers({})).toEqual({});
+    });
+
+    it('prefers the new map over the legacy field', () => {
+      const a = createExerciseTimer('a', false, T0);
+      const legacy = createExerciseTimer('old', false, T0);
+      expect(readExerciseTimers({ exerciseTimers: { a }, exerciseTimer: legacy })).toEqual({ a });
+    });
+
+    it('keeps a closed timer only when a set was done', () => {
+      expect(shouldKeepTimerOnClose(0)).toBe(false);
+      expect(shouldKeepTimerOnClose(1)).toBe(true);
+    });
+
+    it('pauses every timer and removes one without touching the others', () => {
+      const timers = {
+        a: createExerciseTimer('a', false, T0),
+        b: createExerciseTimer('b', false, sec(10)),
+      };
+      const paused = mapExerciseTimers(timers, t => pauseExerciseTimer(t, sec(30)));
+      expect(computeExerciseSeconds(paused.a, sec(100))).toBe(30);
+      expect(computeExerciseSeconds(paused.b, sec(100))).toBe(20);
+
+      const rest = withoutTimer(paused, 'a');
+      expect(Object.keys(rest)).toEqual(['b']);
+      expect(withoutTimer(rest, 'missing')).toBe(rest);
+    });
   });
 });

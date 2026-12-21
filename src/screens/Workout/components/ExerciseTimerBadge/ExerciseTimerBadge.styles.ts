@@ -5,7 +5,6 @@ export const Wrapper = styled.View`
   flex-direction: row;
   align-items: center;
   gap: ${spacing.xxs}px;
-  margin-top: ${spacing.xxs}px;
 `;
 
 export const TimeText = styled.Text<{ $frozen: boolean }>`

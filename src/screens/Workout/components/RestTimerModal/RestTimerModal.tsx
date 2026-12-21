@@ -10,9 +10,9 @@ import {
 import {
   ActionButton,
   ActionText,
-  ActionsRow,
   Card,
   CardLayer,
+  MinimizeButton,
   Overlay,
   Timer,
   Title,
@@ -89,31 +89,29 @@ const RestTimerModal: React.FC<RestTimerModalProps> = ({
       <Overlay $progress={progress} />
       <CardLayer pointerEvents="box-none">
         <Card $progress={progress} $offset={offset}>
+          <MinimizeButton
+            onPress={handleMinimize}
+            disabled={isCollapsing}
+            hitSlop={8}
+            accessibilityLabel="Minimizar descanso"
+          >
+            <MaterialCommunityIcons
+              name="arrow-collapse"
+              size={18}
+              color={colors.neutral300}
+            />
+          </MinimizeButton>
           <Title>Descanso</Title>
           <Timer accessibilityLabel={`Descanso restante ${remainingSeconds} segundos`}>
             {formatRestClock(remainingSeconds)}
           </Timer>
-          <ActionsRow>
-            <ActionButton
-              onPress={handleMinimize}
-              disabled={isCollapsing}
-              accessibilityLabel="Minimizar descanso"
-            >
-              <MaterialCommunityIcons
-                name="arrow-collapse"
-                size={14}
-                color={colors.neutral300}
-              />
-              <ActionText>Minimizar</ActionText>
-            </ActionButton>
-            <ActionButton
-              onPress={onSkip}
-              disabled={isCollapsing}
-              accessibilityLabel="Pular descanso"
-            >
-              <ActionText>Pular</ActionText>
-            </ActionButton>
-          </ActionsRow>
+          <ActionButton
+            onPress={onSkip}
+            disabled={isCollapsing}
+            accessibilityLabel="Pular descanso"
+          >
+            <ActionText>Pular</ActionText>
+          </ActionButton>
         </Card>
       </CardLayer>
     </Modal>

@@ -12,26 +12,25 @@ export const ModalCard = styled.View`
   width: 300px;
   background-color: ${({ theme }) => theme.colors.backgroundElevated};
   border-radius: ${spacing.cardRadius}px;
-  padding: ${spacing.xl}px;
-  gap: ${spacing.md}px;
+  padding: ${spacing.base}px;
+  gap: ${spacing.sm}px;
   border-width: 1px;
   border-color: ${({ theme }) => theme.colors.neutral600};
 `;
 
-export const TitleRow = styled.View`
-  flex-direction: row;
-  align-items: center;
-  gap: ${spacing.sm}px;
-`;
-
 export const Title = styled.Text`
-  flex: 1;
+  padding-right: ${spacing.xl}px;
+  margin-bottom: ${spacing.xs}px;
   font-size: ${typography.bodyBold.fontSize}px;
   font-weight: ${typography.bodyBold.fontWeight};
   color: ${({ theme }) => theme.colors.text};
 `;
 
 export const CloseButton = styled.Pressable`
+  position: absolute;
+  top: ${spacing.xs}px;
+  right: ${spacing.xs}px;
+  z-index: 1;
   width: 28px;
   height: 28px;
   align-items: center;
@@ -116,28 +115,30 @@ export const ActionsRow = styled.View`
 
 export const CancelButton = styled.Pressable`
   flex: 1;
-  padding-vertical: ${spacing.sm}px;
+  height: 36px;
+  justify-content: center;
   border-radius: ${spacing.buttonRadius}px;
   background-color: ${({ theme }) => theme.colors.backgroundHighlight};
   align-items: center;
 `;
 
 export const CancelButtonText = styled.Text`
-  font-size: ${typography.bodyBold.fontSize}px;
+  font-size: ${typography.caption.fontSize}px;
   font-weight: ${typography.bodyBold.fontWeight};
   color: ${({ theme }) => theme.colors.neutral300};
 `;
 
 export const SaveButton = styled.Pressable`
   flex: 1;
-  padding-vertical: ${spacing.sm}px;
+  height: 36px;
+  justify-content: center;
   border-radius: ${spacing.buttonRadius}px;
   background-color: ${({ theme }) => theme.colors.primary};
   align-items: center;
 `;
 
 export const SaveButtonText = styled.Text`
-  font-size: ${typography.bodyBold.fontSize}px;
+  font-size: ${typography.caption.fontSize}px;
   font-weight: ${typography.bodyBold.fontWeight};
   color: ${({ theme }) => theme.colors.textInverse};
 `;

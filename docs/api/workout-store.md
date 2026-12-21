@@ -9,7 +9,7 @@
 |-------|------|-----------|
 | `plans` | `WorkoutPlan[]` | Planos de treino salvos |
 | `draft` | `WorkoutPlan \| null` | Plano em criação (rascunho, local apenas) |
-| `lastCompleted` | `{ planId, dayName } \| null` | Último dia de treino feito |
+| `lastCompleted` | `{ planId, dayName } \| null` | Último dia de treino feito. Preenchido pelo `loadSessions` a partir da sessão mais recente do Supabase (desde 2026-12-21) e atualizado pelo `finishWorkout` |
 | `sessions` | `WorkoutSession[]` | Sessões de treino finalizadas |
 | `activeWorkout` | `ActiveWorkout \| null` | Treino em andamento, persistido em AsyncStorage |
 | `isLoading` | `boolean` | Se há operação em andamento |
@@ -57,7 +57,7 @@
 - **O que faz:** Marca o primeiro dia do último plano como `lastCompleted`
 
 ### `updateExerciseTiming(updater): void`
-- **O que faz:** Atualiza `activeWorkout.exerciseTimer` e/ou `activeWorkout.exerciseDurations` a partir do estado atual e persiste no AsyncStorage. Não faz nada sem treino ativo
+- **O que faz:** Atualiza `activeWorkout.exerciseTimers` e/ou `activeWorkout.exerciseDurations` a partir do estado atual e persiste no AsyncStorage. Não faz nada sem treino ativo
 - **Usada em:** hook `useExerciseTimer` (cronômetro por exercício da [ActiveWorkoutScreen](../telas/active-workout.md)) — adicionada em 2026-12-21
 
 ### `reset(): void`
@@ -106,7 +106,8 @@ Campos opcionais no `ActiveWorkout` (opcionais para que treinos salvos antes con
 
 | Campo | Tipo | Descrição |
 |-------|------|-----------|
-| `exerciseTimer` | `{ groupId, accumulatedSeconds, resumedAt } \| null` | Cronômetro do accordion aberto. Tempo = `accumulatedSeconds + (agora - resumedAt)`; `resumedAt = null` quando pausado |
+| `exerciseTimers` | `Record<groupId, { groupId, accumulatedSeconds, resumedAt }>` | Cronômetros dos exercícios em andamento (vários ao mesmo tempo). Tempo = `accumulatedSeconds + (agora - resumedAt)`; `resumedAt = null` quando pausado |
+| `exerciseTimer` | `{ groupId, accumulatedSeconds, resumedAt } \| null` | **Legado** (um cronômetro só). Lido por `readExerciseTimers` e convertido para `exerciseTimers`; zerado na próxima escrita |
 | `exerciseDurations` | `Record<exerciseId, number>` | Tempos registrados (segundos). Num par conjugado, os dois exercícios recebem o mesmo valor |
 
 Lógica pura em `src/utils/exerciseTimer.ts` (testes em `__tests__/exerciseTimer.test.ts`); regras no hook `src/hooks/useExerciseTimer.ts`. As actions `pauseActiveWorkout`/`resumeActiveWorkout` não mexem nesses campos: quem pausa/retoma o cronômetro do exercício é o hook.

@@ -154,7 +154,7 @@ const WorkoutFeedbackScreen: React.FC<WorkoutFeedbackScreenProps> = ({ navigatio
     <Container>
       <StatusBar barStyle="light-content" backgroundColor={colors.secondaryDark} />
 
-      <Header>
+      <Header $topInset={insets.top}>
         <HeaderRow>
           <HeaderLeft>
             <BackButton onPress={handleBack} accessibilityLabel="Voltar para o treino">

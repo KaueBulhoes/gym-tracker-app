@@ -9,7 +9,7 @@ Tela principal do app após login. Vê métricas do seu treino e lista dos trein
 
 ## Seções
 
-1. **Header** — Boas-vindas com nome do usuário e botão de perfil, que abre o menu com: Editar perfil, Exercícios, Dark/Light Mode, Manter tela ativa e Sair
+1. **Header** (fixo, fora do scroll; altura = status bar + `headerTopGap` + `headerBodyHeight`, igual às outras telas) — Boas-vindas com nome do usuário e botão de perfil, que abre o menu com: Editar perfil, Exercícios, Dark/Light Mode, Manter tela ativa e Sair
 2. **Meta Semanal** — Card roxo com progresso X/Y, barra de progresso e texto motivacional
 3. **Métricas** — 2 cards: último treino (nome do dia ou "-") e total de treinos no mês
 4. **Começar Treino** — Card destacado visível quando há planos salvos mas nenhum treino iniciado. Botão ativa `lastCompleted` no store
@@ -45,7 +45,7 @@ No modal: **Retomar {dia}** abre o treino ativo; **Zerar e começar este** chama
 - `Card` — variantes purple (meta) e highlighted (próximo treino / começar)
 - `ProgressBar` — barra de progresso da meta semanal
 - `Button` — "Começar Treino" / "Retomar treino"
-- `ActiveWorkoutConflictModal` (`src/screens/Home/components/`) — modal de escolha entre retomar o treino ativo ou zerar e começar outro dia
+- `ActiveWorkoutConflictModal` (`src/screens/Home/components/`) — modal compacto (padding 16px, botões `size="sm"`, X no canto superior direito) de escolha entre retomar o treino ativo ou zerar e começar outro dia
 - `MaterialCommunityIcons` — ícones (target, dumbbell, chevron, account)
 
 ## Navegação

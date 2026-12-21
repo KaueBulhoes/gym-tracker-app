@@ -41,7 +41,7 @@ A finalização é um fluxo de duas telas: o botão Finalizar pausa o cronômetr
 - `id`, `planId`, `dayName`
 - `startedAt`, `finishedAt`, `durationSeconds`
 - `exerciseWeights[]` — carga por exercício (uniforme ou por série)
-- `lastCompleted` é atualizado automaticamente ao finalizar
+- `lastCompleted` é atualizado automaticamente ao finalizar e, ao abrir o app, vem da sessão mais recente salva no Supabase (`loadSessions`). Antes de 2026-12-21 ele só existia em memória: depois de reiniciar o app (ou em outro aparelho) o "próximo treino" voltava para o primeiro dia e o "Último treino" mostrava "-"
 
 ## Persistência local
 
@@ -53,8 +53,8 @@ A finalização é um fluxo de duas telas: o botão Finalizar pausa o cronômetr
 
 ## Tempo por exercício (2026-12-21)
 
-- Cada exercício (ou par conjugado) tem um mini-cronômetro que começa ao abrir o accordion e é registrado ao concluir. Regras em [ActiveWorkoutScreen](../telas/active-workout.md#mini-cronômetro-por-exercício-f1).
-- Estado persistido no `activeWorkout`: `exerciseTimer` (cronômetro em andamento) e `exerciseDurations` (tempos registrados por `exerciseId`).
+- Cada exercício (ou par conjugado) tem um mini-cronômetro que começa ao abrir o accordion, continua contando com o accordion fechado se já houver série feita (zera ao fechar só se nenhuma série foi feita) e é registrado ao concluir. Regras em [ActiveWorkoutScreen](../telas/active-workout.md#mini-cronômetro-por-exercício-f1).
+- Estado persistido no `activeWorkout`: `exerciseTimers` (cronômetros em andamento, por grupo) e `exerciseDurations` (tempos registrados por `exerciseId`).
 - Ao concluir na [tela de Feedback](feedback-treino.md), `buildSessionExerciseDurations` converte os tempos para `WorkoutSession.exerciseDurations` (por nome do exercício) e o `saveSession` grava em [workout_session_exercise_times](../banco/workout-session-exercise-times.md).
 - Exercícios sem tempo não geram linha.
 - Desmarcar um exercício concluído pede confirmação e descarta o tempo (F7). O modal de carga fecha sem salvar (F5).

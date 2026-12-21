@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActivityIndicator, SectionList, StatusBar } from 'react-native';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useTheme } from 'styled-components/native';
@@ -46,6 +47,7 @@ const buildSections = (catalog: CatalogExercise[]): ExerciseSection[] =>
   })).filter(section => section.data.length > 0);
 
 const ExercisesScreen: React.FC<ExercisesScreenProps> = ({ navigation }) => {
+  const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const catalog = useExerciseStore(state => state.catalog);
   const isLoading = useExerciseStore(state => state.isLoading);
@@ -146,7 +148,7 @@ const ExercisesScreen: React.FC<ExercisesScreenProps> = ({ navigation }) => {
     <Container>
       <StatusBar barStyle="light-content" backgroundColor={colors.secondaryDark} />
 
-      <Header>
+      <Header $topInset={insets.top}>
         <BackButton onPress={() => navigation.goBack()} accessibilityLabel="Voltar">
           <MaterialCommunityIcons name="arrow-left" size={24} color={colors.onSecondary} />
         </BackButton>
