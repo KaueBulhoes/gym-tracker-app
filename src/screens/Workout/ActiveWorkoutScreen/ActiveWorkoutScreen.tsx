@@ -7,11 +7,13 @@ import ConfirmModal from '../../../components/ConfirmModal';
 import { spacing } from '../../../constants';
 import { useElapsedSeconds } from '../../../hooks/useElapsedSeconds';
 import { useExerciseTimer, type TimedGroup } from '../../../hooks/useExerciseTimer';
+import { useRestMinimizeTarget } from '../../../hooks/useRestMinimizeTarget';
 import { useRestTimer } from '../../../hooks/useRestTimer';
 import type { ActiveWorkoutScreenProps } from '../../../navigation/types';
 import { useWorkoutStore } from '../../../stores/workoutStore';
 import type { Exercise, ExerciseWeight } from '../../../types/workout';
 import ExerciseTimerBadge from '../components/ExerciseTimerBadge';
+import RestHeaderBadge from '../components/RestHeaderBadge';
 import RestTimerModal from '../components/RestTimerModal';
 import WeightModal from '../components/WeightModal';
 import {
@@ -238,7 +240,15 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
     const [uncheckGroupId, setUncheckGroupId] = useState<string | null>(null);
 
     const elapsedSeconds = useElapsedSeconds();
-    const { remainingSeconds: restSeconds, startRest, skipRest } = useRestTimer();
+    const {
+        remainingSeconds: restSeconds,
+        isMinimized: isRestMinimized,
+        startRest,
+        skipRest,
+        minimizeRest,
+        expandRest,
+    } = useRestTimer();
+    const restTarget = useRestMinimizeTarget();
 
     const getRestForExercise = (exerciseId: string): number => {
         const exercise = exercises.find(e => e.id === exerciseId);
@@ -451,7 +461,11 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
                         </TimerText>
                     </HeaderCenter>
 
-                    <HeaderRight />
+                    <HeaderRight onLayout={restTarget.onLayout}>
+                        {isRestMinimized && restSeconds > 0 && (
+                            <RestHeaderBadge remainingSeconds={restSeconds} onPress={expandRest} />
+                        )}
+                    </HeaderRight>
                 </HeaderRow>
             </Header>
 
@@ -598,7 +612,13 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
                 </BottomControlButton>
             </BottomControlsRow>
 
-            <RestTimerModal remainingSeconds={restSeconds} onSkip={skipRest} />
+            <RestTimerModal
+                remainingSeconds={restSeconds}
+                isMinimized={isRestMinimized}
+                minimizeTarget={restTarget.target}
+                onSkip={skipRest}
+                onMinimize={minimizeRest}
+            />
 
             <WeightModal
                 groupKey={weightModalGroup ? weightModalGroup.id : null}

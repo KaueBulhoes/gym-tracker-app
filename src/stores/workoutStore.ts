@@ -73,6 +73,7 @@ interface WorkoutState {
   resumeActiveWorkout: () => void;
   startActiveRest: (seconds: number) => void;
   clearActiveRest: () => void;
+  setActiveRestMinimized: (minimized: boolean) => void;
   cancelActiveWorkout: () => void;
   setActivePlan: (planId: string) => Promise<void>;
   renewPlan: (planId: string, days: number) => Promise<void>;
@@ -482,6 +483,23 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => {
       }
 
       const next: ActiveWorkout = { ...activeWorkout, rest: null };
+      set({ activeWorkout: next });
+      saveActiveWorkout(next).catch(() => undefined);
+    },
+
+    setActiveRestMinimized: minimized => {
+      const { activeWorkout } = get();
+      if (!activeWorkout || !activeWorkout.rest) {
+        return;
+      }
+      if (activeWorkout.rest.minimized === minimized) {
+        return;
+      }
+
+      const next: ActiveWorkout = {
+        ...activeWorkout,
+        rest: { ...activeWorkout.rest, minimized },
+      };
       set({ activeWorkout: next });
       saveActiveWorkout(next).catch(() => undefined);
     },

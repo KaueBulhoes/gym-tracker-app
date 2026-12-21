@@ -5,8 +5,12 @@ import { useClockTick } from './useClockTick';
 
 interface RestTimer {
   remainingSeconds: number;
+  /** Rest collapsed into the header box (F2). */
+  isMinimized: boolean;
   startRest: (seconds: number) => void;
   skipRest: () => void;
+  minimizeRest: () => void;
+  expandRest: () => void;
 }
 
 /**
@@ -17,6 +21,9 @@ export const useRestTimer = (): RestTimer => {
   const rest = useWorkoutStore(state => state.activeWorkout?.rest ?? null);
   const startActiveRest = useWorkoutStore(state => state.startActiveRest);
   const clearActiveRest = useWorkoutStore(state => state.clearActiveRest);
+  const setActiveRestMinimized = useWorkoutStore(
+    state => state.setActiveRestMinimized,
+  );
 
   const now = useClockTick(rest !== null);
   // `now` can be one tick stale right after a rest starts; never show more
@@ -36,6 +43,21 @@ export const useRestTimer = (): RestTimer => {
     (seconds: number) => startActiveRest(seconds),
     [startActiveRest],
   );
+  const minimizeRest = useCallback(
+    () => setActiveRestMinimized(true),
+    [setActiveRestMinimized],
+  );
+  const expandRest = useCallback(
+    () => setActiveRestMinimized(false),
+    [setActiveRestMinimized],
+  );
 
-  return { remainingSeconds, startRest, skipRest: clearActiveRest };
+  return {
+    remainingSeconds,
+    isMinimized: rest?.minimized === true,
+    startRest,
+    skipRest: clearActiveRest,
+    minimizeRest,
+    expandRest,
+  };
 };

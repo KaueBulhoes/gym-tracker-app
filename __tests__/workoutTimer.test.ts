@@ -59,6 +59,7 @@ describe('computeRestRemainingSeconds', () => {
   it('counts down from endsAt, rounding up', () => {
     const rest = buildRest(60, T0);
     expect(rest.totalSeconds).toBe(60);
+    expect(rest.minimized).toBe(false);
     expect(computeRestRemainingSeconds(rest, T0)).toBe(60);
     expect(computeRestRemainingSeconds(rest, T0 + 500)).toBe(60);
     // 30s in another app: remaining reflects the real clock.
@@ -131,6 +132,26 @@ describe('normalizeStoredActiveWorkout', () => {
       T0,
     );
     expect(computeRestRemainingSeconds(ongoing!.rest, T0)).toBe(30);
+  });
+
+  it('keeps the minimized flag of an ongoing rest (F2)', () => {
+    const base = { ...legacyBase, accumulatedSeconds: 0, resumedAt: null, isPaused: true };
+    const minimized = normalizeStoredActiveWorkout(
+      { ...base, rest: { ...buildRest(90, T0), minimized: true } },
+      T0,
+    );
+    expect(minimized?.rest?.minimized).toBe(true);
+
+    // Rests persisted before F2 have no `minimized` field: modal shows again.
+    const legacyRest = normalizeStoredActiveWorkout(
+      { ...base, rest: { endsAt: iso(T0 + 30_000), totalSeconds: 60 } },
+      T0,
+    );
+    expect(legacyRest?.rest).toEqual({
+      endsAt: iso(T0 + 30_000),
+      totalSeconds: 60,
+      minimized: false,
+    });
   });
 
   it('preserves unknown fields added by other features', () => {

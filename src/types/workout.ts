@@ -83,6 +83,8 @@ export type ActiveRest = {
   /** ISO timestamp at which the rest period ends. */
   endsAt: string;
   totalSeconds: number;
+  /** Rest collapsed into the header box (F2). Missing in older payloads = false. */
+  minimized: boolean;
 };
 
 export type ActiveWorkout = {
