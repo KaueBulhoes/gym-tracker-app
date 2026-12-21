@@ -472,7 +472,9 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
                     </HeaderLeft>
 
                     <HeaderCenter>
-                        <TimerText>{formatTime(elapsedSeconds)}</TimerText>
+                        <TimerText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+                            {formatTime(elapsedSeconds)}
+                        </TimerText>
                     </HeaderCenter>
 
                     <HeaderRight />

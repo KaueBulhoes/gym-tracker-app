@@ -21,8 +21,13 @@ export const HeaderRow = styled.View`
   align-items: center;
 `;
 
+// Both sides share the same width so the timer stays visually centered.
+// 90px fits the back button on the left and leaves room on the right for the
+// minimized rest box planned for phase 2 (F2).
+const HEADER_SIDE_WIDTH = 90;
+
 export const HeaderLeft = styled.View`
-  width: 120px;
+  width: ${HEADER_SIDE_WIDTH}px;
   flex-direction: row;
   align-items: center;
   gap: ${spacing.sm}px;
@@ -39,7 +44,7 @@ export const HeaderCenter = styled.View`
 `;
 
 export const HeaderRight = styled.View`
-  width: 120px;
+  width: ${HEADER_SIDE_WIDTH}px;
   align-items: flex-end;
   justify-content: center;
 `;
