@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import type { LayoutChangeEvent } from 'react-native';
+import { Platform, StatusBar, type LayoutChangeEvent } from 'react-native';
 import type { Point } from '../utils/restDisplay';
 
 /** Approximate half width of the minimized rest box (right-aligned). */
@@ -22,7 +22,15 @@ export const useRestMinimizeTarget = (): RestMinimizeTarget => {
       if (width <= 0 || height <= 0) {
         return;
       }
-      setTarget({ x: x + width - BADGE_HALF_WIDTH, y: y + height / 2 });
+      // The rest modal is `statusBarTranslucent` (starts at y = 0), while
+      // measureInWindow is relative to the area below the status bar on
+      // Android (edge-to-edge disabled).
+      const statusBarOffset =
+        Platform.OS === 'android' ? StatusBar.currentHeight ?? 0 : 0;
+      setTarget({
+        x: x + width - BADGE_HALF_WIDTH,
+        y: y + height / 2 + statusBarOffset,
+      });
     });
   }, []);
 
