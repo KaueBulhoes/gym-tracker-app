@@ -1,6 +1,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- F3: vibrate when the rest timer ends (app in foreground). -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- F3: show rest notifications on Android 13+ (runtime permission, asked on the first rest). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- F3: exact trigger notification at the end of the rest (notifee alarmManager).
+         Not granted by default on Android 14+; without it the alarm is inexact. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
 
     <application
       android:name=".MainApplication"
