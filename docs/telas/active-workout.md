@@ -25,7 +25,7 @@ Executa um treino em tempo real. Vê o cronômetro total do treino (hh:mm:ss) no
 
 ## Header
 
-- `HeaderLeft` e `HeaderRight` têm a mesma largura (90px) para manter o cronômetro centralizado. O lado direito mostra a caixa de descanso minimizado (`RestHeaderBadge`, F2), que cabe nos 90px.
+- `HeaderLeft` e `HeaderRight` têm a mesma largura (44px, só o botão voltar) para manter o cronômetro centralizado. O `HeaderCenter` é uma linha: com o descanso minimizado, a caixa (`RestHeaderBadge`, F2) fica logo à direita do cronômetro geral, alinhada verticalmente, e uma cópia invisível dela (`RestBadgeGhost`) à esquerda mantém o cronômetro no centro. Em telas estreitas o cronômetro encolhe (`adjustsFontSizeToFit`).
 - `TimerText` usa `numberOfLines={1}` + `adjustsFontSizeToFit` como rede de segurança; `00:04:04` e `01:23:45` cabem numa linha em 360dp.
 
 ## Dados e integrações
@@ -48,8 +48,8 @@ Executa um treino em tempo real. Vê o cronômetro total do treino (hh:mm:ss) no
 - `Checkbox` — checkbox do exercício (marca/desmarca todas as séries)
 - `SetRow` / `SetCheckbox` — linha de série individual com checkbox, reps e carga
 - `WeightButton` — botão com ícone de peso e label "Carga"
-- `RestTimerModal` (`src/screens/Workout/components/`) — modal com contagem regressiva mm:ss e botões "Minimizar" e "Pular"; overlay cobre a status bar (`statusBarTranslucent`)
-- `RestHeaderBadge` (`src/screens/Workout/components/`) — caixinha com borda `primary` no `HeaderRight` com o descanso minimizado
+- `RestTimerModal` (`src/screens/Workout/components/`) — modal com contagem regressiva mm:ss, botão "Pular" e ícone de minimizar no canto superior direito; overlay cobre a status bar (`statusBarTranslucent`)
+- `RestHeaderBadge` (`src/screens/Workout/components/`) — caixinha com borda `primary` ao lado do cronômetro geral com o descanso minimizado
 - `WeightModal` — modal de carga com toggle cargas diferentes, inputs por série, botão "Salvar"
 - `TimerActionsRow` — botões de Pausar/Retomar e Cancelar próximos ao cronômetro
 - `FinishButton` — botão vermelho fixo no rodapé para finalizar treino
@@ -62,11 +62,11 @@ Executa um treino em tempo real. Vê o cronômetro total do treino (hh:mm:ss) no
 ## Atualizações de 2026-12-21 (Lote A)
 
 ### Mini-cronômetro por exercício (F1)
-- Abrir o accordion inicia um cronômetro do exercício (num par conjugado, o grupo conta como um exercício). Ele aparece abaixo do esquema de séries (`ExerciseTimerBadge`: ícone `timer-outline` + `mm:ss`).
-- Fechar o accordion (ou abrir outro) sem concluir zera o cronômetro.
+- Abrir o accordion inicia um cronômetro do exercício (num par conjugado, o grupo conta como um exercício). Ele aparece ao lado do esquema de séries, ex.: `3x8-10  ⏱ 02:13` (`ExerciseTimerBadge`).
+- Fechar o accordion (ou abrir outro) **sem nenhuma série feita** zera o cronômetro. Com pelo menos uma série feita, o exercício está em andamento e o cronômetro continua contando com o accordion fechado (desde 2026-12-21, ajuste pós-teste). Vários exercícios podem ter cronômetro ao mesmo tempo. Se todas as séries de um exercício fechado forem desmarcadas, o cronômetro dele é descartado.
 - Concluir o exercício (última série ou checkbox principal) para o cronômetro e registra o tempo, que fica congelado (verde) no accordion.
 - Pausar o treino pausa o cronômetro do exercício; retomar continua. O descanso entre séries conta.
-- O cronômetro é calculado por timestamp e persistido no `activeWorkout`. Ao voltar para a tela, o accordion com cronômetro em andamento reabre sozinho.
+- Os cronômetros são calculados por timestamp e persistidos no `activeWorkout` (`exerciseTimers`). Ao voltar para a tela, o accordion que estava aberto sem série feita reabre sozinho.
 - Exercício concluído sem nunca ter aberto o accordion fica sem tempo.
 
 ### Modal de carga (F5)
@@ -90,8 +90,8 @@ Executa um treino em tempo real. Vê o cronômetro total do treino (hh:mm:ss) no
 ## Atualizações de 2026-12-21 (Lote B)
 
 ### Minimizar o descanso (F2)
-- O `RestTimerModal` tem o botão "Minimizar" (ícone `arrow-collapse`, `accessibilityLabel="Minimizar descanso"`), além de "Pular".
-- Ao minimizar, o card anima com `Animated` (escala 1 → 0,25 + translação, 300 ms, `useNativeDriver`) até a posição da caixinha no header, e o overlay some junto. A posição é medida com `measureInWindow` no `onLayout` do `HeaderRight` (`useRestMinimizeTarget`). No Android soma `StatusBar.currentHeight`, porque o modal é `statusBarTranslucent` e começa em y = 0. Sem medição, usa o canto superior direito.
+- O `RestTimerModal` tem um botão só com ícone (`arrow-collapse`, `accessibilityLabel="Minimizar descanso"`) no canto superior direito do card, além de "Pular".
+- Ao minimizar, o card anima com `Animated` (escala 1 → 0,25 + translação, 300 ms, `useNativeDriver`) até a posição da caixinha no header, e o overlay some junto. A posição é calculada com `measureInWindow` no `onLayout` do cronômetro geral (borda direita + gap + meia caixa), em `useRestMinimizeTarget`. No Android soma `StatusBar.currentHeight`, porque o modal é `statusBarTranslucent` e começa em y = 0. Sem medição, usa o canto superior direito.
 - Com o descanso minimizado, o modal não fica montado: não há overlay e dá para abrir o modal de carga e marcar séries.
 - No `HeaderRight` aparece o `RestHeaderBadge` (ícone `timer-outline` + `mm:ss`). Tocar nele reabre o modal com a animação inversa.
 - O estado fica em `activeWorkout.rest.minimized` (persistido). Sair da tela e voltar mantém o descanso minimizado.

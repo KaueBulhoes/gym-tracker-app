@@ -51,7 +51,8 @@ Na hidratação, `normalizeStoredActiveWorkout` (`src/utils/workoutTimer.ts`) co
 ## Atualização 2026-12-21 — cronômetro por exercício
 
 O objeto salvo em `@gymtracker:active-workout` ganhou dois campos **opcionais**:
-- `exerciseTimer: { groupId, accumulatedSeconds, resumedAt } | null` — cronômetro do exercício aberto, calculado por timestamp (continua contando com o app em segundo plano ou fechado, exceto com o treino pausado).
+- `exerciseTimers: Record<groupId, { groupId, accumulatedSeconds, resumedAt }>` — cronômetros dos exercícios em andamento, calculados por timestamp (continuam contando com o app em segundo plano ou fechado, exceto com o treino pausado).
+- `exerciseTimer` — formato legado de um cronômetro só; migrado para `exerciseTimers` na leitura (`readExerciseTimers`), sem perder o tempo.
 - `exerciseDurations: Record<exerciseId, number>` — tempos já registrados.
 
 Treinos salvos antes dessa versão não têm os campos e carregam normalmente (tratados como `null` / `{}`). Os campos são gravados pela action `updateExerciseTiming`.
