@@ -51,6 +51,22 @@ export type WorkoutFeedback = {
   comment: string | null;
 };
 
+export type ExerciseDuration = {
+  exerciseName: string;
+  durationSeconds: number;
+};
+
+/**
+ * Per-exercise stopwatch (one accordion group at a time).
+ * Time is derived from timestamps: accumulatedSeconds + (now - resumedAt).
+ * resumedAt is null while paused.
+ */
+export type ExerciseTimer = {
+  groupId: string;
+  accumulatedSeconds: number;
+  resumedAt: string | null;
+};
+
 export type WorkoutSession = {
   id: string;
   planId: string;
@@ -60,6 +76,7 @@ export type WorkoutSession = {
   durationSeconds: number;
   exerciseWeights: ExerciseWeight[];
   feedback: WorkoutFeedback | null;
+  exerciseDurations?: ExerciseDuration[];
 };
 
 export type ActiveRest = {
@@ -80,4 +97,7 @@ export type ActiveWorkout = {
   isPaused: boolean;
   completedSets: Record<string, number[]>;
   exerciseWeights: Record<string, ExerciseWeight>;
+  // Optional so active workouts persisted before this field existed still load.
+  exerciseTimer?: ExerciseTimer | null;
+  exerciseDurations?: Record<string, number>;
 };

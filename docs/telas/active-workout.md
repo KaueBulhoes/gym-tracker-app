@@ -57,3 +57,31 @@ Executa um treino em tempo real. Vê o cronômetro total do treino (hh:mm:ss) no
 
 - **Vem de:** [Home](home.md) (botão "Começar" no rodapé ou dentro do accordion; retoma treino ativo quando existir)
 - **Vai para:** [Feedback do Treino](workout-feedback.md) (ao clicar Finalizar — cronômetro fica pausado, salvamento acontece lá)
+
+## Atualizações de 2026-12-21 (Lote A)
+
+### Mini-cronômetro por exercício (F1)
+- Abrir o accordion inicia um cronômetro do exercício (num par conjugado, o grupo conta como um exercício). Ele aparece abaixo do esquema de séries (`ExerciseTimerBadge`: ícone `timer-outline` + `mm:ss`).
+- Fechar o accordion (ou abrir outro) sem concluir zera o cronômetro.
+- Concluir o exercício (última série ou checkbox principal) para o cronômetro e registra o tempo, que fica congelado (verde) no accordion.
+- Pausar o treino pausa o cronômetro do exercício; retomar continua. O descanso entre séries conta.
+- O cronômetro é calculado por timestamp e persistido no `activeWorkout`. Ao voltar para a tela, o accordion com cronômetro em andamento reabre sozinho.
+- Exercício concluído sem nunca ter aberto o accordion fica sem tempo.
+
+### Modal de carga (F5)
+- Extraído para `src/screens/Workout/components/WeightModal/`.
+- Fecha **sem salvar** pelo "X" (`accessibilityLabel="Fechar sem salvar"`), pelo botão "Cancelar", tocando fora do card ou pelo voltar do Android. Só "Salvar" grava no store.
+- Os inputs são uma cópia local feita a cada abertura.
+
+### Desmarcar exercício concluído (F7)
+- Tocar no checkbox de um exercício concluído abre o `ConfirmModal` "Desmarcar exercício?" ("As séries marcadas e o tempo registrado serão descartados.") com [Cancelar] [Desmarcar].
+- "Desmarcar" desmarca todas as séries e descarta o tempo registrado; se o accordion estiver aberto, o cronômetro recomeça do zero.
+- Marcar continua instantâneo. Desmarcar séries individuais continua sem modal (e mantém o tempo registrado).
+
+| Recurso | Tipo | Descrição |
+|---------|------|-----------|
+| `useExerciseTimer` | Hook | Regras do cronômetro por exercício |
+| `useWorkoutStore.updateExerciseTiming` | Store | Persiste `exerciseTimer` / `exerciseDurations` |
+| `ExerciseTimerBadge` | Componente | Mini-cronômetro do header do accordion |
+| `WeightModal` | Componente | Modal de carga com fechar sem salvar |
+| `ConfirmModal` | Componente | Confirmação genérica (`src/components/ConfirmModal/`) |

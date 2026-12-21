@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Platform, StatusBar } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Platform, StatusBar } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useTheme } from 'styled-components/native';
@@ -9,6 +9,7 @@ import { useElapsedSeconds } from '../../../hooks/useElapsedSeconds';
 import type { WorkoutFeedbackScreenProps } from '../../../navigation/types';
 import { useWorkoutStore } from '../../../stores/workoutStore';
 import type { WorkoutIntensity } from '../../../types/workout';
+import { buildSessionExerciseDurations } from '../../../utils/exerciseTimer';
 import { computeElapsedSeconds } from '../../../utils/workoutTimer';
 import {
   BackButton,
@@ -75,6 +76,8 @@ const WorkoutFeedbackScreen: React.FC<WorkoutFeedbackScreenProps> = ({ navigatio
   const [difficultExercises, setDifficultExercises] = useState<string[]>([]);
   const [comment, setComment] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+  // Synchronous guard: blocks a double tap before isSaving re-renders.
+  const savingRef = useRef(false);
 
   const motivationalMessage = useMemo(() => {
     const index = Math.floor(Math.random() * MOTIVATIONAL_MESSAGES.length);
@@ -108,13 +111,16 @@ const WorkoutFeedbackScreen: React.FC<WorkoutFeedbackScreenProps> = ({ navigatio
   };
 
   const handleConclude = async () => {
-    if (!intensity || isSaving) {
+    if (!intensity || isSaving || savingRef.current) {
       return;
     }
+    savingRef.current = true;
     clearError();
     setIsSaving(true);
 
     const trimmedComment = comment.trim();
+    const plan = plans.find((p) => p.id === activeWorkout.planId);
+    const dayExercises = plan?.days.find((d) => d.name === activeWorkout.dayName)?.exercises ?? [];
     const success = await finishWorkout({
       id: String(Date.now()),
       planId: activeWorkout.planId,
@@ -123,6 +129,10 @@ const WorkoutFeedbackScreen: React.FC<WorkoutFeedbackScreenProps> = ({ navigatio
       finishedAt: new Date().toISOString(),
       durationSeconds: computeElapsedSeconds(activeWorkout, Date.now()),
       exerciseWeights: Object.values(activeWorkout.exerciseWeights),
+      exerciseDurations: buildSessionExerciseDurations(
+        activeWorkout.exerciseDurations,
+        dayExercises,
+      ),
       feedback: {
         intensity,
         difficultExercises,
@@ -133,6 +143,7 @@ const WorkoutFeedbackScreen: React.FC<WorkoutFeedbackScreenProps> = ({ navigatio
     if (success) {
       navigation.reset({ index: 0, routes: [{ name: 'Home' }] });
     } else {
+      savingRef.current = false;
       setIsSaving(false);
     }
   };
@@ -228,11 +239,13 @@ const WorkoutFeedbackScreen: React.FC<WorkoutFeedbackScreenProps> = ({ navigatio
             disabled={!canSubmit}
             $disabled={!canSubmit}
             accessibilityLabel="Concluir treino"
-            accessibilityState={{ disabled: !canSubmit }}
+            accessibilityState={{ disabled: !canSubmit, busy: isSaving }}
           >
-            <ConcludeButtonText>
-              {isSaving ? 'Salvando...' : 'Concluir'}
-            </ConcludeButtonText>
+            {isSaving ? (
+              <ActivityIndicator size="small" color={colors.textInverse} />
+            ) : (
+              <ConcludeButtonText>Concluir</ConcludeButtonText>
+            )}
           </ConcludeButton>
         </Footer>
       </KeyboardArea>

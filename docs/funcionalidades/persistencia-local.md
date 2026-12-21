@@ -45,3 +45,11 @@ Na hidratação, `normalizeStoredActiveWorkout` (`src/utils/workoutTimer.ts`) co
 
 - Não substitui persistência de dados de negócio no Supabase.
 - Focado em continuidade de UX (sessão, preferências e fluxo de treino em andamento).
+
+## Atualização 2026-12-21 — cronômetro por exercício
+
+O objeto salvo em `@gymtracker:active-workout` ganhou dois campos **opcionais**:
+- `exerciseTimer: { groupId, accumulatedSeconds, resumedAt } | null` — cronômetro do exercício aberto, calculado por timestamp (continua contando com o app em segundo plano ou fechado, exceto com o treino pausado).
+- `exerciseDurations: Record<exerciseId, number>` — tempos já registrados.
+
+Treinos salvos antes dessa versão não têm os campos e carregam normalmente (tratados como `null` / `{}`). Os campos são gravados pela action `updateExerciseTiming`.

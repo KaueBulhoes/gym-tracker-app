@@ -1,15 +1,19 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { LayoutAnimation, Modal, Platform, StatusBar, Switch, UIManager } from 'react-native';
+import { LayoutAnimation, Platform, StatusBar, UIManager } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useTheme } from 'styled-components/native';
+import ConfirmModal from '../../../components/ConfirmModal';
 import { spacing } from '../../../constants';
 import { useElapsedSeconds } from '../../../hooks/useElapsedSeconds';
+import { useExerciseTimer, type TimedGroup } from '../../../hooks/useExerciseTimer';
 import { useRestTimer } from '../../../hooks/useRestTimer';
 import type { ActiveWorkoutScreenProps } from '../../../navigation/types';
 import { useWorkoutStore } from '../../../stores/workoutStore';
 import type { Exercise, ExerciseWeight } from '../../../types/workout';
+import ExerciseTimerBadge from '../components/ExerciseTimerBadge';
 import RestTimerModal from '../components/RestTimerModal';
+import WeightModal from '../components/WeightModal';
 import {
     BackButton,
     BottomControlButton,
@@ -27,15 +31,11 @@ import {
     ExerciseInfo,
     ExerciseMeta,
     ExerciseName,
-    ExerciseTabButton,
-    ExerciseTabText,
-    ExerciseTabsRow,
     Header,
     HeaderCenter,
     HeaderLeft,
     HeaderRight,
     HeaderRow,
-    Overlay,
     ScrollContent,
     SetCheckbox,
     SetRow,
@@ -44,16 +44,6 @@ import {
     TimerText,
     WeightButton,
     WeightButtonLabel,
-    WeightInput,
-    WeightModal,
-    WeightModalTitle,
-    WeightSaveButton,
-    WeightSaveButtonText,
-    WeightSetLabel,
-    WeightSetRow,
-    WeightToggleLabel,
-    WeightToggleRow,
-    WeightUnit,
     WorkoutMetaSection,
 } from './ActiveWorkoutScreen.styles';
 
@@ -63,8 +53,6 @@ if (
 ) {
     UIManager.setLayoutAnimationEnabledExperimental(true);
 }
-
-const numericOnly = (text: string) => text.replace(/[^0-9.,]/g, '');
 
 const formatTime = (totalSeconds: number): string => {
     const h = Math.floor(totalSeconds / 3600);
@@ -119,6 +107,19 @@ const buildGroups = (exercises: Exercise[]): ExerciseGroup[] => {
     }
     return groups;
 };
+
+const isGroupCompleted = (
+    group: ExerciseGroup,
+    completedSets: Record<string, number[]>,
+): boolean =>
+    group.exercises.every(
+        ex => (completedSets[ex.id] ?? []).length >= buildSetList(ex).length,
+    );
+
+const toTimedGroup = (group: ExerciseGroup): TimedGroup => ({
+    id: group.id,
+    exerciseIds: group.exercises.map(ex => ex.id),
+});
 
 type GroupSetRow = { index: number; reps: (string | null)[] };
 
@@ -228,7 +229,13 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
         setActiveExerciseWeight,
     ]);
 
-    const [expandedGroup, setExpandedGroup] = useState<string | null>(null);
+    const exerciseTimer = useExerciseTimer();
+    // Reopen the accordion whose exercise timer is still running (e.g. after
+    // leaving the screen or restarting the app).
+    const [expandedGroup, setExpandedGroup] = useState<string | null>(
+        () => useWorkoutStore.getState().activeWorkout?.exerciseTimer?.groupId ?? null,
+    );
+    const [uncheckGroupId, setUncheckGroupId] = useState<string | null>(null);
 
     const elapsedSeconds = useElapsedSeconds();
     const { remainingSeconds: restSeconds, startRest, skipRest } = useRestTimer();
@@ -246,7 +253,13 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
 
     const toggleExpanded = (groupId: string) => {
         LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-        setExpandedGroup(prev => (prev === groupId ? null : groupId));
+        const nextId = expandedGroup === groupId ? null : groupId;
+        setExpandedGroup(nextId);
+        const nextGroup = groups.find(g => g.id === nextId) ?? null;
+        exerciseTimer.handleExpandedChange(
+            nextGroup ? toTimedGroup(nextGroup) : null,
+            nextGroup ? isGroupDone(nextGroup) : false,
+        );
     };
 
     const isSetCompleted = (exerciseId: string, setIndex: number) =>
@@ -293,12 +306,24 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
     };
 
     const isGroupDone = (group: ExerciseGroup) =>
-        group.exercises.every(ex => isExerciseDone(ex.id, buildSetList(ex).length));
+        isGroupCompleted(group, activeWorkout?.completedSets ?? {});
 
-    const toggleGroup = (group: ExerciseGroup) => {
-        const groupDone = isGroupDone(group);
-        const target = !groupDone;
+    // Stop and record the exercise timer as soon as its group is completed
+    // (last set checked or main checkbox).
+    const completedSets = activeWorkout?.completedSets;
+    const timerGroupId = exerciseTimer.timer?.groupId ?? null;
+    const { completeGroup } = exerciseTimer;
+    useEffect(() => {
+        if (!timerGroupId || !completedSets) {
+            return;
+        }
+        const group = groups.find(g => g.id === timerGroupId);
+        if (group && isGroupCompleted(group, completedSets)) {
+            completeGroup(toTimedGroup(group));
+        }
+    }, [completeGroup, completedSets, groups, timerGroupId]);
 
+    const setGroupDone = (group: ExerciseGroup, target: boolean) => {
         group.exercises.forEach(ex => {
             const setIndexes = buildSetList(ex).map(s => s.index);
             const exDone = isExerciseDone(ex.id, setIndexes.length);
@@ -306,6 +331,25 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
                 toggleActiveExercise(ex.id, setIndexes);
             }
         });
+    };
+
+    const toggleGroup = (group: ExerciseGroup) => {
+        if (isGroupDone(group)) {
+            // Unchecking a completed exercise discards data: ask first (F7).
+            setUncheckGroupId(group.id);
+            return;
+        }
+        setGroupDone(group, true);
+    };
+
+    const confirmUncheckGroup = () => {
+        const group = groups.find(g => g.id === uncheckGroupId);
+        setUncheckGroupId(null);
+        if (!group) {
+            return;
+        }
+        setGroupDone(group, false);
+        exerciseTimer.discardGroup(toTimedGroup(group), expandedGroup === group.id);
     };
 
     const getWeightForSet = (exerciseId: string, setIndex: number): string | null => {
@@ -333,94 +377,26 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
     };
 
     const [weightModalGroupId, setWeightModalGroupId] = useState<string | null>(null);
-    const [weightModalActiveExerciseId, setWeightModalActiveExerciseId] = useState<string | null>(null);
-    const [weightInputsByExercise, setWeightInputsByExercise] = useState<Record<string, string[]>>({});
-    const [weightDifferentByExercise, setWeightDifferentByExercise] = useState<Record<string, boolean>>({});
 
     const openWeightModal = (group: ExerciseGroup) => {
-        const inputs: Record<string, string[]> = {};
-        const different: Record<string, boolean> = {};
-
-        group.exercises.forEach(ex => {
-            const totalSets = buildSetList(ex).length;
-            const existing = activeWorkout?.exerciseWeights[ex.id];
-            if (existing) {
-                different[ex.id] = !existing.uniform;
-                inputs[ex.id] = existing.uniform
-                    ? Array(totalSets).fill(existing.weights[0] ?? '')
-                    : existing.weights.concat(
-                          Array(Math.max(0, totalSets - existing.weights.length)).fill(''),
-                      );
-            } else {
-                different[ex.id] = false;
-                inputs[ex.id] = Array(totalSets).fill('');
-            }
-        });
-
-        setWeightInputsByExercise(inputs);
-        setWeightDifferentByExercise(different);
-        setWeightModalActiveExerciseId(group.exercises[0].id);
         setWeightModalGroupId(group.id);
     };
 
     const closeWeightModal = () => {
         setWeightModalGroupId(null);
-        setWeightModalActiveExerciseId(null);
-        setWeightInputsByExercise({});
-        setWeightDifferentByExercise({});
     };
 
-    const saveWeight = () => {
-        const group = groups.find(g => g.id === weightModalGroupId);
-        if (!group) {
-            return;
-        }
-
-        group.exercises.forEach(ex => {
-            const isDifferent = weightDifferentByExercise[ex.id] ?? false;
-            const inputs = weightInputsByExercise[ex.id] ?? [];
-            const uniform = !isDifferent;
-            const weights = uniform ? [inputs[0] ?? ''] : [...inputs];
-            setActiveExerciseWeight(ex.id, ex.name, uniform, weights);
+    const saveWeight = (weights: ExerciseWeight[]) => {
+        weights.forEach(w => {
+            setActiveExerciseWeight(w.exerciseId, w.exerciseName, w.uniform, w.weights);
         });
-
         closeWeightModal();
-    };
-
-    const updateActiveExerciseDifferent = (value: boolean) => {
-        const exId = weightModalActiveExerciseId;
-        if (!exId) {
-            return;
-        }
-        setWeightDifferentByExercise(prev => ({ ...prev, [exId]: value }));
-        if (!value) {
-            setWeightInputsByExercise(prev => {
-                const current = prev[exId] ?? [];
-                const filled = Array(current.length).fill(current[0] ?? '');
-                return { ...prev, [exId]: filled };
-            });
-        }
-    };
-
-    const updateActiveExerciseInput = (index: number, text: string) => {
-        const exId = weightModalActiveExerciseId;
-        if (!exId) {
-            return;
-        }
-        const isDifferent = weightDifferentByExercise[exId] ?? false;
-        const cleaned = numericOnly(text);
-        setWeightInputsByExercise(prev => {
-            const current = prev[exId] ?? [];
-            const next = isDifferent
-                ? current.map((v, i) => (i === index ? cleaned : v))
-                : Array(current.length).fill(cleaned);
-            return { ...prev, [exId]: next };
-        });
     };
 
     const handleFinish = () => {
         if (!activeWorkout) { return; }
         if (!activeWorkout.isPaused) {
+            exerciseTimer.pause();
             pauseActiveWorkout();
         }
         navigation.navigate('WorkoutFeedback');
@@ -432,10 +408,12 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
         }
 
         if (activeWorkout.isPaused) {
+            exerciseTimer.resume();
             resumeActiveWorkout();
             return;
         }
 
+        exerciseTimer.pause();
         pauseActiveWorkout();
     };
 
@@ -445,16 +423,12 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
     };
 
     const weightModalGroup = groups.find(g => g.id === weightModalGroupId);
-    const activeWeightExercise = weightModalGroup?.exercises.find(
-        ex => ex.id === weightModalActiveExerciseId,
-    );
-    const activeWeightSets = activeWeightExercise ? buildSetList(activeWeightExercise).length : 0;
-    const activeWeightDifferent = activeWeightExercise
-        ? weightDifferentByExercise[activeWeightExercise.id] ?? false
-        : false;
-    const activeWeightInputs = activeWeightExercise
-        ? weightInputsByExercise[activeWeightExercise.id] ?? []
-        : [];
+    const weightModalExercises = (weightModalGroup?.exercises ?? []).map(ex => ({
+        id: ex.id,
+        name: ex.name,
+        totalSets: buildSetList(ex).length,
+    }));
+    const uncheckGroup = groups.find(g => g.id === uncheckGroupId);
 
     return (
         <Container>
@@ -517,6 +491,12 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
                                     <ExerciseInfo>
                                         <ExerciseName $done={done}>{groupName}</ExerciseName>
                                         <ExerciseMeta>{schemeLabel}</ExerciseMeta>
+                                        {(isExpanded || done) && (
+                                            <ExerciseTimerBadge
+                                                timer={timerGroupId === group.id ? exerciseTimer.timer : null}
+                                                recordedSeconds={exerciseTimer.getRecorded(toTimedGroup(group))}
+                                            />
+                                        )}
                                     </ExerciseInfo>
                                     <ExerciseHeaderRight>
                                         <WeightButton
@@ -607,80 +587,23 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
 
             <RestTimerModal remainingSeconds={restSeconds} onSkip={skipRest} />
 
-            <Modal visible={weightModalGroupId !== null} transparent animationType="fade" onRequestClose={closeWeightModal}>
-                <Overlay>
-                    <WeightModal>
-                        <WeightModalTitle>
-                            {weightModalGroup?.exercises.map(e => e.name).join(' + ')}
-                        </WeightModalTitle>
+            <WeightModal
+                groupKey={weightModalGroup ? weightModalGroup.id : null}
+                exercises={weightModalExercises}
+                existingWeights={activeWorkout?.exerciseWeights ?? {}}
+                onSave={saveWeight}
+                onClose={closeWeightModal}
+            />
 
-                        {weightModalGroup?.isPair && (
-                            <ExerciseTabsRow>
-                                {weightModalGroup.exercises.map(ex => {
-                                    const isActive = weightModalActiveExerciseId === ex.id;
-                                    return (
-                                        <ExerciseTabButton
-                                            key={ex.id}
-                                            $active={isActive}
-                                            onPress={() => setWeightModalActiveExerciseId(ex.id)}
-                                            accessibilityLabel={`Selecionar ${ex.name}`}
-                                        >
-                                            <ExerciseTabText $active={isActive}>{ex.name}</ExerciseTabText>
-                                        </ExerciseTabButton>
-                                    );
-                                })}
-                            </ExerciseTabsRow>
-                        )}
-
-                        <WeightToggleRow>
-                            <WeightToggleLabel>Cargas diferentes por série</WeightToggleLabel>
-                            <Switch
-                                value={activeWeightDifferent}
-                                onValueChange={updateActiveExerciseDifferent}
-                                trackColor={{ false: colors.neutral500, true: colors.secondaryLight }}
-                                thumbColor={activeWeightDifferent ? colors.secondary : colors.neutral300}
-                                accessibilityLabel="Cargas diferentes por série"
-                            />
-                        </WeightToggleRow>
-
-                        {activeWeightDifferent ? (
-                            Array.from({ length: activeWeightSets }).map((_, i) => (
-                                <WeightSetRow key={i}>
-                                    <WeightSetLabel>Série {i + 1}</WeightSetLabel>
-                                    <WeightInput
-                                        placeholder="0"
-                                        placeholderTextColor={colors.neutral400}
-                                        value={activeWeightInputs[i] ?? ''}
-                                        onChangeText={text => updateActiveExerciseInput(i, text)}
-                                        keyboardType="decimal-pad"
-                                        maxLength={6}
-                                        accessibilityLabel={`Carga série ${i + 1}`}
-                                    />
-                                    <WeightUnit>kg</WeightUnit>
-                                </WeightSetRow>
-                            ))
-                        ) : (
-                            <WeightSetRow>
-                                <WeightSetLabel>Carga</WeightSetLabel>
-                                <WeightInput
-                                    placeholder="0"
-                                    placeholderTextColor={colors.neutral400}
-                                    value={activeWeightInputs[0] ?? ''}
-                                    onChangeText={text => updateActiveExerciseInput(0, text)}
-                                    keyboardType="decimal-pad"
-                                    maxLength={6}
-                                    accessibilityLabel="Carga"
-                                />
-                                <WeightUnit>kg</WeightUnit>
-                            </WeightSetRow>
-                        )}
-
-                        <WeightSaveButton onPress={saveWeight} accessibilityLabel="Salvar carga">
-                            <WeightSaveButtonText>Salvar</WeightSaveButtonText>
-                        </WeightSaveButton>
-                    </WeightModal>
-                </Overlay>
-            </Modal>
+            <ConfirmModal
+                visible={uncheckGroup !== undefined}
+                title="Desmarcar exercício?"
+                message="As séries marcadas e o tempo registrado serão descartados."
+                confirmLabel="Desmarcar"
+                destructive
+                onConfirm={confirmUncheckGroup}
+                onCancel={() => setUncheckGroupId(null)}
+            />
         </Container>
     );
 };

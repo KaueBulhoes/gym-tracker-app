@@ -41,6 +41,9 @@ interface WorkoutState {
   sessions: WorkoutSession[];
   activeWorkout: ActiveWorkout | null;
   isLoading: boolean;
+  /** True after the first loadPlans/loadSessions attempt finished (success or error). */
+  isPlansLoaded: boolean;
+  isSessionsLoaded: boolean;
   error: string | null;
 
   editingPlanId: string | null;
@@ -74,6 +77,7 @@ interface WorkoutState {
   setActivePlan: (planId: string) => Promise<void>;
   renewPlan: (planId: string, days: number) => Promise<void>;
   dismissExpiry: (planId: string) => Promise<void>;
+  updateExerciseTiming: (updater: (current: ActiveWorkout) => ExerciseTimingPatch) => void;
 
   // Sync (local only)
   startDraft: (
@@ -93,6 +97,10 @@ interface WorkoutState {
   reset: () => void;
 }
 
+type ExerciseTimingPatch = Partial<
+  Pick<ActiveWorkout, 'exerciseTimer' | 'exerciseDurations'>
+>;
+
 const createEmptyDay = (name: string): WorkoutDay => ({
   name,
   description: null,
@@ -110,28 +118,30 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => {
     sessions: [],
     activeWorkout: null,
     isLoading: false,
+    isPlansLoaded: false,
+    isSessionsLoaded: false,
     error: null,
 
     loadPlans: async () => {
       try {
         set({ isLoading: true, error: null });
         const plans = await workoutService.getPlans();
-        set({ plans, isLoading: false });
+        set({ plans, isLoading: false, isPlansLoaded: true });
       } catch (err) {
         const message =
           err instanceof AppError ? err.message : 'Erro ao carregar planos';
-        set({ error: message, isLoading: false });
+        set({ error: message, isLoading: false, isPlansLoaded: true });
       }
     },
 
     loadSessions: async () => {
       try {
         const sessions = await workoutService.getSessions();
-        set({ sessions });
+        set({ sessions, isSessionsLoaded: true });
       } catch (err) {
         const message =
           err instanceof AppError ? err.message : 'Erro ao carregar sessões';
-        set({ error: message });
+        set({ error: message, isSessionsLoaded: true });
       }
     },
 
@@ -530,6 +540,19 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => {
       }
     },
 
+    updateExerciseTiming: updater => {
+      set(state => {
+        const current = state.activeWorkout;
+        if (!current) {
+          return state;
+        }
+
+        const next: ActiveWorkout = { ...current, ...updater(current) };
+        saveActiveWorkout(next).catch(() => undefined);
+        return { activeWorkout: next };
+      });
+    },
+
     startLastWorkout: () => {
       set(state => {
         const activePlan = state.plans.find(p => p.isActive);
@@ -555,6 +578,8 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => {
         sessions: [],
         activeWorkout: null,
         isLoading: false,
+        isPlansLoaded: false,
+        isSessionsLoaded: false,
         error: null,
       });
     },

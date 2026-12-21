@@ -52,3 +52,7 @@ No modal: **Retomar {dia}** abre o treino ativo; **Zerar e começar este** chama
 
 - **Vem de:** RootNavigator (quando há sessão ativa)
 - **Vai para:** [Adicionar Plano de Treino](add-workout-plan.md) (FAB +) | [Configurações](settings.md) (menu → Editar perfil) | [Exercícios](exercicios.md) (menu → Exercícios) | LoginScreen (logout)
+
+## Loader (2026-12-21)
+
+Enquanto a primeira carga dos planos não terminou (`useWorkoutStore.isPlansLoaded === false`) e ainda não há ficha, a Home mostra o `Loader` "Carregando seus treinos..." no lugar da seção de treinos, evitando o flash do estado sem ficha. Os botões "Renovar ficha" e "Dispensar aviso" do modal de vencimento mostram spinner e ficam bloqueados enquanto a requisição roda.
