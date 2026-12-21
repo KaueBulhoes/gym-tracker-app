@@ -3,12 +3,16 @@ import notifee, {
   AndroidImportance,
   AndroidNotificationSetting,
   AuthorizationStatus,
-  EventType,
   TriggerType,
-  type Event,
 } from '@notifee/react-native';
 import { Platform } from 'react-native';
 import { shouldScheduleRestEnd } from '../utils/restAlert';
+import {
+  onRestNotificationPress,
+  registerBackgroundHandler,
+  REST_COUNTDOWN_ID,
+  REST_END_ID,
+} from './restNotificationPress';
 
 /**
  * Local notifications for the rest timer (F3), wrapping @notifee/react-native.
@@ -18,24 +22,16 @@ import { shouldScheduleRestEnd } from '../utils/restAlert';
  * permission the app keeps the foreground vibration only.
  */
 
-const REST_END_ID = 'rest-end';
-const REST_COUNTDOWN_ID = 'rest-countdown';
 // Android channels are immutable once created: bump the suffix to change them.
 const REST_END_CHANNEL = 'rest-end-v1';
 const REST_COUNTDOWN_CHANNEL = 'rest-countdown-v1';
 // notifee requires an even-length pattern with positive values only.
 const CHANNEL_VIBRATION_PATTERN = [1, 400, 200, 400];
-const REST_NOTIFICATION_IDS = new Set([REST_END_ID, REST_COUNTDOWN_ID]);
 
 type RestSchedule = { endsAtMs: number };
-type PressListener = () => void;
 
 let hasRequestedPermission = false;
 let channelsReady: Promise<void> | null = null;
-let pendingPress = false;
-const pressListeners = new Set<PressListener>();
-
-const ignore = (): void => undefined;
 
 const ensureChannels = (): Promise<void> => {
   if (Platform.OS !== 'android') {
@@ -148,18 +144,6 @@ const cancelAll = async (): Promise<void> => {
   ]);
 };
 
-const handleEvent = ({ type, detail }: Event): void => {
-  const id = detail.notification?.id;
-  if (type !== EventType.PRESS || !id || !REST_NOTIFICATION_IDS.has(id)) {
-    return;
-  }
-  if (pressListeners.size === 0) {
-    pendingPress = true;
-    return;
-  }
-  pressListeners.forEach(listener => listener());
-};
-
 export const notificationService = {
   /** Schedules the "rest finished" alert and shows the live countdown. */
   scheduleRestNotifications: async (rest: RestSchedule): Promise<void> => {
@@ -196,32 +180,8 @@ export const notificationService = {
   },
 
   /** Must be called once in index.js, before the app is registered. */
-  registerBackgroundHandler: (): void => {
-    notifee.onBackgroundEvent(async event => handleEvent(event));
-  },
+  registerBackgroundHandler,
 
-  /** Subscribes to presses on rest notifications (foreground, background or cold start). */
-  onRestNotificationPress: (listener: PressListener): (() => void) => {
-    pressListeners.add(listener);
-    const unsubscribeForeground = notifee.onForegroundEvent(handleEvent);
-
-    if (pendingPress) {
-      pendingPress = false;
-      listener();
-    }
-    notifee
-      .getInitialNotification()
-      .then(initial => {
-        const id = initial?.notification.id;
-        if (id && REST_NOTIFICATION_IDS.has(id)) {
-          listener();
-        }
-      })
-      .catch(ignore);
-
-    return () => {
-      pressListeners.delete(listener);
-      unsubscribeForeground();
-    };
-  },
+  /** Subscribes to presses on rest notifications. */
+  onRestNotificationPress,
 };
