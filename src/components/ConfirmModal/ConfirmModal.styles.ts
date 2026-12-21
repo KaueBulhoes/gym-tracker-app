@@ -1,0 +1,67 @@
+import styled from 'styled-components/native';
+import { spacing, typography } from '../../constants';
+
+export const ModalOverlay = styled.Pressable`
+  flex: 1;
+  justify-content: center;
+  align-items: center;
+  background-color: ${({ theme }) => theme.colors.overlay};
+`;
+
+export const ModalCard = styled.View`
+  width: 300px;
+  background-color: ${({ theme }) => theme.colors.backgroundElevated};
+  border-radius: ${spacing.cardRadius}px;
+  padding: ${spacing.xl}px;
+  gap: ${spacing.md}px;
+  border-width: 1px;
+  border-color: ${({ theme }) => theme.colors.neutral600};
+`;
+
+export const ModalTitle = styled.Text`
+  font-size: ${typography.h3.fontSize}px;
+  font-weight: ${typography.h3.fontWeight};
+  color: ${({ theme }) => theme.colors.text};
+`;
+
+export const ModalMessage = styled.Text`
+  font-size: ${typography.body.fontSize}px;
+  font-weight: ${typography.body.fontWeight};
+  color: ${({ theme }) => theme.colors.textSecondary};
+`;
+
+export const ActionsRow = styled.View`
+  flex-direction: row;
+  gap: ${spacing.sm}px;
+  margin-top: ${spacing.xs}px;
+`;
+
+export const CancelButton = styled.Pressable`
+  flex: 1;
+  padding-vertical: ${spacing.sm}px;
+  border-radius: ${spacing.buttonRadius}px;
+  background-color: ${({ theme }) => theme.colors.backgroundHighlight};
+  align-items: center;
+`;
+
+export const CancelButtonText = styled.Text`
+  font-size: ${typography.bodyBold.fontSize}px;
+  font-weight: ${typography.bodyBold.fontWeight};
+  color: ${({ theme }) => theme.colors.neutral300};
+`;
+
+export const ConfirmButton = styled.Pressable<{ $destructive: boolean }>`
+  flex: 1;
+  padding-vertical: ${spacing.sm}px;
+  border-radius: ${spacing.buttonRadius}px;
+  background-color: ${({ $destructive, theme }) =>
+    $destructive ? theme.colors.error : theme.colors.primary};
+  align-items: center;
+`;
+
+export const ConfirmButtonText = styled.Text<{ $destructive: boolean }>`
+  font-size: ${typography.bodyBold.fontSize}px;
+  font-weight: ${typography.bodyBold.fontWeight};
+  color: ${({ $destructive, theme }) =>
+    $destructive ? theme.colors.onSecondary : theme.colors.textInverse};
+`;
