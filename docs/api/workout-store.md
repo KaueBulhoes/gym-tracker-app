@@ -15,6 +15,7 @@
 | `isLoading` | `boolean` | Se há operação em andamento |
 | `isPlansLoaded` | `boolean` | `true` depois que a primeira `loadPlans` terminou (sucesso ou erro). Usado para mostrar loader em vez de estado vazio (2026-12-21) |
 | `isSessionsLoaded` | `boolean` | Idem para `loadSessions` (2026-12-21) |
+| `isActiveWorkoutHydrated` | `boolean` | `true` quando `hydrateActiveWorkout` terminou de ler o AsyncStorage (com ou sem treino). Volta a `false` no `reset`. Usado para tratar o toque na notificação de descanso só depois da hidratação (2026-12-21) |
 | `error` | `string \| null` | Mensagem de erro da última operação |
 
 ## Ações Async (Supabase)

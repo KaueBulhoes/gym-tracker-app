@@ -25,7 +25,7 @@ Com o app aberto, a vibração vem da API `Vibration` do RN, e a trigger é canc
 - Não é TurboModule: no RN 0.84 (só New Architecture) ela roda pela **camada de interop** do bridgeless, que o RN mantém "for the foreseeable future".
 - Conferido no código: todas as classes Android que o notifee 9.1.8 importa (`ReactContextBaseJavaModule`, `ReactInstanceManager`, `ReactNativeHost`, `HeadlessJsTask*`, `PermissionAwareActivity`, `DeviceEventManagerModule` etc.) e o `onCatalystInstanceDestroy` que ele sobrescreve ainda existem no `react-native` 0.84.1. Ou seja, deve compilar.
 - O que usamos roda quase todo no nativo (AlarmManager + canal + cronômetro). A parte mais frágil sob bridgeless é o headless JS de eventos em segundo plano, e para ela só registramos um handler leve.
-- Instalação: `npm install @notifee/react-native` sem `--force` nem `--legacy-peer-deps`.
+- Instalação: `npm install @notifee/react-native` sem `--force` nem `--legacy-peer-deps`. A versão está **fixa em `9.1.8`** no `package.json` (sem `^`), porque o pacote está arquivado.
 
 **Não houve build nativo nesta verificação.** A confirmação final é o rebuild Android/iOS no aparelho.
 

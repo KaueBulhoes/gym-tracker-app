@@ -91,7 +91,7 @@ Executa um treino em tempo real. Vê o cronômetro total do treino (hh:mm:ss) no
 
 ### Minimizar o descanso (F2)
 - O `RestTimerModal` tem o botão "Minimizar" (ícone `arrow-collapse`, `accessibilityLabel="Minimizar descanso"`), além de "Pular".
-- Ao minimizar, o card anima com `Animated` (escala 1 → 0,25 + translação, 300 ms, `useNativeDriver`) até a posição da caixinha no header, e o overlay some junto. A posição é medida com `measureInWindow` no `onLayout` do `HeaderRight` (`useRestMinimizeTarget`); sem medição, usa o canto superior direito.
+- Ao minimizar, o card anima com `Animated` (escala 1 → 0,25 + translação, 300 ms, `useNativeDriver`) até a posição da caixinha no header, e o overlay some junto. A posição é medida com `measureInWindow` no `onLayout` do `HeaderRight` (`useRestMinimizeTarget`). No Android soma `StatusBar.currentHeight`, porque o modal é `statusBarTranslucent` e começa em y = 0. Sem medição, usa o canto superior direito.
 - Com o descanso minimizado, o modal não fica montado: não há overlay e dá para abrir o modal de carga e marcar séries.
 - No `HeaderRight` aparece o `RestHeaderBadge` (ícone `timer-outline` + `mm:ss`). Tocar nele reabre o modal com a animação inversa.
 - O estado fica em `activeWorkout.rest.minimized` (persistido). Sair da tela e voltar mantém o descanso minimizado.
@@ -105,7 +105,8 @@ Executa um treino em tempo real. Vê o cronômetro total do treino (hh:mm:ss) no
 
 ### Ícone no descanso da série (F4)
 - A linha da série mostra `Série 1 x 15  •  ⏱ 120s` (ícone `timer-outline` do `MaterialCommunityIcons` dentro do `SetText`), sem a palavra "Descanso". O ícone usa a mesma cor do texto, inclusive esmaecido (`neutral400`) nas séries concluídas.
-- Acessibilidade: a linha tem `accessibilityLabel` "Série 1 x 15, descanso de 120 segundos".
+- Acessibilidade: o `SetRow` (elemento tocável) tem `accessibilityLabel` "Série 1 x 15, descanso de 120 segundos". O texto interno não repete o label.
+- O texto da caixinha do descanso minimizado tem `maxFontSizeMultiplier={1.2}` para não truncar com a fonte grande do sistema.
 
 | Recurso | Tipo | Descrição |
 |---------|------|-----------|
