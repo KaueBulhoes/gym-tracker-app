@@ -19,6 +19,7 @@ Informa o e-mail para solicitar o envio do link de recuperação de senha.
 
 - `Input` — e-mail
 - `Button` — "Enviar link" e "Voltar para login"
+- `KeyboardAwareScreen` — container com `KeyboardAvoidingView` (`behavior="padding"` nas duas plataformas) e `ScrollView` centralizado; o formulário fica acima do teclado e a tela inteira rola com o teclado aberto (desde 2026-12-21)
 
 ## Navegação
 

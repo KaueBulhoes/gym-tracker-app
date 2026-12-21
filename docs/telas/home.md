@@ -16,6 +16,16 @@ Tela principal do app após login. Vê métricas do seu treino e lista dos trein
 5. **Próximo Treino** — Card destacado com badge "Próximo", aparece somente após o usuário ter iniciado. Mostra o próximo dia na rotação
 6. **Meus Treinos** — Accordion (inicia fechado) com todos os dias de todos os planos salvos. Cada dia é expandível mostrando exercícios com séries/reps. O próximo dia tem borda e badge amarelos
 
+### Botão do accordion com treino em andamento (desde 2026-12-21)
+
+| Situação | Botão | Ação |
+|----------|-------|------|
+| Sem treino ativo | "Começar Treino" | Abre o dia do accordion |
+| Accordion do mesmo dia do treino ativo | "Retomar treino" | Abre o treino ativo, sem perder séries nem cargas |
+| Accordion de outro dia, com treino ativo | "Começar Treino" | Abre o `ActiveWorkoutConflictModal`: "Você tem o treino **{dia}** em andamento" |
+
+No modal: **Retomar {dia}** abre o treino ativo; **Zerar e começar este** chama `cancelActiveWorkout()` e abre o dia escolhido do zero. Fechar (X, toque fora ou voltar do Android) não faz nada.
+
 ## Dados e integrações
 
 | Recurso | Tipo | Descrição |
@@ -25,6 +35,8 @@ Tela principal do app após login. Vê métricas do seu treino e lista dos trein
 | `useWorkoutStore.lastCompleted` | Store | Último dia marcado como feito |
 | `useWorkoutStore.startLastWorkout` | Store | Ativa o primeiro dia do último plano |
 | `useWorkoutStore.sessions` | Store | Sessões finalizadas (conta treinos da semana) |
+| `useWorkoutStore.activeWorkout` | Store | Treino em andamento (texto do botão e modal de conflito) |
+| `useWorkoutStore.cancelActiveWorkout` | Store | Zera o treino ativo ao escolher "Zerar e começar este" |
 | `useProfileStore.profile` | Store | Nome do usuário e meta semanal |
 | `mockMonthlyTotal` | Mock | Total de treinos no mês |
 
@@ -32,7 +44,8 @@ Tela principal do app após login. Vê métricas do seu treino e lista dos trein
 
 - `Card` — variantes purple (meta) e highlighted (próximo treino / começar)
 - `ProgressBar` — barra de progresso da meta semanal
-- `Button` — "Começar Treino"
+- `Button` — "Começar Treino" / "Retomar treino"
+- `ActiveWorkoutConflictModal` (`src/screens/Home/components/`) — modal de escolha entre retomar o treino ativo ou zerar e começar outro dia
 - `MaterialCommunityIcons` — ícones (target, dumbbell, chevron, account)
 
 ## Navegação
