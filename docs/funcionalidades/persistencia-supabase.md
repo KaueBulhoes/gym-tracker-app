@@ -34,6 +34,7 @@ Todos os dados do usuário (perfil, planos de treino, sessões de treino e carga
 - `workout_session_weights` — cargas por exercício
 - `workout_session_exercise_times` — tempo de execução por exercício (2026-12-21, migration 007), ver [workout_session_exercise_times](../banco/workout-session-exercise-times.md)
 - `exercises` — catálogo global de exercícios (somente leitura, populado por seed), ver [exercises](../banco/exercises.md)
+- Storage `app-releases` — APKs + `latest.json` lidos pela [atualização do app](atualizacao-app.md) (2026-12-21, migration 008), ver [app-releases](../banco/storage-app-releases.md)
 
 ## Fluxo de dados
 

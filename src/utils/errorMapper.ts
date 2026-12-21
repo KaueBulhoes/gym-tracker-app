@@ -122,3 +122,14 @@ const extractAuthErrorCode = (error: AuthError): string => {
   }
   return '';
 };
+
+/** For plain fetch() calls outside the Supabase client (e.g. public Storage files). */
+export const mapFetchError = (error: unknown, fallbackMessage: string): AppError => {
+  if (error instanceof AppError) {
+    return error;
+  }
+  if (error instanceof TypeError) {
+    return new AppError('NETWORK_ERROR', 'Sem conexão com a internet', error);
+  }
+  return new AppError('UNKNOWN', fallbackMessage, error);
+};
