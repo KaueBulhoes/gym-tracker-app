@@ -1,6 +1,7 @@
 import type { FitnessGoal, UserProfile } from '../types/profile';
 import type {
   Exercise,
+  ExerciseDuration,
   ExerciseWeight,
   RepScheme,
   WorkoutDay,
@@ -11,6 +12,7 @@ import type {
 import type {
   DayRow,
   ExerciseRow,
+  ExerciseTimeRow,
   FeedbackRow,
   ProfileRow,
   RepSchemeRow,
@@ -285,6 +287,15 @@ export const weightToRow = (
   weights: weight.weights,
 });
 
+export const exerciseTimeToRow = (
+  duration: ExerciseDuration,
+  sessionId: string,
+): Omit<ExerciseTimeRow, 'id' | 'created_at'> => ({
+  session_id: sessionId,
+  exercise_name: duration.exerciseName,
+  duration_seconds: duration.durationSeconds,
+});
+
 export const feedbackToRow = (
   feedback: WorkoutFeedback,
   sessionId: string,
@@ -305,6 +316,8 @@ export const rowToSession = (
   row: SessionRow & {
     workout_session_weights: WeightRow[];
     workout_session_feedback: FeedbackRow[];
+    // Only present when the select joins it (requires migration 007).
+    workout_session_exercise_times?: ExerciseTimeRow[];
   },
 ): WorkoutSession => {
   const feedbackRow = row.workout_session_feedback?.[0];
@@ -322,5 +335,9 @@ export const rowToSession = (
       weights: w.weights,
     })),
     feedback: feedbackRow ? rowToFeedback(feedbackRow) : null,
+    exerciseDurations: row.workout_session_exercise_times?.map(t => ({
+      exerciseName: t.exercise_name,
+      durationSeconds: t.duration_seconds,
+    })),
   };
 };

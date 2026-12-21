@@ -19,6 +19,7 @@ Informa e-mail e senha para entrar no app. Pode navegar para cadastro e recupera
 
 - `Button` — "Entrar" (primary) e "Criar conta" (outline)
 - `Input` — campos de e-mail e senha (com toggle de visibilidade)
+- `KeyboardAwareScreen` — container com `KeyboardAvoidingView` (`behavior="padding"` nas duas plataformas) e `ScrollView` centralizado; o formulário fica acima do teclado e a tela inteira rola com o teclado aberto (desde 2026-12-21)
 
 ## Navegação
 

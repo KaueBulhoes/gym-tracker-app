@@ -21,8 +21,13 @@ export const HeaderRow = styled.View`
   align-items: center;
 `;
 
+// Both sides share the same width so the timer stays visually centered.
+// 90px fits the back button on the left and leaves room on the right for the
+// minimized rest box planned for phase 2 (F2).
+const HEADER_SIDE_WIDTH = 90;
+
 export const HeaderLeft = styled.View`
-  width: 120px;
+  width: ${HEADER_SIDE_WIDTH}px;
   flex-direction: row;
   align-items: center;
   gap: ${spacing.sm}px;
@@ -39,7 +44,7 @@ export const HeaderCenter = styled.View`
 `;
 
 export const HeaderRight = styled.View`
-  width: 120px;
+  width: ${HEADER_SIDE_WIDTH}px;
   align-items: flex-end;
   justify-content: center;
 `;
@@ -298,149 +303,4 @@ export const BottomControlText = styled.Text<{
     }
     return theme.colors.text;
   }};
-`;
-
-export const Overlay = styled.View`
-  flex: 1;
-  justify-content: center;
-  align-items: center;
-  background-color: ${({ theme }) => theme.colors.overlay};
-`;
-
-export const RestModal = styled.View`
-  width: 220px;
-  background-color: ${({ theme }) => theme.colors.backgroundElevated};
-  border-radius: ${spacing.cardRadius}px;
-  padding: ${spacing.xl}px;
-  align-items: center;
-  gap: ${spacing.md}px;
-  border-width: 1px;
-  border-color: ${({ theme }) => theme.colors.neutral600};
-`;
-
-export const RestModalTitle = styled.Text`
-  font-size: ${typography.bodyBold.fontSize}px;
-  font-weight: ${typography.bodyBold.fontWeight};
-  color: ${({ theme }) => theme.colors.text};
-`;
-
-export const RestModalTimer = styled.Text`
-  font-size: 48px;
-  font-weight: ${typography.number.fontWeight};
-  color: ${({ theme }) => theme.colors.primary};
-  font-variant: tabular-nums;
-`;
-
-export const RestModalSkip = styled.Pressable`
-  padding-horizontal: ${spacing.lg}px;
-  padding-vertical: ${spacing.sm}px;
-  border-radius: ${spacing.buttonRadius}px;
-  background-color: ${({ theme }) => theme.colors.backgroundHighlight};
-`;
-
-export const RestModalSkipText = styled.Text`
-  font-size: ${typography.caption.fontSize}px;
-  font-weight: ${typography.bodyBold.fontWeight};
-  color: ${({ theme }) => theme.colors.neutral300};
-`;
-
-export const WeightModal = styled.View`
-  width: 300px;
-  background-color: ${({ theme }) => theme.colors.backgroundElevated};
-  border-radius: ${spacing.cardRadius}px;
-  padding: ${spacing.xl}px;
-  gap: ${spacing.md}px;
-  border-width: 1px;
-  border-color: ${({ theme }) => theme.colors.neutral600};
-`;
-
-export const WeightModalTitle = styled.Text`
-  font-size: ${typography.bodyBold.fontSize}px;
-  font-weight: ${typography.bodyBold.fontWeight};
-  color: ${({ theme }) => theme.colors.text};
-  text-align: center;
-`;
-
-export const WeightToggleRow = styled.View`
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-`;
-
-export const ExerciseTabsRow = styled.View`
-  flex-direction: row;
-  gap: ${spacing.xs}px;
-`;
-
-export const ExerciseTabButton = styled.Pressable<{ $active: boolean }>`
-  flex: 1;
-  padding-vertical: ${spacing.sm}px;
-  padding-horizontal: ${spacing.sm}px;
-  border-radius: ${spacing.buttonRadius}px;
-  border-width: 1px;
-  border-color: ${({ $active, theme }) =>
-    $active ? theme.colors.primary : theme.colors.neutral600};
-  background-color: ${({ $active, theme }) =>
-    $active ? theme.colors.primary : 'transparent'};
-  align-items: center;
-  justify-content: center;
-`;
-
-export const ExerciseTabText = styled.Text<{ $active: boolean }>`
-  font-size: ${typography.caption.fontSize}px;
-  font-weight: ${typography.bodyBold.fontWeight};
-  color: ${({ $active, theme }) =>
-    $active ? theme.colors.textInverse : theme.colors.textSecondary};
-`;
-
-export const WeightToggleLabel = styled.Text`
-  font-size: ${typography.caption.fontSize}px;
-  font-weight: ${typography.caption.fontWeight};
-  color: ${({ theme }) => theme.colors.textSecondary};
-  flex: 1;
-`;
-
-export const WeightSetRow = styled.View`
-  flex-direction: row;
-  align-items: center;
-  gap: ${spacing.sm}px;
-`;
-
-export const WeightSetLabel = styled.Text`
-  font-size: ${typography.caption.fontSize}px;
-  font-weight: ${typography.caption.fontWeight};
-  color: ${({ theme }) => theme.colors.textSecondary};
-  width: 55px;
-`;
-
-export const WeightInput = styled.TextInput`
-  flex: 1;
-  background-color: ${({ theme }) => theme.colors.backgroundInput};
-  border-radius: ${spacing.buttonRadius}px;
-  padding-horizontal: ${spacing.md}px;
-  padding-vertical: ${spacing.sm}px;
-  color: ${({ theme }) => theme.colors.text};
-  font-size: ${typography.bodyBold.fontSize}px;
-  text-align: center;
-`;
-
-export const WeightUnit = styled.Text`
-  font-size: ${typography.caption.fontSize}px;
-  font-weight: ${typography.bodyBold.fontWeight};
-  color: ${({ theme }) => theme.colors.neutral400};
-  width: 24px;
-`;
-
-export const WeightSaveButton = styled.Pressable`
-  padding-vertical: ${spacing.sm}px;
-  border-radius: ${spacing.buttonRadius}px;
-  background-color: ${({ theme }) => theme.colors.primary};
-  align-items: center;
-  margin-top: ${spacing.xs}px;
-`;
-
-export const WeightSaveButtonText = styled.Text`
-  font-size: ${typography.bodyBold.fontSize}px;
-  font-weight: ${typography.bodyBold.fontWeight};
-  color: ${({ theme }) => theme.colors.textInverse};
 `;

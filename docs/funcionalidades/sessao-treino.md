@@ -14,7 +14,10 @@ O progresso do treino ativo é persistido localmente para evitar perda ao sair d
 | Camada    | Arquivo                                                           | Descrição                                                                                                   |
 | --------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | Tela      | `src/screens/Workout/ActiveWorkoutScreen/ActiveWorkoutScreen.tsx` | Cronômetro, lista de exercícios, modais de descanso e carga                                                 |
-| Store     | `src/stores/workoutStore.ts`                                      | Gerencia treino ativo persistido (`activeWorkout`), ticker, pausa/retomada/cancelamento e `finishWorkout()` |
+| Store     | `src/stores/workoutStore.ts`                                      | Gerencia treino ativo persistido (`activeWorkout`), descanso, pausa/retomada/cancelamento e `finishWorkout()` |
+| Utils     | `src/utils/workoutTimer.ts`                                       | Funções puras de tempo (decorrido, descanso restante) e migração do formato salvo |
+| Hooks     | `src/hooks/useElapsedSeconds.ts`, `useRestTimer.ts`, `useClockTick.ts` | Re-render a cada 1s e ao voltar ao primeiro plano; o tempo vem dos timestamps |
+| Modal     | `src/screens/Workout/components/RestTimerModal/`                  | Modal do descanso |
 | Tipos     | `src/types/workout.ts`                                            | `WorkoutSession`, `ExerciseWeight`, `ActiveWorkout`                                                         |
 | Home      | `src/screens/Home/HomeScreen/HomeScreen.tsx`                      | Botões de navegação para iniciar ou retomar treino                                                          |
 | Navegação | `src/navigation/AppNavigator/AppNavigator.tsx`                    | Reidrata treino ativo salvo no bootstrap                                                                    |
@@ -40,5 +43,21 @@ A finalização é um fluxo de duas telas: o botão Finalizar pausa o cronômetr
 ## Persistência local
 
 - Chave AsyncStorage: `@gymtracker:active-workout`
-- Estado salvo: plano/dia, `startedAt`, `elapsedSeconds`, `isPaused`, séries concluídas e cargas
-- O cronômetro continua enquanto o app está aberto (mesmo fora da tela) e para ao encerrar o app
+- Estado salvo: plano/dia, `startedAt`, `accumulatedSeconds`, `resumedAt`, `rest`, `isPaused`, séries concluídas, cargas, `exerciseTimer` e `exerciseDurations`
+- Desde 2026-12-21 o cronômetro e o descanso são calculados por timestamp: continuam corretos em segundo plano, com a tela desligada e com o app fechado (se não pausado)
+- `durationSeconds` da sessão = `computeElapsedSeconds(activeWorkout, Date.now())`, o mesmo valor do cronômetro
+- Treinos salvos no formato antigo (`elapsedSeconds`) são migrados na hidratação. Detalhes em [workoutStore](../api/workout-store.md)
+
+## Tempo por exercício (2026-12-21)
+
+- Cada exercício (ou par conjugado) tem um mini-cronômetro que começa ao abrir o accordion e é registrado ao concluir. Regras em [ActiveWorkoutScreen](../telas/active-workout.md#mini-cronômetro-por-exercício-f1).
+- Estado persistido no `activeWorkout`: `exerciseTimer` (cronômetro em andamento) e `exerciseDurations` (tempos registrados por `exerciseId`).
+- Ao concluir na [tela de Feedback](feedback-treino.md), `buildSessionExerciseDurations` converte os tempos para `WorkoutSession.exerciseDurations` (por nome do exercício) e o `saveSession` grava em [workout_session_exercise_times](../banco/workout-session-exercise-times.md).
+- Exercícios sem tempo não geram linha.
+- Desmarcar um exercício concluído pede confirmação e descarta o tempo (F7). O modal de carga fecha sem salvar (F5).
+
+| Camada | Arquivo | Descrição |
+|--------|---------|-----------|
+| Util | `src/utils/exerciseTimer.ts` | Cálculo por timestamp, pausa/retomada, registro/descarte, conversão para a sessão |
+| Hook | `src/hooks/useExerciseTimer.ts` | Regras: abrir → inicia, fechar → zera, concluir → registra, treino pausado → pausa |
+| Componente | `src/screens/Workout/components/ExerciseTimerBadge/` | Exibição do mini-cronômetro |

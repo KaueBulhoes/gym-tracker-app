@@ -20,6 +20,7 @@ Preenche nome, e-mail, senha e confirmação de senha para criar uma conta. Vali
 - `Button` — "Cadastrar" (primary), "Já tenho conta" (outline), "Ok" (modal)
 - `Input` — campos de nome, e-mail, senha e confirmação (com toggle)
 - `Modal` (React Native) — aviso de confirmação de e-mail após cadastro
+- `KeyboardAwareScreen` — container com `KeyboardAvoidingView` (`behavior="padding"` nas duas plataformas) e `ScrollView` centralizado; o formulário fica acima do teclado e a tela inteira rola com o teclado aberto (desde 2026-12-21)
 
 ## Navegação
 

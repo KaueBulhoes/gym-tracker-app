@@ -19,6 +19,7 @@ Define uma nova senha após abrir o link de recuperação recebido por e-mail.
 
 - `Input` — nova senha e confirmação
 - `Button` — "Atualizar senha" e "Cancelar/Ir para login"
+- `KeyboardAwareScreen` — container com `KeyboardAvoidingView` (`behavior="padding"` nas duas plataformas) e `ScrollView` centralizado; o formulário fica acima do teclado e a tela inteira rola com o teclado aberto (desde 2026-12-21)
 
 ## Navegação
 

@@ -20,7 +20,7 @@ O app usa persistência local no dispositivo para manter sessão de autenticaç�
 
 ## Chaves locais utilizadas
 
-- `@gymtracker:active-workout` — estado do treino ativo (tempo, séries concluídas e cargas)
+- `@gymtracker:active-workout` — estado do treino ativo (timestamps de tempo, descanso, séries concluídas e cargas)
 - `@gymtracker:theme-mode` — preferência de tema (`dark` ou `light`)
 - `@gymtracker:keep-awake` — preferência de manter a tela ativa (`'1'` ou `'0'`)
 - `@gym_tracker/home_stats` — cards de métricas escolhidos na Home
@@ -29,10 +29,27 @@ O app usa persistência local no dispositivo para manter sessão de autenticaç�
 ## Comportamento
 
 1. **Startup:** stores/hooks hidratam estado local salvo em AsyncStorage.
-2. **Durante uso:** alterações relevantes atualizam o estado local imediatamente (ou de forma periódica no treino ativo).
+2. **Durante uso:** alterações relevantes atualizam o estado local imediatamente.
 3. **Sign out/reset:** estados locais relacionados são limpos quando aplicável.
+
+## Treino ativo: formato e migração (2026-12-21)
+
+O treino ativo deixou de gravar o contador `elapsedSeconds` a cada 5s. Agora grava apenas quando algo muda (início, pausa, retomada, série, carga, descanso), com:
+
+- `accumulatedSeconds` + `resumedAt` — o tempo é recalculado a partir do relógio do sistema
+- `rest: { endsAt, totalSeconds } | null` — descanso em andamento
+
+Na hidratação, `normalizeStoredActiveWorkout` (`src/utils/workoutTimer.ts`) converte o formato antigo (`accumulatedSeconds = elapsedSeconds`; `resumedAt = agora` se não pausado), descarta descanso já expirado, preserva campos desconhecidos e regrava no formato novo. Nenhum treino em andamento é perdido. Ver [workoutStore](../api/workout-store.md).
 
 ## Limites
 
 - Não substitui persistência de dados de negócio no Supabase.
 - Focado em continuidade de UX (sessão, preferências e fluxo de treino em andamento).
+
+## Atualização 2026-12-21 — cronômetro por exercício
+
+O objeto salvo em `@gymtracker:active-workout` ganhou dois campos **opcionais**:
+- `exerciseTimer: { groupId, accumulatedSeconds, resumedAt } | null` — cronômetro do exercício aberto, calculado por timestamp (continua contando com o app em segundo plano ou fechado, exceto com o treino pausado).
+- `exerciseDurations: Record<exerciseId, number>` — tempos já registrados.
+
+Treinos salvos antes dessa versão não têm os campos e carregam normalmente (tratados como `null` / `{}`). Os campos são gravados pela action `updateExerciseTiming`.

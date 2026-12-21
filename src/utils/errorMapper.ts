@@ -53,6 +53,14 @@ const DB_ERROR_MAP: Record<string, { code: string; message: string }> = {
     code: 'NOT_FOUND',
     message: 'Registro não encontrado',
   },
+  '42P01': {
+    code: 'UNKNOWN',
+    message: 'Recurso do servidor indisponível. Atualize o banco de dados e tente novamente',
+  },
+  PGRST205: {
+    code: 'UNKNOWN',
+    message: 'Recurso do servidor indisponível. Atualize o banco de dados e tente novamente',
+  },
 };
 
 export const mapAuthError = (error: AuthError): AppError => {
