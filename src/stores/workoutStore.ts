@@ -38,6 +38,9 @@ interface WorkoutState {
   sessions: WorkoutSession[];
   activeWorkout: ActiveWorkout | null;
   isLoading: boolean;
+  /** True after the first loadPlans/loadSessions attempt finished (success or error). */
+  isPlansLoaded: boolean;
+  isSessionsLoaded: boolean;
   error: string | null;
 
   editingPlanId: string | null;
@@ -138,28 +141,30 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => {
     sessions: [],
     activeWorkout: null,
     isLoading: false,
+    isPlansLoaded: false,
+    isSessionsLoaded: false,
     error: null,
 
     loadPlans: async () => {
       try {
         set({ isLoading: true, error: null });
         const plans = await workoutService.getPlans();
-        set({ plans, isLoading: false });
+        set({ plans, isLoading: false, isPlansLoaded: true });
       } catch (err) {
         const message =
           err instanceof AppError ? err.message : 'Erro ao carregar planos';
-        set({ error: message, isLoading: false });
+        set({ error: message, isLoading: false, isPlansLoaded: true });
       }
     },
 
     loadSessions: async () => {
       try {
         const sessions = await workoutService.getSessions();
-        set({ sessions });
+        set({ sessions, isSessionsLoaded: true });
       } catch (err) {
         const message =
           err instanceof AppError ? err.message : 'Erro ao carregar sessões';
-        set({ error: message });
+        set({ error: message, isSessionsLoaded: true });
       }
     },
 
@@ -566,6 +571,8 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => {
         sessions: [],
         activeWorkout: null,
         isLoading: false,
+        isPlansLoaded: false,
+        isSessionsLoaded: false,
         error: null,
       });
     },

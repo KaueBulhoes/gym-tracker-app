@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { StatusBar } from 'react-native';
+import React, { useRef, useState } from 'react';
+import { ActivityIndicator, StatusBar } from 'react-native';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useTheme } from 'styled-components/native';
 import { spacing } from '../../../constants';
@@ -55,11 +55,16 @@ const AddWorkoutExercisesScreen: React.FC<AddWorkoutExercisesScreenProps> = ({
 
     const hasAnyExercise = draftDays.some(d => d.exercises.length > 0);
 
+    // Blocks a second tap before the store's isLoading re-renders the button.
+    const savingRef = useRef(false);
+
     const handleSave = async () => {
-        if (!hasAnyExercise) {
+        if (!hasAnyExercise || savingRef.current) {
             return;
         }
+        savingRef.current = true;
         const success = isEditing ? await saveEditDraft() : await saveDraft();
+        savingRef.current = false;
         if (success) {
             navigation.navigate(isEditing ? 'WorkoutPlans' : 'Home');
         }
@@ -138,9 +143,13 @@ const AddWorkoutExercisesScreen: React.FC<AddWorkoutExercisesScreenProps> = ({
                         disabled={!hasAnyExercise || isLoading}
                         $disabled={!hasAnyExercise || isLoading}
                         accessibilityLabel="Salvar plano"
-                        accessibilityState={{ disabled: !hasAnyExercise || isLoading }}
+                        accessibilityState={{ disabled: !hasAnyExercise || isLoading, busy: isLoading }}
                     >
-                        <SaveButtonText>{isLoading ? 'Salvando...' : 'Salvar'}</SaveButtonText>
+                        {isLoading ? (
+                            <ActivityIndicator size="small" color={colors.textInverse} />
+                        ) : (
+                            <SaveButtonText>Salvar</SaveButtonText>
+                        )}
                     </SaveButton>
                 </Content>
             </ScrollContent>

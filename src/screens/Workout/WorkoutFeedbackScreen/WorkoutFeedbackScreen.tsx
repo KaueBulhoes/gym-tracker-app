@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Platform, StatusBar } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Platform, StatusBar } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useTheme } from 'styled-components/native';
@@ -73,6 +73,8 @@ const WorkoutFeedbackScreen: React.FC<WorkoutFeedbackScreenProps> = ({ navigatio
   const [difficultExercises, setDifficultExercises] = useState<string[]>([]);
   const [comment, setComment] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+  // Synchronous guard: blocks a double tap before isSaving re-renders.
+  const savingRef = useRef(false);
 
   const motivationalMessage = useMemo(() => {
     const index = Math.floor(Math.random() * MOTIVATIONAL_MESSAGES.length);
@@ -106,9 +108,10 @@ const WorkoutFeedbackScreen: React.FC<WorkoutFeedbackScreenProps> = ({ navigatio
   };
 
   const handleConclude = async () => {
-    if (!intensity || isSaving) {
+    if (!intensity || isSaving || savingRef.current) {
       return;
     }
+    savingRef.current = true;
     clearError();
     setIsSaving(true);
 
@@ -137,6 +140,7 @@ const WorkoutFeedbackScreen: React.FC<WorkoutFeedbackScreenProps> = ({ navigatio
     if (success) {
       navigation.reset({ index: 0, routes: [{ name: 'Home' }] });
     } else {
+      savingRef.current = false;
       setIsSaving(false);
     }
   };
@@ -232,11 +236,13 @@ const WorkoutFeedbackScreen: React.FC<WorkoutFeedbackScreenProps> = ({ navigatio
             disabled={!canSubmit}
             $disabled={!canSubmit}
             accessibilityLabel="Concluir treino"
-            accessibilityState={{ disabled: !canSubmit }}
+            accessibilityState={{ disabled: !canSubmit, busy: isSaving }}
           >
-            <ConcludeButtonText>
-              {isSaving ? 'Salvando...' : 'Concluir'}
-            </ConcludeButtonText>
+            {isSaving ? (
+              <ActivityIndicator size="small" color={colors.textInverse} />
+            ) : (
+              <ConcludeButtonText>Concluir</ConcludeButtonText>
+            )}
           </ConcludeButton>
         </Footer>
       </KeyboardArea>

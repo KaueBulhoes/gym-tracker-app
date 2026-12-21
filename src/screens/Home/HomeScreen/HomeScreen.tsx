@@ -7,6 +7,7 @@ import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityI
 import { useTheme } from 'styled-components/native';
 import Button from '../../../components/Button';
 import Card from '../../../components/Card';
+import Loader from '../../../components/Loader';
 import ProgressBar from '../../../components/ProgressBar';
 import { spacing } from '../../../constants';
 import {
@@ -208,6 +209,8 @@ const HomeScreen: React.FC = () => {
 
   const renewPlan = useWorkoutStore(state => state.renewPlan);
   const dismissExpiry = useWorkoutStore(state => state.dismissExpiry);
+  const isPlansLoaded = useWorkoutStore(state => state.isPlansLoaded);
+  const [expiryAction, setExpiryAction] = useState<'renew' | 'dismiss' | null>(null);
   const [showExpiryModal, setShowExpiryModal] = useState(false);
   const [renewDays, setRenewDays] = useState('');
 
@@ -308,6 +311,8 @@ const HomeScreen: React.FC = () => {
               })}
             </MetricsRow>
           )}
+
+          {!isPlansLoaded && !hasPlan && <Loader text="Carregando seus treinos..." />}
 
           {hasPlan && (
             <>
@@ -497,23 +502,30 @@ const HomeScreen: React.FC = () => {
             <Button
               title="Renovar ficha"
               onPress={async () => {
-                if (renewDays && activePlan) {
+                if (renewDays && activePlan && !expiryAction) {
+                  setExpiryAction('renew');
                   await renewPlan(activePlan.id, Number(renewDays));
+                  setExpiryAction(null);
                   setRenewDays('');
                   setShowExpiryModal(false);
                 }
               }}
-              disabled={!renewDays}
+              disabled={!renewDays || expiryAction !== null}
+              isLoading={expiryAction === 'renew'}
               style={{ marginBottom: spacing.sm }}
             />
             <Button
               title="Dispensar aviso"
               onPress={async () => {
-                if (activePlan) {
+                if (activePlan && !expiryAction) {
+                  setExpiryAction('dismiss');
                   await dismissExpiry(activePlan.id);
+                  setExpiryAction(null);
                   setShowExpiryModal(false);
                 }
               }}
+              disabled={expiryAction !== null}
+              isLoading={expiryAction === 'dismiss'}
               style={{ marginBottom: spacing.sm, backgroundColor: colors.neutral600 }}
             />
           </ProfileMenuCard>
