@@ -89,16 +89,18 @@ export const Timer = styled.Text`
   font-variant: tabular-nums;
 `;
 
-export const ActionsRow = styled.View`
-  flex-direction: row;
+export const MinimizeButton = styled.Pressable`
+  position: absolute;
+  top: ${spacing.sm}px;
+  right: ${spacing.sm}px;
+  width: 32px;
+  height: 32px;
   align-items: center;
-  gap: ${spacing.sm}px;
+  justify-content: center;
+  border-radius: ${spacing.buttonRadius}px;
 `;
 
 export const ActionButton = styled.Pressable`
-  flex-direction: row;
-  align-items: center;
-  gap: ${spacing.xs}px;
   padding-horizontal: ${spacing.lg}px;
   padding-vertical: ${spacing.sm}px;
   border-radius: ${spacing.buttonRadius}px;

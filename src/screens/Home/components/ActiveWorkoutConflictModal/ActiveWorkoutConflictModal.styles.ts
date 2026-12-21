@@ -11,23 +11,18 @@ export const Overlay = styled.Pressable`
 
 export const Card = styled.View`
   width: 100%;
-  max-width: 340px;
+  max-width: 300px;
   background-color: ${({ theme }) => theme.colors.backgroundElevated};
   border-radius: ${spacing.cardRadius}px;
-  padding: ${spacing.xl}px;
-  gap: ${spacing.md}px;
+  padding: ${spacing.base}px;
+  gap: ${spacing.sm}px;
   border-width: 1px;
   border-color: ${({ theme }) => theme.colors.neutral600};
 `;
 
-export const HeaderRow = styled.View`
-  flex-direction: row;
-  align-items: flex-start;
-  gap: ${spacing.sm}px;
-`;
-
 export const Message = styled.Text`
-  flex: 1;
+  padding-right: ${spacing.xl}px;
+  margin-bottom: ${spacing.xs}px;
   font-size: ${typography.body.fontSize}px;
   color: ${({ theme }) => theme.colors.text};
 `;
@@ -38,6 +33,10 @@ export const DayName = styled.Text`
 `;
 
 export const CloseButton = styled.Pressable`
+  position: absolute;
+  top: ${spacing.xs}px;
+  right: ${spacing.xs}px;
+  z-index: 1;
   width: 28px;
   height: 28px;
   align-items: center;
