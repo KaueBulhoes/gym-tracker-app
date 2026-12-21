@@ -1,15 +1,20 @@
+import { APP_RELEASE_CHANNEL } from '../constants/appVersion';
 import { AppError } from '../types/errors';
-import type { AppRelease } from '../types/appUpdate';
+import type { AppRelease, ReleaseChannel } from '../types/appUpdate';
 import { parseReleaseManifest } from '../utils/appUpdate';
 import { mapFetchError } from '../utils/errorMapper';
 import { supabase } from './supabase';
 
 const BUCKET = 'app-releases';
-const MANIFEST_PATH = 'android/latest.json';
+// Production keeps the original path so builds from before channels existed still find it.
+const MANIFEST_PATHS: Record<ReleaseChannel, string> = {
+  production: 'android/latest.json',
+  dev: 'android/dev/latest.json',
+};
 const CHECK_FAILED_MESSAGE = 'Não foi possível verificar atualizações';
 
 const fetchLatestRelease = async (): Promise<AppRelease> => {
-  const { data } = supabase.storage.from(BUCKET).getPublicUrl(MANIFEST_PATH);
+  const { data } = supabase.storage.from(BUCKET).getPublicUrl(MANIFEST_PATHS[APP_RELEASE_CHANNEL]);
   // Query param bypasses CDN/HTTP caches so a fresh release shows up right away.
   const url = `${data.publicUrl}?t=${Date.now()}`;
 

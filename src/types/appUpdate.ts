@@ -10,3 +10,6 @@ export type AppRelease = {
 };
 
 export type UpdateStatus = 'none' | 'optional' | 'required';
+
+/** Each channel has its own manifest, so testers never push builds to regular users. */
+export type ReleaseChannel = 'production' | 'dev';

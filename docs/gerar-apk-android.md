@@ -115,6 +115,17 @@ O script:
 
 Depois, **commite o `version.json`**, senão a próxima release tenta reaproveitar o mesmo número (o script detecta e aborta).
 
+### Canal dev (testers)
+
+Na branch `main` o script publica no canal `production`; em qualquer outra (ex.: `development`) publica no canal `dev`, que só os APKs de teste enxergam. Para forçar: `-Channel dev` ou `-Channel production`.
+
+Fluxo para testers:
+1. Na `development`: `npm run release:android -- -Notes "o que testar"`
+2. Na primeira vez, mande o link do APK (impresso no fim do script) para cada tester instalar
+3. Nas próximas releases dev, eles recebem o aviso no app
+
+APKs gerados direto com `gradlew` (sem o script) saem sempre no canal `production`.
+
 Opções úteis:
 - `-NotesFile notas.txt`: lê as novidades de um arquivo UTF-8 (melhor para acentos e várias linhas)
 - `-Required`: torna a atualização obrigatória para todas as versões anteriores. Use quando mudanças no banco quebrarem versões antigas
