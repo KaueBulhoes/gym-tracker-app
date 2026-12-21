@@ -21,8 +21,13 @@ export const HeaderRow = styled.View`
   align-items: center;
 `;
 
+// Both sides share the same width so the timer stays visually centered.
+// 90px fits the back button on the left and leaves room on the right for the
+// minimized rest box planned for phase 2 (F2).
+const HEADER_SIDE_WIDTH = 90;
+
 export const HeaderLeft = styled.View`
-  width: 120px;
+  width: ${HEADER_SIDE_WIDTH}px;
   flex-direction: row;
   align-items: center;
   gap: ${spacing.sm}px;
@@ -39,7 +44,7 @@ export const HeaderCenter = styled.View`
 `;
 
 export const HeaderRight = styled.View`
-  width: 120px;
+  width: ${HEADER_SIDE_WIDTH}px;
   align-items: flex-end;
   justify-content: center;
 `;
@@ -305,43 +310,6 @@ export const Overlay = styled.View`
   justify-content: center;
   align-items: center;
   background-color: ${({ theme }) => theme.colors.overlay};
-`;
-
-export const RestModal = styled.View`
-  width: 220px;
-  background-color: ${({ theme }) => theme.colors.backgroundElevated};
-  border-radius: ${spacing.cardRadius}px;
-  padding: ${spacing.xl}px;
-  align-items: center;
-  gap: ${spacing.md}px;
-  border-width: 1px;
-  border-color: ${({ theme }) => theme.colors.neutral600};
-`;
-
-export const RestModalTitle = styled.Text`
-  font-size: ${typography.bodyBold.fontSize}px;
-  font-weight: ${typography.bodyBold.fontWeight};
-  color: ${({ theme }) => theme.colors.text};
-`;
-
-export const RestModalTimer = styled.Text`
-  font-size: 48px;
-  font-weight: ${typography.number.fontWeight};
-  color: ${({ theme }) => theme.colors.primary};
-  font-variant: tabular-nums;
-`;
-
-export const RestModalSkip = styled.Pressable`
-  padding-horizontal: ${spacing.lg}px;
-  padding-vertical: ${spacing.sm}px;
-  border-radius: ${spacing.buttonRadius}px;
-  background-color: ${({ theme }) => theme.colors.backgroundHighlight};
-`;
-
-export const RestModalSkipText = styled.Text`
-  font-size: ${typography.caption.fontSize}px;
-  font-weight: ${typography.bodyBold.fontWeight};
-  color: ${({ theme }) => theme.colors.neutral300};
 `;
 
 export const WeightModal = styled.View`

@@ -1,18 +1,5 @@
-import { KeyboardAvoidingView } from 'react-native';
 import styled from 'styled-components/native';
-import { colors, spacing, typography } from '../../../constants';
-
-export const Container = styled(KeyboardAvoidingView)`
-  flex: 1;
-  background-color: ${({ theme }) => theme.colors.background};
-`;
-
-export const Content = styled.ScrollView.attrs({
-  contentContainerStyle: { flexGrow: 1, justifyContent: 'center' },
-})`
-  padding-horizontal: ${spacing.screenHorizontal}px;
-  padding-vertical: ${spacing.xxxl}px;
-`;
+import { spacing, typography } from '../../../constants';
 
 export const Header = styled.View`
   align-items: center;

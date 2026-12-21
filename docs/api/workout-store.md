@@ -11,6 +11,7 @@
 | `draft` | `WorkoutPlan \| null` | Plano em criação (rascunho, local apenas) |
 | `lastCompleted` | `{ planId, dayName } \| null` | Último dia de treino feito |
 | `sessions` | `WorkoutSession[]` | Sessões de treino finalizadas |
+| `activeWorkout` | `ActiveWorkout \| null` | Treino em andamento, persistido em AsyncStorage |
 | `isLoading` | `boolean` | Se há operação em andamento |
 | `error` | `string \| null` | Mensagem de erro da última operação |
 
@@ -55,6 +56,33 @@
 ### `reset(): void`
 - **O que faz:** Limpa todo o estado (usado no sign out)
 - **Usada em:** [authStore](auth-store.md) (signOut)
+
+### `pauseActiveWorkout(): void` / `resumeActiveWorkout(): void`
+- **Pausar:** soma `now - resumedAt` em `accumulatedSeconds`, zera `resumedAt` e marca `isPaused`. Ignorado se já pausado
+- **Retomar:** define `resumedAt = now` e desmarca `isPaused`. Ignorado se já rodando
+
+### `startActiveRest(seconds): void` / `clearActiveRest(): void`
+- **O que faz:** grava/limpa `activeWorkout.rest = { endsAt, totalSeconds }` e persiste
+- **Usada em:** hook `useRestTimer` (ActiveWorkoutScreen). O hook chama `clearActiveRest` quando o tempo restante chega a 0
+
+### `hydrateActiveWorkout(): Promise<void>`
+- **O que faz:** lê `@gymtracker:active-workout`, normaliza com `normalizeStoredActiveWorkout` (migra o formato antigo) e regrava o formato novo
+
+## Formato do `ActiveWorkout` (desde 2026-12-21)
+
+| Campo | Tipo | Descrição |
+|-------|------|-----------|
+| `planId`, `dayName`, `startedAt` | `string` | Identificação e início do treino |
+| `accumulatedSeconds` | `number` | Soma dos trechos já encerrados por pausa (pode ser fracionário) |
+| `resumedAt` | `string \| null` | ISO do início do trecho atual; `null` quando pausado |
+| `rest` | `{ endsAt: string; totalSeconds: number } \| null` | Descanso em andamento |
+| `isPaused` | `boolean` | Treino pausado |
+| `completedSets` | `Record<string, number[]>` | Séries concluídas por exercício |
+| `exerciseWeights` | `Record<string, ExerciseWeight>` | Cargas por exercício |
+
+O campo `elapsedSeconds` (contador `+1/s`) foi removido. O store **não roda mais ticker**: o tempo é derivado pelas funções puras de `src/utils/workoutTimer.ts` (`computeElapsedSeconds`, `computeRestRemainingSeconds`), e os hooks `useElapsedSeconds`/`useRestTimer` re-renderizam a cada 1s e no `AppState` `active` (via `useClockTick`).
+
+**Migração:** um objeto antigo com `elapsedSeconds` vira `accumulatedSeconds = elapsedSeconds`; se não estava pausado, `resumedAt = now` (o tempo com o app fechado no formato antigo é desconhecido). Descanso expirado é descartado na hidratação. Campos desconhecidos são preservados.
 
 ## Persistência
 

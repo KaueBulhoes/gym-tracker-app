@@ -62,11 +62,21 @@ export type WorkoutSession = {
   feedback: WorkoutFeedback | null;
 };
 
+export type ActiveRest = {
+  /** ISO timestamp at which the rest period ends. */
+  endsAt: string;
+  totalSeconds: number;
+};
+
 export type ActiveWorkout = {
   planId: string;
   dayName: string;
   startedAt: string;
-  elapsedSeconds: number;
+  /** Seconds from every running segment already closed by a pause (may be fractional). */
+  accumulatedSeconds: number;
+  /** ISO timestamp of when the current running segment started; null while paused. */
+  resumedAt: string | null;
+  rest: ActiveRest | null;
   isPaused: boolean;
   completedSets: Record<string, number[]>;
   exerciseWeights: Record<string, ExerciseWeight>;

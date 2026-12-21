@@ -5,9 +5,11 @@ import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityI
 import { useTheme } from 'styled-components/native';
 import Select, { type SelectItem } from '../../../components/Select';
 import { spacing } from '../../../constants';
+import { useElapsedSeconds } from '../../../hooks/useElapsedSeconds';
 import type { WorkoutFeedbackScreenProps } from '../../../navigation/types';
 import { useWorkoutStore } from '../../../stores/workoutStore';
 import type { WorkoutIntensity } from '../../../types/workout';
+import { computeElapsedSeconds } from '../../../utils/workoutTimer';
 import {
   BackButton,
   CommentInput,
@@ -67,6 +69,7 @@ const WorkoutFeedbackScreen: React.FC<WorkoutFeedbackScreenProps> = ({ navigatio
   const finishWorkout = useWorkoutStore((s) => s.finishWorkout);
   const error = useWorkoutStore((s) => s.error);
   const clearError = useWorkoutStore((s) => s.clearError);
+  const elapsedSeconds = useElapsedSeconds();
 
   const [intensity, setIntensity] = useState<WorkoutIntensity | null>(null);
   const [difficultExercises, setDifficultExercises] = useState<string[]>([]);
@@ -118,7 +121,7 @@ const WorkoutFeedbackScreen: React.FC<WorkoutFeedbackScreenProps> = ({ navigatio
       dayName: activeWorkout.dayName,
       startedAt: activeWorkout.startedAt,
       finishedAt: new Date().toISOString(),
-      durationSeconds: activeWorkout.elapsedSeconds,
+      durationSeconds: computeElapsedSeconds(activeWorkout, Date.now()),
       exerciseWeights: Object.values(activeWorkout.exerciseWeights),
       feedback: {
         intensity,
@@ -164,7 +167,7 @@ const WorkoutFeedbackScreen: React.FC<WorkoutFeedbackScreenProps> = ({ navigatio
           <Content>
             <TimerWrapper>
               <TimerLabel>Tempo total</TimerLabel>
-              <TimerText>{formatTime(activeWorkout.elapsedSeconds)}</TimerText>
+              <TimerText>{formatTime(elapsedSeconds)}</TimerText>
             </TimerWrapper>
 
             <MotivationalCard>
