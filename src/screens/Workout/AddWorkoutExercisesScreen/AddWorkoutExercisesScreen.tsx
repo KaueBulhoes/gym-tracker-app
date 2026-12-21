@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActivityIndicator, StatusBar } from 'react-native';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useTheme } from 'styled-components/native';
@@ -32,6 +33,7 @@ const AddWorkoutExercisesScreen: React.FC<AddWorkoutExercisesScreenProps> = ({
     navigation,
     route,
 }) => {
+    const insets = useSafeAreaInsets();
     const { colors } = useTheme();
     const { days } = route.params;
     const draft = useWorkoutStore(state => state.draft);
@@ -77,7 +79,7 @@ const AddWorkoutExercisesScreen: React.FC<AddWorkoutExercisesScreenProps> = ({
         <Container>
             <StatusBar barStyle="light-content" backgroundColor={colors.secondaryDark} />
 
-            <Header>
+            <Header $topInset={insets.top}>
                 <HeaderLeft>
                     <BackButton onPress={() => navigation.goBack()} accessibilityLabel="Voltar">
                         <MaterialCommunityIcons name="arrow-left" size={24} color={colors.onSecondary} />

@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar, Switch } from 'react-native';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useTheme } from 'styled-components/native';
@@ -193,6 +194,7 @@ type StatConfig = { key: HomeStatKey; label: string; value: string };
 // ─── Component ────────────────────────────────────────
 
 const StatisticsScreen: React.FC<StatisticsScreenProps> = ({ navigation }) => {
+  const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const sessions = useWorkoutStore(state => state.sessions);
   const isSessionsLoaded = useWorkoutStore(state => state.isSessionsLoaded);
@@ -294,7 +296,7 @@ const StatisticsScreen: React.FC<StatisticsScreenProps> = ({ navigation }) => {
     <Container>
       <StatusBar barStyle="light-content" backgroundColor={colors.secondaryDark} />
 
-      <Header>
+      <Header $topInset={insets.top}>
         <BackButton onPress={() => navigation.goBack()} accessibilityLabel="Voltar">
           <MaterialCommunityIcons name="arrow-left" size={24} color={colors.onSecondary} />
         </BackButton>

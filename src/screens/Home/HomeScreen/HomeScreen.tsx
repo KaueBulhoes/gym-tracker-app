@@ -284,24 +284,24 @@ const HomeScreen: React.FC = () => {
   return (
     <Container>
       <StatusBar barStyle="light-content" backgroundColor={colors.secondaryDark} />
-      <ScrollContent showsVerticalScrollIndicator={false}>
-        <Header>
-          <HeaderContent>
-            <WelcomeText>Bem-vindo de volta,</WelcomeText>
-            <UserName>{profile?.firstName ?? 'Atleta'}!</UserName>
-          </HeaderContent>
-          <ProfileButton
-            onPress={() => setShowProfileMenu(true)}
-            accessibilityLabel="Menu do perfil"
-          >
-            <MaterialCommunityIcons
-              name="account-outline"
-              size={28}
-              color={colors.onSecondary}
-            />
-          </ProfileButton>
-        </Header>
+      <Header $topInset={insets.top}>
+        <HeaderContent>
+          <WelcomeText>Bem-vindo de volta,</WelcomeText>
+          <UserName>{profile?.firstName ?? 'Atleta'}!</UserName>
+        </HeaderContent>
+        <ProfileButton
+          onPress={() => setShowProfileMenu(true)}
+          accessibilityLabel="Menu do perfil"
+        >
+          <MaterialCommunityIcons
+            name="account-outline"
+            size={28}
+            color={colors.onSecondary}
+          />
+        </ProfileButton>
+      </Header>
 
+      <ScrollContent showsVerticalScrollIndicator={false}>
         <ContentArea $bottomInset={insets.bottom}>
           <Card variant="purple">
             <GoalHeader>
