@@ -58,3 +58,23 @@ export const getRestNotificationChange = (
  */
 export const shouldScheduleRestEnd = (endsAtMs: number, now: number): boolean =>
   endsAtMs - now > REST_PREEMPT_MS;
+
+/** Android exact-alarm state, as reported by notifee (`settings.android.alarm`). */
+export type ExactAlarmSetting = 'enabled' | 'disabled' | 'unsupported';
+
+export type AlarmMode = {
+  /** Use an exact alarm (fires on time even in Doze). */
+  exact: boolean;
+  /** Explain the "Alarmes e lembretes" permission to the user (once). */
+  shouldPromptExactAlarm: boolean;
+};
+
+/**
+ * `unsupported` means Android < 12, where exact alarms need no permission.
+ * `disabled` (default on fresh installs on Android 14+) falls back to an
+ * inexact alarm that may be delayed by minutes in Doze.
+ */
+export const resolveAlarmMode = (setting: ExactAlarmSetting): AlarmMode => ({
+  exact: setting !== 'disabled',
+  shouldPromptExactAlarm: setting === 'disabled',
+});

@@ -3,6 +3,7 @@ import {
   getRestNotificationChange,
   REST_LATE_TOLERANCE_MS,
   REST_PREEMPT_MS,
+  resolveAlarmMode,
   shouldScheduleRestEnd,
 } from '../src/utils/restAlert';
 
@@ -62,5 +63,19 @@ describe('shouldScheduleRestEnd', () => {
     expect(shouldScheduleRestEnd(END, END - 60_000)).toBe(true);
     expect(shouldScheduleRestEnd(END, END - 1000)).toBe(false);
     expect(shouldScheduleRestEnd(END, END + 1000)).toBe(false);
+  });
+});
+
+describe('resolveAlarmMode', () => {
+  it('uses an exact alarm when allowed', () => {
+    expect(resolveAlarmMode('enabled')).toEqual({ exact: true, shouldPromptExactAlarm: false });
+  });
+
+  it('uses an exact alarm on Android < 12 (no permission needed)', () => {
+    expect(resolveAlarmMode('unsupported')).toEqual({ exact: true, shouldPromptExactAlarm: false });
+  });
+
+  it('falls back to inexact and asks to explain the permission when denied', () => {
+    expect(resolveAlarmMode('disabled')).toEqual({ exact: false, shouldPromptExactAlarm: true });
   });
 });

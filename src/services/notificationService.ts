@@ -1,12 +1,15 @@
-import notifee, {
-  AlarmType,
-  AndroidImportance,
-  AndroidNotificationSetting,
-  AuthorizationStatus,
-  TriggerType,
-} from '@notifee/react-native';
+import notifee, { TriggerType } from '@notifee/react-native';
 import { Platform } from 'react-native';
+import { createLatestOnlyQueue, type IsCurrent } from '../utils/latestOnlyQueue';
 import { shouldScheduleRestEnd } from '../utils/restAlert';
+import {
+  CHANNEL_VIBRATION_PATTERN,
+  ensureChannels,
+  ensurePermission,
+  pickAlarmType,
+  REST_COUNTDOWN_CHANNEL,
+  REST_END_CHANNEL,
+} from './notificationSetup';
 import {
   onRestNotificationPress,
   registerBackgroundHandler,
@@ -22,76 +25,22 @@ import {
  * permission the app keeps the foreground vibration only.
  */
 
-// Android channels are immutable once created: bump the suffix to change them.
-const REST_END_CHANNEL = 'rest-end-v1';
-const REST_COUNTDOWN_CHANNEL = 'rest-countdown-v1';
-// notifee requires an even-length pattern with positive values only.
-const CHANNEL_VIBRATION_PATTERN = [1, 400, 200, 400];
-
 type RestSchedule = { endsAtMs: number };
 
-let hasRequestedPermission = false;
-let channelsReady: Promise<void> | null = null;
+// Every schedule/cancel goes through this queue: an older schedule waiting on
+// the permission dialog or createChannels can never land after a newer
+// cancel/schedule and leave an orphan notification.
+const queue = createLatestOnlyQueue();
 
-const ensureChannels = (): Promise<void> => {
-  if (Platform.OS !== 'android') {
-    return Promise.resolve();
-  }
-  if (channelsReady) {
-    return channelsReady;
-  }
-  channelsReady = notifee
-    .createChannels([
-      {
-        id: REST_END_CHANNEL,
-        name: 'Descanso',
-        description: 'Aviso de fim do descanso entre séries',
-        importance: AndroidImportance.HIGH,
-        vibration: true,
-        vibrationPattern: CHANNEL_VIBRATION_PATTERN,
-        sound: 'default',
-      },
-      {
-        id: REST_COUNTDOWN_CHANNEL,
-        name: 'Descanso em andamento',
-        description: 'Contagem regressiva do descanso atual',
-        importance: AndroidImportance.LOW,
-        vibration: false,
-      },
-    ])
-    .catch(error => {
-      channelsReady = null;
-      throw error;
-    });
-  return channelsReady;
-};
-
-/** Asks for POST_NOTIFICATIONS (Android 13+) / iOS alerts once per app run. */
-const ensurePermission = async (): Promise<boolean> => {
-  const current = await notifee.getNotificationSettings();
-  if (current.authorizationStatus >= AuthorizationStatus.AUTHORIZED) {
-    return true;
-  }
-  if (hasRequestedPermission) {
-    return false;
-  }
-  hasRequestedPermission = true;
-  const requested = await notifee.requestPermission();
-  return requested.authorizationStatus >= AuthorizationStatus.AUTHORIZED;
-};
-
-const pickAlarmType = async (): Promise<AlarmType> => {
-  const settings = await notifee.getNotificationSettings();
-  // Exact alarms need SCHEDULE_EXACT_ALARM (denied by default on Android 14+);
-  // fall back to an inexact alarm that still fires in Doze.
-  return settings.android.alarm === AndroidNotificationSetting.ENABLED
-    ? AlarmType.SET_EXACT_AND_ALLOW_WHILE_IDLE
-    : AlarmType.SET_AND_ALLOW_WHILE_IDLE;
-};
-
-const scheduleRestEnd = async ({ endsAtMs }: RestSchedule): Promise<void> => {
+const scheduleRestEnd = async (
+  { endsAtMs }: RestSchedule,
+  isCurrent: IsCurrent,
+): Promise<void> => {
   await ensureChannels();
   const alarmType = await pickAlarmType();
+  if (!isCurrent()) {
+    return;
+  }
   await notifee.createTriggerNotification(
     {
       id: REST_END_ID,
@@ -137,6 +86,8 @@ const showCountdown = async ({ endsAtMs }: RestSchedule): Promise<void> => {
   });
 };
 
+const ignoreError = (): void => undefined;
+
 const cancelAll = async (): Promise<void> => {
   await Promise.all([
     notifee.cancelNotification(REST_END_ID),
@@ -146,38 +97,34 @@ const cancelAll = async (): Promise<void> => {
 
 export const notificationService = {
   /** Schedules the "rest finished" alert and shows the live countdown. */
-  scheduleRestNotifications: async (rest: RestSchedule): Promise<void> => {
-    try {
-      await cancelAll();
-      if (!shouldScheduleRestEnd(rest.endsAtMs, Date.now())) {
-        return;
-      }
-      if (!(await ensurePermission())) {
-        return;
-      }
-      await Promise.all([scheduleRestEnd(rest), showCountdown(rest)]);
-    } catch {
+  scheduleRestNotifications: (rest: RestSchedule): Promise<void> =>
+    queue
+      .run(async isCurrent => {
+        await cancelAll();
+        if (!isCurrent() || !shouldScheduleRestEnd(rest.endsAtMs, Date.now())) {
+          return;
+        }
+        if (!(await ensurePermission()) || !isCurrent()) {
+          return;
+        }
+        await Promise.all([
+          scheduleRestEnd(rest, isCurrent),
+          isCurrent() ? showCountdown(rest) : Promise.resolve(),
+        ]);
+      })
       // Best-effort: foreground vibration still covers the app being open.
-    }
-  },
+      .catch(ignoreError),
 
   /** Cancels both the scheduled alert and the countdown (skip/finish/reset). */
-  cancelRestNotifications: async (): Promise<void> => {
-    try {
-      await cancelAll();
-    } catch {
-      // Nothing to clean up if the native module is unavailable.
-    }
-  },
+  cancelRestNotifications: (): Promise<void> =>
+    queue.run(cancelAll).catch(ignoreError),
 
   /** Cancels only the pending alert: the app is open and will vibrate itself. */
-  cancelRestEndAlert: async (): Promise<void> => {
-    try {
-      await notifee.cancelTriggerNotification(REST_END_ID);
-    } catch {
-      // Ignore: worst case the device vibrates twice.
-    }
-  },
+  cancelRestEndAlert: (): Promise<void> =>
+    queue
+      .run(() => notifee.cancelTriggerNotification(REST_END_ID))
+      // Worst case the device vibrates twice.
+      .catch(ignoreError),
 
   /** Must be called once in index.js, before the app is registered. */
   registerBackgroundHandler,
