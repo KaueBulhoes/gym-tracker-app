@@ -14,6 +14,7 @@ import { useKeepAwake } from './src/hooks/useKeepAwake';
 import { navigationRef, notifyNavigationReady } from './src/navigation/navigationRef';
 import { startRestNotificationSync } from './src/services/restNotificationSync';
 import RootNavigator from './src/navigation/RootNavigator';
+import AppUpdateModal from './src/components/AppUpdateModal';
 
 const App: React.FC = () => {
   const [isReady, setIsReady] = React.useState(false);
@@ -86,6 +87,7 @@ const App: React.FC = () => {
         {isReady ? (
           <NavigationContainer ref={navigationRef} linking={linking} onReady={notifyNavigationReady}>
             <RootNavigator />
+            <AppUpdateModal />
           </NavigationContainer>
         ) : (
           <ActivityIndicator size="large" color={colors.primary} />

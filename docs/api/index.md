@@ -12,6 +12,7 @@ Registro de todos os services e integração com Supabase.
 | [Workout Service](workout-service.md) | `src/services/workoutService.ts` | workoutStore | workout_plans, workout_plan_days, workout_plan_exercises, exercise_rep_schemes, workout_sessions, workout_session_weights, workout_session_feedback |
 | [Exercise Service](exercise-service.md) | `src/services/exerciseService.ts` | exerciseStore | exercises |
 | [Notification Service](notification-service.md) | `src/services/notificationService.ts` | restNotificationSync, useRestTimer, useRestNotificationNavigation | — (notifee, notificações locais) |
+| [App Update Service](app-update-service.md) | `src/services/appUpdateService.ts` | appUpdateStore | — (Storage: bucket app-releases) |
 | [Case Mapper](case-mapper.md) | `src/utils/caseMapper.ts` | profileService, workoutService | — |
 
 ## Stores
@@ -23,6 +24,7 @@ Registro de todos os services e integração com Supabase.
 | [Workout Store](workout-store.md) | `src/stores/workoutStore.ts` | HomeScreen, WorkoutPlans, AddWorkoutPlan, AddWorkoutExercises, WorkoutDay, ActiveWorkout | Supabase (7 tabelas) |
 | [Theme Store](theme-store.md) | `src/stores/themeStore.ts` | App.tsx, HomeScreen | AsyncStorage |
 | [Exercise Store](exercise-store.md) | `src/stores/exerciseStore.ts` | ExercisesScreen | Supabase (exercises), só leitura |
+| [App Update Store](app-update-store.md) | `src/stores/appUpdateStore.ts` | AppUpdateModal (via useAppUpdateCheck) | Nenhuma (memória); lê Storage app-releases |
 
 ## Tabelas Supabase
 
