@@ -20,6 +20,8 @@ export const REST_COUNTDOWN_CHANNEL = 'rest-countdown-v1';
 export const CHANNEL_VIBRATION_PATTERN = [1, 400, 200, 400];
 
 let hasRequestedPermission = false;
+// Concurrent callers (rest scheduling + health check) share the same dialog.
+let permissionRequest: Promise<boolean> | null = null;
 let channelsReady: Promise<void> | null = null;
 
 export const ensureChannels = (): Promise<void> => {
@@ -61,15 +63,23 @@ export const ensurePermission = async (): Promise<boolean> => {
   if (current.authorizationStatus >= AuthorizationStatus.AUTHORIZED) {
     return true;
   }
+  if (permissionRequest) {
+    return permissionRequest;
+  }
   if (hasRequestedPermission) {
     return false;
   }
   hasRequestedPermission = true;
-  const requested = await notifee.requestPermission();
-  return requested.authorizationStatus >= AuthorizationStatus.AUTHORIZED;
+  permissionRequest = notifee
+    .requestPermission()
+    .then(requested => requested.authorizationStatus >= AuthorizationStatus.AUTHORIZED)
+    .finally(() => {
+      permissionRequest = null;
+    });
+  return permissionRequest;
 };
 
-const toExactAlarmSetting = (
+export const toExactAlarmSetting = (
   setting: AndroidNotificationSetting,
 ): ExactAlarmSetting => {
   if (setting === AndroidNotificationSetting.ENABLED) {

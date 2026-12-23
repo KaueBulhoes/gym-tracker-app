@@ -159,6 +159,19 @@ const buildGroupSchemeLabel = (group: ExerciseGroup): string => {
     return `${buildSchemeLabel(a)}  ·  ${buildSchemeLabel(b)}`;
 };
 
+type UncheckSetTarget = { groupId: string; setIndex: number };
+
+const buildUncheckSetMessage = (
+    group: ExerciseGroup | undefined,
+    target: UncheckSetTarget | null,
+): string => {
+    if (!group || !target) {
+        return '';
+    }
+    const name = group.exercises.map(e => e.name).join(' + ');
+    return `A série ${target.setIndex + 1} de ${name} será desmarcada e o exercício volta a ficar em andamento.`;
+};
+
 const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, navigation }) => {
     const { colors } = useTheme();
     const { planId, dayName } = route.params;
@@ -255,6 +268,7 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
         return idle ?? null;
     });
     const [uncheckGroupId, setUncheckGroupId] = useState<string | null>(null);
+    const [uncheckSet, setUncheckSet] = useState<UncheckSetTarget | null>(null);
 
     const elapsedSeconds = useElapsedSeconds();
     const {
@@ -313,6 +327,14 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
         return exercisesWithSet.every(ex => isSetCompleted(ex.id, setIndex));
     };
 
+    const applyGroupSet = (targets: Exercise[], setIndex: number, target: boolean) => {
+        targets.forEach(ex => {
+            if (isSetCompleted(ex.id, setIndex) !== target) {
+                toggleActiveSet(ex.id, setIndex, buildSetList(ex).length);
+            }
+        });
+    };
+
     const toggleGroupSet = (group: ExerciseGroup, setIndex: number, totalSets: number) => {
         const exercisesWithSet = group.exercises.filter(
             ex => setIndex < buildSetList(ex).length,
@@ -323,12 +345,13 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
         const allDone = exercisesWithSet.every(ex => isSetCompleted(ex.id, setIndex));
         const target = !allDone;
 
-        exercisesWithSet.forEach(ex => {
-            const isDone = isSetCompleted(ex.id, setIndex);
-            if (isDone !== target) {
-                toggleActiveSet(ex.id, setIndex, buildSetList(ex).length);
-            }
-        });
+        if (!target && isGroupDone(group)) {
+            // Unchecking a set of a completed exercise reopens it: ask first (B3).
+            setUncheckSet({ groupId: group.id, setIndex });
+            return;
+        }
+
+        applyGroupSet(exercisesWithSet, setIndex, target);
 
         if (target && setIndex < totalSets - 1) {
             const rest = getRestForExercise(group.exercises[0].id);
@@ -400,6 +423,22 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
         }
         setGroupDone(group, false);
         exerciseTimer.discardGroup(toTimedGroup(group), expandedGroup === group.id);
+    };
+
+    const confirmUncheckSet = () => {
+        const pending = uncheckSet;
+        setUncheckSet(null);
+        const group = groups.find(g => g.id === pending?.groupId);
+        if (!pending || !group) {
+            return;
+        }
+        // Only this set is unchecked (in both exercises of a pair); the
+        // recorded time turns back into a running timer instead of being lost.
+        const targets = group.exercises.filter(
+            ex => pending.setIndex < buildSetList(ex).length,
+        );
+        applyGroupSet(targets, pending.setIndex, false);
+        exerciseTimer.reopenGroup(toTimedGroup(group));
     };
 
     const getWeightForSet = (exerciseId: string, setIndex: number): string | null => {
@@ -479,6 +518,7 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
         totalSets: buildSetList(ex).length,
     }));
     const uncheckGroup = groups.find(g => g.id === uncheckGroupId);
+    const uncheckSetGroup = groups.find(g => g.id === uncheckSet?.groupId);
 
     return (
         <Container>
@@ -686,6 +726,16 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
                 destructive
                 onConfirm={confirmUncheckGroup}
                 onCancel={() => setUncheckGroupId(null)}
+            />
+
+            <ConfirmModal
+                visible={uncheckSet !== null && uncheckSetGroup !== undefined}
+                title="Desmarcar série?"
+                message={buildUncheckSetMessage(uncheckSetGroup, uncheckSet)}
+                confirmLabel="Desmarcar"
+                destructive
+                onConfirm={confirmUncheckSet}
+                onCancel={() => setUncheckSet(null)}
             />
         </Container>
     );

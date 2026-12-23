@@ -10,6 +10,7 @@ import {
   Content,
   ErrorText,
   Footer,
+  KeyboardArea,
   Header,
   Row,
   Section,
@@ -94,100 +95,102 @@ const OnboardingScreen: React.FC<OnboardingScreenProps> = ({ navigation }) => {
 
   return (
     <Container>
-      <Content
-        contentContainerStyle={{ paddingBottom: 24 }}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
-        <Header>
-          <Title>Complete seu perfil</Title>
-          <Subtitle>Precisamos de algumas informações para personalizar sua experiência</Subtitle>
-        </Header>
+      <KeyboardArea>
+        <Content
+          contentContainerStyle={{ paddingBottom: 24 }}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <Header>
+            <Title>Complete seu perfil</Title>
+            <Subtitle>Precisamos de algumas informações para personalizar sua experiência</Subtitle>
+          </Header>
 
-        <Section>
-          <Row>
-            <Input
-              label="Nome"
-              value={firstName}
-              onChangeText={setFirstName}
-              placeholder="Seu nome"
-              autoCapitalize="words"
-              containerStyle={{ flex: 1 }}
-            />
-            <Input
-              label="Sobrenome"
-              value={lastName}
-              onChangeText={setLastName}
-              placeholder="Seu sobrenome"
-              autoCapitalize="words"
-              containerStyle={{ flex: 1 }}
-            />
-          </Row>
-        </Section>
+          <Section>
+            <Row>
+              <Input
+                label="Nome"
+                value={firstName}
+                onChangeText={setFirstName}
+                placeholder="Seu nome"
+                autoCapitalize="words"
+                containerStyle={{ flex: 1 }}
+              />
+              <Input
+                label="Sobrenome"
+                value={lastName}
+                onChangeText={setLastName}
+                placeholder="Seu sobrenome"
+                autoCapitalize="words"
+                containerStyle={{ flex: 1 }}
+              />
+            </Row>
+          </Section>
 
-        <Section>
-          <Input
-            label="Data de nascimento"
-            value={birthDate}
-            onChangeText={handleBirthDateChange}
-            placeholder="DD/MM/AAAA"
-            keyboardType="number-pad"
-            maxLength={10}
-          />
-        </Section>
-
-        <Section>
-          <Row>
+          <Section>
             <Input
-              label="Altura (cm)"
-              value={height}
-              onChangeText={setHeight}
-              placeholder="175"
+              label="Data de nascimento"
+              value={birthDate}
+              onChangeText={handleBirthDateChange}
+              placeholder="DD/MM/AAAA"
               keyboardType="number-pad"
-              maxLength={3}
-              containerStyle={{ flex: 1 }}
+              maxLength={10}
             />
-            <Input
-              label="Peso (kg)"
-              value={weight}
-              onChangeText={setWeight}
-              placeholder="75"
-              keyboardType="decimal-pad"
-              maxLength={5}
-              containerStyle={{ flex: 1 }}
+          </Section>
+
+          <Section>
+            <Row>
+              <Input
+                label="Altura (cm)"
+                value={height}
+                onChangeText={setHeight}
+                placeholder="175"
+                keyboardType="number-pad"
+                maxLength={3}
+                containerStyle={{ flex: 1 }}
+              />
+              <Input
+                label="Peso (kg)"
+                value={weight}
+                onChangeText={setWeight}
+                placeholder="75"
+                keyboardType="decimal-pad"
+                maxLength={5}
+                containerStyle={{ flex: 1 }}
+              />
+            </Row>
+          </Section>
+
+          <Section>
+            <SectionLabel>Quantas vezes pretende treinar por semana?</SectionLabel>
+            <ChipSelect
+              items={WEEKLY_GOAL_OPTIONS}
+              selected={weeklyGoal}
+              onSelect={setWeeklyGoal}
             />
-          </Row>
-        </Section>
+          </Section>
 
-        <Section>
-          <SectionLabel>Quantas vezes pretende treinar por semana?</SectionLabel>
-          <ChipSelect
-            items={WEEKLY_GOAL_OPTIONS}
-            selected={weeklyGoal}
-            onSelect={setWeeklyGoal}
+          <Section>
+            <SectionLabel>Qual seu objetivo?</SectionLabel>
+            <ChipSelect
+              items={FITNESS_GOAL_OPTIONS}
+              multiple
+              selected={fitnessGoals}
+              onSelect={setFitnessGoals}
+            />
+          </Section>
+        </Content>
+
+        <Footer>
+          {error && <ErrorText>{error}</ErrorText>}
+          <Button
+            title="Começar"
+            onPress={handleSave}
+            disabled={!isFormValid}
+            isLoading={isLoading}
           />
-        </Section>
-
-        <Section>
-          <SectionLabel>Qual seu objetivo?</SectionLabel>
-          <ChipSelect
-            items={FITNESS_GOAL_OPTIONS}
-            multiple
-            selected={fitnessGoals}
-            onSelect={setFitnessGoals}
-          />
-        </Section>
-      </Content>
-
-      <Footer>
-        {error && <ErrorText>{error}</ErrorText>}
-        <Button
-          title="Começar"
-          onPress={handleSave}
-          disabled={!isFormValid}
-          isLoading={isLoading}
-        />
-      </Footer>
+        </Footer>
+      </KeyboardArea>
     </Container>
   );
 };

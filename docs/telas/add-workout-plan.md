@@ -32,3 +32,7 @@ Ao finalizar, pressiona "Criar Plano" (habilitado somente quando há ao menos um
 
 - **Vem de:** `HomeScreen` (FAB "+" no rodapé)
 - **Vai para:** — (fluxo de adição de exercícios ao plano, a implementar)
+
+## Atualização 2026-12-23 — teclado (B1)
+
+- O `Container` virou um `KeyboardAvoidingView` (`behavior="padding"`): o campo de dia personalizado (`CustomDayForm`) e os demais inputs ficam acima do teclado, e a lista rola.

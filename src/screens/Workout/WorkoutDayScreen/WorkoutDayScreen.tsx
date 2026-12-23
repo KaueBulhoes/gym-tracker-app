@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, StatusBar, Switch } from 'react-native';
+import { StatusBar, Switch } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useTheme } from 'styled-components/native';
+import KeyboardAwareModal from '../../../components/KeyboardAwareModal';
 import { spacing } from '../../../constants';
 import type { WorkoutDayScreenProps } from '../../../navigation/types';
 import { useWorkoutStore } from '../../../stores/workoutStore';
@@ -45,7 +46,6 @@ import {
     ExerciseTagText,
     Header,
     HeaderTitle,
-    Overlay,
     RestInput,
     RestInputWrapper,
     RestUnit,
@@ -443,201 +443,189 @@ const WorkoutDayScreen: React.FC<WorkoutDayScreenProps> = ({ route, navigation }
                 </Content>
             </ScrollContent>
 
-            <Modal
+            <KeyboardAwareModal
                 visible={isDialogOpen}
-                transparent
-                animationType="fade"
-                statusBarTranslucent
-                onRequestClose={closeDialog}
+                onClose={closeDialog}
+                overlayAccessibilityLabel="Fechar sem salvar"
             >
-                <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
-                    <Overlay
-                        onPress={closeDialog}
-                        style={{
-                            paddingTop: insets.top + spacing.md,
-                            paddingBottom: insets.bottom + spacing.md,
-                        }}
-                    >
-                        <Dialog onStartShouldSetResponder={() => true}>
-                            <DialogScroll keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-                                <DialogContent>
-                                    <DialogTitle>{isConjugatedDialog ? 'Exercicio Conjugado' : 'Nova Serie'}</DialogTitle>
+                <Dialog onStartShouldSetResponder={() => true}>
+                    <DialogScroll keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+                        <DialogContent>
+                            <DialogTitle>{isConjugatedDialog ? 'Exercicio Conjugado' : 'Nova Serie'}</DialogTitle>
 
-                                    <DialogInput
-                                        placeholder="Nome do exercicio"
-                                        placeholderTextColor={colors.neutral400}
-                                        value={inputName}
-                                        onChangeText={setInputName}
-                                        accessibilityLabel="Nome do exercicio"
-                                    />
+                            <DialogInput
+                                placeholder="Nome do exercicio"
+                                placeholderTextColor={colors.neutral400}
+                                value={inputName}
+                                onChangeText={setInputName}
+                                accessibilityLabel="Nome do exercicio"
+                            />
 
-                                    <DialogInput
-                                        placeholder="Carga (kg)"
-                                        placeholderTextColor={colors.neutral400}
-                                        value={inputLoad}
-                                        onChangeText={text => setInputLoad(weightInputOnly(text))}
-                                        keyboardType="decimal-pad"
-                                        maxLength={6}
-                                        accessibilityLabel="Carga em quilos"
-                                    />
+                            <DialogInput
+                                placeholder="Carga (kg)"
+                                placeholderTextColor={colors.neutral400}
+                                value={inputLoad}
+                                onChangeText={text => setInputLoad(weightInputOnly(text))}
+                                keyboardType="decimal-pad"
+                                maxLength={6}
+                                accessibilityLabel="Carga em quilos"
+                            />
 
-                                    {inputFixedReps ? (
-                                        <DialogHalfRow>
-                                            <DialogInputGroup>
-                                                <DialogLabel>Series</DialogLabel>
-                                                <DialogInput
-                                                    placeholder="3"
+                            {inputFixedReps ? (
+                                <DialogHalfRow>
+                                    <DialogInputGroup>
+                                        <DialogLabel>Series</DialogLabel>
+                                        <DialogInput
+                                            placeholder="3"
+                                            placeholderTextColor={colors.neutral400}
+                                            value={inputSets}
+                                            onChangeText={text => setInputSets(numericOnly(text))}
+                                            keyboardType="number-pad"
+                                            maxLength={3}
+                                            accessibilityLabel="Numero de series"
+                                        />
+                                    </DialogInputGroup>
+                                    <DialogInputGroup>
+                                        <DialogLabel>Repeticoes</DialogLabel>
+                                        <DialogInput
+                                            placeholder="12"
+                                            placeholderTextColor={colors.neutral400}
+                                            value={inputReps}
+                                            onChangeText={text => setInputReps(numericOnly(text))}
+                                            keyboardType="number-pad"
+                                            maxLength={3}
+                                            accessibilityLabel="Numero de repeticoes"
+                                        />
+                                    </DialogInputGroup>
+                                </DialogHalfRow>
+                            ) : (
+                                <SchemeList>
+                                    <DialogHalfRow>
+                                        <DialogLabel>Series</DialogLabel>
+                                        <DialogLabel>Repeticoes</DialogLabel>
+                                    </DialogHalfRow>
+                                    {inputRepSchemes.map((scheme, index) => (
+                                        <SchemeRow key={scheme.id}>
+                                            <SchemeFields>
+                                                <DialogInputDynamic
+                                                    placeholder="1"
                                                     placeholderTextColor={colors.neutral400}
-                                                    value={inputSets}
-                                                    onChangeText={text => setInputSets(numericOnly(text))}
+                                                    value={scheme.sets}
+                                                    onChangeText={text => updateRepScheme(scheme.id, 'sets', numericOnly(text))}
                                                     keyboardType="number-pad"
                                                     maxLength={3}
-                                                    accessibilityLabel="Numero de series"
+                                                    accessibilityLabel={`Series ${index + 1}`}
                                                 />
-                                            </DialogInputGroup>
-                                            <DialogInputGroup>
-                                                <DialogLabel>Repeticoes</DialogLabel>
-                                                <DialogInput
+                                                <DialogInputDynamic
                                                     placeholder="12"
                                                     placeholderTextColor={colors.neutral400}
-                                                    value={inputReps}
-                                                    onChangeText={text => setInputReps(numericOnly(text))}
+                                                    value={scheme.reps}
+                                                    onChangeText={text => updateRepScheme(scheme.id, 'reps', numericOnly(text))}
                                                     keyboardType="number-pad"
                                                     maxLength={3}
-                                                    accessibilityLabel="Numero de repeticoes"
+                                                    accessibilityLabel={`Repeticoes ${index + 1}`}
                                                 />
-                                            </DialogInputGroup>
-                                        </DialogHalfRow>
-                                    ) : (
-                                        <SchemeList>
-                                            <DialogHalfRow>
-                                                <DialogLabel>Series</DialogLabel>
-                                                <DialogLabel>Repeticoes</DialogLabel>
-                                            </DialogHalfRow>
-                                            {inputRepSchemes.map((scheme, index) => (
-                                                <SchemeRow key={scheme.id}>
-                                                    <SchemeFields>
-                                                        <DialogInputDynamic
-                                                            placeholder="1"
-                                                            placeholderTextColor={colors.neutral400}
-                                                            value={scheme.sets}
-                                                            onChangeText={text => updateRepScheme(scheme.id, 'sets', numericOnly(text))}
-                                                            keyboardType="number-pad"
-                                                            maxLength={3}
-                                                            accessibilityLabel={`Series ${index + 1}`}
-                                                        />
-                                                        <DialogInputDynamic
-                                                            placeholder="12"
-                                                            placeholderTextColor={colors.neutral400}
-                                                            value={scheme.reps}
-                                                            onChangeText={text => updateRepScheme(scheme.id, 'reps', numericOnly(text))}
-                                                            keyboardType="number-pad"
-                                                            maxLength={3}
-                                                            accessibilityLabel={`Repeticoes ${index + 1}`}
-                                                        />
-                                                    </SchemeFields>
+                                            </SchemeFields>
 
-                                                    {index === 0 ? (
-                                                        <SchemeActionButton
-                                                            $variant="add"
-                                                            onPress={addRepSchemeRow}
-                                                            accessibilityLabel="Adicionar bloco de series e repeticoes"
-                                                        >
-                                                            <MaterialCommunityIcons
-                                                                name="plus"
-                                                                size={spacing.iconSize.sm}
-                                                                color={colors.textInverse}
-                                                            />
-                                                        </SchemeActionButton>
-                                                    ) : (
-                                                        <SchemeActionButton
-                                                            $variant="remove"
-                                                            onPress={() => removeRepSchemeRow(scheme.id)}
-                                                            accessibilityLabel={`Remover bloco ${index + 1}`}
-                                                        >
-                                                            <MaterialCommunityIcons
-                                                                name="minus"
-                                                                size={spacing.iconSize.sm}
-                                                                color={colors.neutral50}
-                                                            />
-                                                        </SchemeActionButton>
-                                                    )}
-                                                </SchemeRow>
-                                            ))}
-                                        </SchemeList>
-                                    )}
+                                            {index === 0 ? (
+                                                <SchemeActionButton
+                                                    $variant="add"
+                                                    onPress={addRepSchemeRow}
+                                                    accessibilityLabel="Adicionar bloco de series e repeticoes"
+                                                >
+                                                    <MaterialCommunityIcons
+                                                        name="plus"
+                                                        size={spacing.iconSize.sm}
+                                                        color={colors.textInverse}
+                                                    />
+                                                </SchemeActionButton>
+                                            ) : (
+                                                <SchemeActionButton
+                                                    $variant="remove"
+                                                    onPress={() => removeRepSchemeRow(scheme.id)}
+                                                    accessibilityLabel={`Remover bloco ${index + 1}`}
+                                                >
+                                                    <MaterialCommunityIcons
+                                                        name="minus"
+                                                        size={spacing.iconSize.sm}
+                                                        color={colors.neutral50}
+                                                    />
+                                                </SchemeActionButton>
+                                            )}
+                                        </SchemeRow>
+                                    ))}
+                                </SchemeList>
+                            )}
 
-                                    {!defaultRest ? (
-                                        <DialogInput
-                                            placeholder="Descanso (segundos)"
-                                            placeholderTextColor={colors.neutral400}
-                                            value={inputRest}
-                                            onChangeText={text => setInputRest(numericOnly(text))}
-                                            keyboardType="number-pad"
-                                            maxLength={4}
-                                            accessibilityLabel="Descanso em segundos"
-                                        />
-                                    ) : null}
+                            {!defaultRest ? (
+                                <DialogInput
+                                    placeholder="Descanso (segundos)"
+                                    placeholderTextColor={colors.neutral400}
+                                    value={inputRest}
+                                    onChangeText={text => setInputRest(numericOnly(text))}
+                                    keyboardType="number-pad"
+                                    maxLength={4}
+                                    accessibilityLabel="Descanso em segundos"
+                                />
+                            ) : null}
 
-                                    <DialogInput
-                                        placeholder="Observacao (opcional)"
-                                        placeholderTextColor={colors.neutral400}
-                                        value={inputNotes}
-                                        onChangeText={setInputNotes}
-                                        accessibilityLabel="Observacao"
+                            <DialogInput
+                                placeholder="Observacao (opcional)"
+                                placeholderTextColor={colors.neutral400}
+                                value={inputNotes}
+                                onChangeText={setInputNotes}
+                                accessibilityLabel="Observacao"
+                            />
+
+                            <ToggleRow>
+                                <ToggleLabel>Repeticoes padrao</ToggleLabel>
+                                <Switch
+                                    value={inputFixedReps}
+                                    onValueChange={value => {
+                                        setInputFixedReps(value);
+                                        if (!value && inputRepSchemes.length === 0) {
+                                            setInputRepSchemes([buildEmptyScheme()]);
+                                        }
+                                    }}
+                                    trackColor={{ false: colors.neutral500, true: colors.secondaryLight }}
+                                    thumbColor={inputFixedReps ? colors.secondary : colors.neutral300}
+                                    accessibilityLabel="Repeticoes padrao"
+                                />
+                            </ToggleRow>
+
+                            {!isConjugatedDialog ? (
+                                <ToggleRow>
+                                    <ToggleLabel>Conjugado com outro exercicio</ToggleLabel>
+                                    <Switch
+                                        value={inputIsConjugated}
+                                        onValueChange={setInputIsConjugated}
+                                        disabled={isEditingExercise}
+                                        trackColor={{ false: colors.neutral500, true: colors.secondaryLight }}
+                                        thumbColor={inputIsConjugated ? colors.secondary : colors.neutral300}
+                                        accessibilityLabel="Conjugado com outro exercicio"
                                     />
+                                </ToggleRow>
+                            ) : null}
 
-                                    <ToggleRow>
-                                        <ToggleLabel>Repeticoes padrao</ToggleLabel>
-                                        <Switch
-                                            value={inputFixedReps}
-                                            onValueChange={value => {
-                                                setInputFixedReps(value);
-                                                if (!value && inputRepSchemes.length === 0) {
-                                                    setInputRepSchemes([buildEmptyScheme()]);
-                                                }
-                                            }}
-                                            trackColor={{ false: colors.neutral500, true: colors.secondaryLight }}
-                                            thumbColor={inputFixedReps ? colors.secondary : colors.neutral300}
-                                            accessibilityLabel="Repeticoes padrao"
-                                        />
-                                    </ToggleRow>
-
-                                    {!isConjugatedDialog ? (
-                                        <ToggleRow>
-                                            <ToggleLabel>Conjugado com outro exercicio</ToggleLabel>
-                                            <Switch
-                                                value={inputIsConjugated}
-                                                onValueChange={setInputIsConjugated}
-                                                disabled={isEditingExercise}
-                                                trackColor={{ false: colors.neutral500, true: colors.secondaryLight }}
-                                                thumbColor={inputIsConjugated ? colors.secondary : colors.neutral300}
-                                                accessibilityLabel="Conjugado com outro exercicio"
-                                            />
-                                        </ToggleRow>
-                                    ) : null}
-
-                                    <DialogRow>
-                                        <CancelButton onPress={closeDialog} accessibilityLabel="Cancelar">
-                                            <CancelButtonText>Cancelar</CancelButtonText>
-                                        </CancelButton>
-                                        <ConfirmButton
-                                            onPress={isConjugatedDialog ? handleConfirm : handleMainConfirmWithEdit}
-                                            accessibilityLabel="Confirmar"
-                                        >
-                                            <ConfirmButtonText>
-                                                {isEditingExercise
-                                                    ? 'Salvar alteracoes'
-                                                    : (inputIsConjugated && !isConjugatedDialog ? 'Proximo' : 'Adicionar')}
-                                            </ConfirmButtonText>
-                                        </ConfirmButton>
-                                    </DialogRow>
-                                </DialogContent>
-                            </DialogScroll>
-                        </Dialog>
-                    </Overlay>
-                </KeyboardAvoidingView>
-            </Modal>
+                            <DialogRow>
+                                <CancelButton onPress={closeDialog} accessibilityLabel="Cancelar">
+                                    <CancelButtonText>Cancelar</CancelButtonText>
+                                </CancelButton>
+                                <ConfirmButton
+                                    onPress={isConjugatedDialog ? handleConfirm : handleMainConfirmWithEdit}
+                                    accessibilityLabel="Confirmar"
+                                >
+                                    <ConfirmButtonText>
+                                        {isEditingExercise
+                                            ? 'Salvar alteracoes'
+                                            : (inputIsConjugated && !isConjugatedDialog ? 'Proximo' : 'Adicionar')}
+                                    </ConfirmButtonText>
+                                </ConfirmButton>
+                            </DialogRow>
+                        </DialogContent>
+                    </DialogScroll>
+                </Dialog>
+            </KeyboardAwareModal>
         </Container>
     );
 };

@@ -45,21 +45,26 @@
 ### `saveSession(session: WorkoutSession): Promise<WorkoutSession>`
 - **O que faz:** Salva uma sessão de treino finalizada com cargas e feedback opcional
 - **Tabelas:** `workout_sessions` (INSERT), `workout_session_weights` (INSERT), [`workout_session_exercise_times`](../banco/workout-session-exercise-times.md) (INSERT — desde 2026-12-21, quando há tempos), `workout_session_feedback` (INSERT — quando `session.feedback` está presente)
-- **Fluxo:**
-  1. INSERT session → UUID
-  2. INSERT weights vinculados ao session_id
-  3. INSERT tempos por exercício (`session.exerciseDurations`, uma linha por exercício cronometrado; exercícios sem tempo não geram linha). Erro → `mapDatabaseError`
-  4. INSERT feedback vinculado ao session_id (apenas se `session.feedback != null`)
-  5. Re-fetch da sessão com weights + feedback aninhados. Os tempos recém-salvos são devolvidos a partir do próprio `session` (o re-fetch ainda não faz join com a tabela nova)
+- **Fluxo (desde 2026-12-23, B4):** no máximo **2 idas e voltas em série** no caminho feliz
+  1. `user_id` lido da sessão local (`getSession()`, sem ida ao servidor de Auth, exceto se o token expirou e precisar de refresh)
+  2. `id` da sessão gerado no app e **determinístico**: `buildSessionId(userId, startedAt)` (`src/utils/sessionId.ts`, uuid com hash de 128 bits). INSERT session com esse `id`. Se der `23505` (uma tentativa anterior chegou ao banco, mas a resposta se perdeu), apaga a linha antiga (o CASCADE limpa os filhos) e insere de novo
+  3. INSERTs filhos **em paralelo** (`Promise.all`): weights, tempos por exercício (só exercícios cronometrados) e feedback (só se `session.feedback != null`)
+  4. **Sem re-fetch:** o retorno é montado por `buildSavedSession(session, sessionRow)` (`src/utils/savedSession.ts`). O servidor só gera `id`/`created_at` da sessão; nos filhos, o único campo gerado é o `id` da linha, que o app não usa (cargas são casadas por `exerciseName`). Por isso, `exerciseWeights[].exerciseId` da sessão recém-salva fica com o id local do exercício (na próxima carga do histórico volta a ser o id da linha, como antes)
+- **Falha e rollback (revisto em 2026-12-23):** o rollback (DELETE da sessão, CASCADE nos filhos) só é enviado quando o **servidor respondeu** a um insert filho com erro de banco (código preenchido). O `Promise.all` espera todos os filhos, então nenhum deles fica em trânsito. Em timeout, abort ou falha de rede (código vazio), **nenhum rollback é enviado**: um DELETE atrasado da tentativa 1 poderia chegar depois que o retry deu certo pelo caminho do `23505` e apagar a sessão nova junto com os filhos. A sessão que sobrar é substituída no retry (`23505` → DELETE → INSERT), porque o `id` é determinístico. O próprio rollback usa o `signal` da operação, então fica limitado aos 15s
+- **Risco residual (documentado):** um insert filho da tentativa 1 que ficou em trânsito por mais tempo que o intervalo até o retry pode chegar ao banco **depois** do DELETE + INSERT da tentativa 2. Ele grudaria na sessão nova e duplicaria aquela linha (ex.: duas linhas de carga do mesmo exercício). O mesmo vale para um DELETE de rollback já enviado quando o timeout aborta. O cliente não consegue ordenar isso no servidor. Na prática, exige uma requisição presa por mais de 15s seguida de um retry manual
+- **Follow-up sugerido (não implementado):** RPC atômica `save_workout_session(payload jsonb)` no Postgres, com `insert ... on conflict (id) do nothing` na sessão e os filhos na mesma transação. Ela elimina o rollback no cliente e o risco residual acima, e reduz o salvamento a 1 ida e volta. Exige migration e documentação em `docs/banco/`
+- **Timeout:** a operação inteira é abortada após `SAVE_SESSION_TIMEOUT_MS` (15s) via `AbortController` (`.abortSignal()` em cada query e `raceAbort` no passo de auth). Lança `AppError('TIMEOUT', 'A conexão está lenta. Seu treino continua salvo no aparelho, tente de novo.')` (`mapTimeoutError`)
+- **Rede:** falha de fetch (`Network request failed`) agora vira `AppError('NETWORK_ERROR', 'Sem conexão com a internet')` em `mapDatabaseError`
+- **Medição:** em dev (`__DEV__`), `createStepTimer` loga o tempo de cada etapa (`[saveSession] insert session: 412ms (total 430ms)`)
 - **Atenção:** exige a migration [007](../banco/migrations/007_workout_session_exercise_times.sql). Sem ela, salvar uma sessão com tempos falha
 - **Usada em:** [workoutStore](workout-store.md) (`finishWorkout`), invocada a partir de [WorkoutFeedbackScreen](../telas/workout-feedback.md)
 
 ## Regras de negócio
 
-- Obtém `user_id` do usuário autenticado via `supabase.auth.getUser()`
+- Obtém `user_id` da sessão local via `supabase.auth.getSession()` (desde 2026-12-23; antes `getUser()`, que fazia uma ida ao servidor de Auth a cada operação). Decisão: [ADR-005](../decisoes/adr-005-user-id-sessao-local.md). O RLS continua barrando qualquer `user_id` que não seja o `auth.uid()` do JWT enviado
 - RLS garante isolamento por usuário em todas as tabelas
 - O draft não é descartado em caso de erro na persistência (o usuário pode tentar novamente)
-- Supabase JS não suporta transações; se falhar no meio, dados órfãos ficam no banco (inofensivos)
+- Supabase JS não suporta transações; no `saveSession` um erro de banco num filho faz rollback da sessão (CASCADE nos filhos); timeout e falha de rede não fazem rollback (o retry substitui a linha). Nos planos, se falhar no meio, dados órfãos ficam no banco (inofensivos)
 - Ao salvar novo plano, desativa o plano ativo anterior automaticamente (finished_at = NOW)
 - `savePlan` agora inclui `name`, `is_active`, `duration_days`, `expires_at`
 - Conversão snake_case/camelCase via [caseMapper](case-mapper.md)

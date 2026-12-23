@@ -10,6 +10,7 @@ import {
   pauseExerciseTimer,
   readExerciseTimers,
   recordDuration,
+  reopenExerciseTiming,
   resumeExerciseTimer,
   shouldKeepTimerOnClose,
   withoutTimer,
@@ -41,7 +42,8 @@ const timersOf = (workout: ActiveWorkout) => readExerciseTimers(workout);
  * - opening an accordion starts its timer;
  * - closing it resets the timer only if no set was done yet; an exercise in
  *   progress keeps counting while collapsed (several can run at once);
- * - completing the exercise records the time;
+ * - completing the exercise records the time; unchecking one of its sets
+ *   turns that time back into a running timer (reopenGroup);
  * - pausing the workout pauses every timer.
  */
 export const useExerciseTimer = () => {
@@ -136,6 +138,26 @@ export const useExerciseTimer = () => {
     [updateExerciseTiming],
   );
 
+  /** Reopens a completed group: its recorded time keeps counting (B3). */
+  const reopenGroup = useCallback(
+    (group: TimedGroup) => {
+      updateExerciseTiming(current => {
+        const reopened = reopenExerciseTiming(
+          timersOf(current),
+          current.exerciseDurations ?? {},
+          group,
+          current.isPaused,
+          Date.now(),
+        );
+        return {
+          ...timersPatch(reopened.timers),
+          exerciseDurations: reopened.durations,
+        };
+      });
+    },
+    [updateExerciseTiming],
+  );
+
   /** Drops timers of collapsed groups that no longer have any set done. */
   const dropIdleTimers = useCallback(
     (groupIds: string[]) => {
@@ -186,6 +208,7 @@ export const useExerciseTimer = () => {
     completeGroup,
     discardGroup,
     dropIdleTimers,
+    reopenGroup,
     pause,
     resume,
   };

@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Modal, useWindowDimensions } from 'react-native';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useTheme } from 'styled-components/native';
+import { useRestAlertHealth } from '../../../../hooks/useRestAlertHealth';
+import { useWorkoutStore } from '../../../../stores/workoutStore';
 import {
   computeMinimizeOffset,
   formatRestClock,
@@ -17,6 +19,7 @@ import {
   Timer,
   Title,
 } from './RestTimerModal.styles';
+import RestAlertNotice from '../RestAlertNotice';
 
 interface RestTimerModalProps {
   remainingSeconds: number;
@@ -43,6 +46,9 @@ const RestTimerModal: React.FC<RestTimerModalProps> = ({
   const [isCollapsing, setIsCollapsing] = useState(false);
 
   const isActive = remainingSeconds > 0;
+  // B2: first rest of each workout warns if the alert can't vibrate when locked.
+  const workoutKey = useWorkoutStore(state => state.activeWorkout?.startedAt ?? null);
+  const alertHealth = useRestAlertHealth(isActive, workoutKey);
 
   useEffect(() => {
     if (wasMinimized.current && !isMinimized) {
@@ -112,6 +118,13 @@ const RestTimerModal: React.FC<RestTimerModalProps> = ({
           >
             <ActionText>Pular</ActionText>
           </ActionButton>
+          {alertHealth.message ? (
+            <RestAlertNotice
+              message={alertHealth.message}
+              onFix={alertHealth.fix}
+              onDismiss={alertHealth.dismiss}
+            />
+          ) : null}
         </Card>
       </CardLayer>
     </Modal>

@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { Modal, Switch } from 'react-native';
+import { Switch } from 'react-native';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useTheme } from 'styled-components/native';
+import KeyboardAwareModal from '../../../../components/KeyboardAwareModal';
 import type { ExerciseWeight } from '../../../../types/workout';
 import {
     buildWeightInputs,
@@ -14,12 +15,12 @@ import {
     ActionsRow,
     CancelButton,
     CancelButtonText,
+    CardScroll,
     CloseButton,
     ExerciseTabButton,
     ExerciseTabText,
     ExerciseTabsRow,
     ModalCard,
-    ModalOverlay,
     SaveButton,
     SaveButtonText,
     Title,
@@ -113,18 +114,16 @@ const WeightModal: React.FC<WeightModalProps> = ({
     );
 
     return (
-        <Modal
+        <KeyboardAwareModal
             visible={groupKey !== null}
-            transparent
-            animationType="fade"
-            statusBarTranslucent
-            onRequestClose={onClose}
+            onClose={onClose}
+            overlayAccessibilityLabel="Fechar modal de carga"
         >
-            <ModalOverlay onPress={onClose} accessibilityLabel="Fechar modal de carga">
-                <ModalCard onStartShouldSetResponder={() => true}>
-                    <CloseButton onPress={onClose} hitSlop={8} accessibilityLabel="Fechar sem salvar">
-                        <MaterialCommunityIcons name="close" size={18} color={colors.neutral400} />
-                    </CloseButton>
+            <ModalCard onStartShouldSetResponder={() => true}>
+                <CloseButton onPress={onClose} hitSlop={8} accessibilityLabel="Fechar sem salvar">
+                    <MaterialCommunityIcons name="close" size={18} color={colors.neutral400} />
+                </CloseButton>
+                <CardScroll>
                     <Title>{exercises.map(e => e.name).join(' + ')}</Title>
 
                     {exercises.length > 1 && (
@@ -170,9 +169,9 @@ const WeightModal: React.FC<WeightModalProps> = ({
                             <SaveButtonText>Salvar</SaveButtonText>
                         </SaveButton>
                     </ActionsRow>
-                </ModalCard>
-            </ModalOverlay>
-        </Modal>
+                </CardScroll>
+            </ModalCard>
+        </KeyboardAwareModal>
     );
 };
 

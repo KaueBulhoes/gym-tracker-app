@@ -152,6 +152,29 @@ export const getRecordedDuration = (
 };
 
 /**
+ * Reopens a completed group (one of its sets was unchecked): the recorded
+ * time turns back into a timer that continues from it, so no time is lost.
+ * Without a recorded time the timer starts from zero; an existing timer is kept.
+ */
+export const reopenExerciseTiming = (
+  timers: Record<string, ExerciseTimer>,
+  durations: Record<string, number>,
+  group: { id: string; exerciseIds: string[] },
+  isPaused: boolean,
+  now: number,
+): { timers: Record<string, ExerciseTimer>; durations: Record<string, number> } => {
+  const recorded = getRecordedDuration(durations, group.exerciseIds);
+  const timer = timers[group.id] ?? {
+    ...createExerciseTimer(group.id, isPaused, now),
+    accumulatedSeconds: Math.max(0, recorded ?? 0),
+  };
+  return {
+    timers: { ...timers, [group.id]: timer },
+    durations: clearDuration(durations, group.exerciseIds),
+  };
+};
+
+/**
  * Converts the active workout durations (keyed by exercise id) into session
  * rows keyed by exercise name. Exercises without a recorded time are skipped.
  */

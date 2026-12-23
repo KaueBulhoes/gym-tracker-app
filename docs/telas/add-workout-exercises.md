@@ -29,3 +29,7 @@ Visualiza a lista de divisões (dias) do plano em criação. Cada card mostra a 
 ## Atualização 2026-12-21
 
 O botão "Salvar" mostra um spinner (em vez do texto "Salvando...") enquanto o plano é salvo e tem uma trava síncrona contra duplo toque.
+
+## Atualização 2026-12-23 — teclado (B1)
+
+- O `Container` virou um `KeyboardAvoidingView` (`behavior="padding"`): o campo "Duração da ficha" fica acima do teclado.

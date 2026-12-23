@@ -1,11 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Platform, StatusBar } from 'react-native';
+import { ActivityIndicator, StatusBar } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useTheme } from 'styled-components/native';
 import Select, { type SelectItem } from '../../../components/Select';
 import { spacing } from '../../../constants';
+import { useDelayedFlag } from '../../../hooks/useDelayedFlag';
 import { useElapsedSeconds } from '../../../hooks/useElapsedSeconds';
+import { useKeyboardVisible } from '../../../hooks/useKeyboardVisible';
 import type { WorkoutFeedbackScreenProps } from '../../../navigation/types';
 import { useWorkoutStore } from '../../../stores/workoutStore';
 import type { WorkoutIntensity } from '../../../types/workout';
@@ -22,6 +24,8 @@ import {
   ConcludeButtonText,
   Content,
   Footer,
+  FooterError,
+  FooterHint,
   Header,
   HeaderCenter,
   HeaderLeft,
@@ -54,6 +58,8 @@ const INTENSITY_OPTIONS: SelectItem[] = [
   { value: 'intense', label: 'Intenso' },
 ];
 
+const SLOW_SAVE_HINT_MS = 3000;
+
 const formatTime = (totalSeconds: number): string => {
   const h = Math.floor(totalSeconds / 3600);
   const m = Math.floor((totalSeconds % 3600) / 60);
@@ -71,6 +77,8 @@ const WorkoutFeedbackScreen: React.FC<WorkoutFeedbackScreenProps> = ({ navigatio
   const error = useWorkoutStore((s) => s.error);
   const clearError = useWorkoutStore((s) => s.clearError);
   const elapsedSeconds = useElapsedSeconds();
+  // With the keyboard open the footer sits on top of it: no nav-bar inset gap.
+  const isKeyboardVisible = useKeyboardVisible();
 
   const [intensity, setIntensity] = useState<WorkoutIntensity | null>(null);
   const [difficultExercises, setDifficultExercises] = useState<string[]>([]);
@@ -78,6 +86,8 @@ const WorkoutFeedbackScreen: React.FC<WorkoutFeedbackScreenProps> = ({ navigatio
   const [isSaving, setIsSaving] = useState(false);
   // Synchronous guard: blocks a double tap before isSaving re-renders.
   const savingRef = useRef(false);
+  // After ~3s the user is told the save is still running (B4).
+  const isSlowSave = useDelayedFlag(isSaving, SLOW_SAVE_HINT_MS);
 
   const motivationalMessage = useMemo(() => {
     const index = Math.floor(Math.random() * MOTIVATIONAL_MESSAGES.length);
@@ -169,12 +179,8 @@ const WorkoutFeedbackScreen: React.FC<WorkoutFeedbackScreenProps> = ({ navigatio
         </HeaderRow>
       </Header>
 
-      <KeyboardArea behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollContent
-          contentContainerStyle={{ paddingBottom: spacing.xxl + insets.bottom }}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
+      <KeyboardArea>
+        <ScrollContent>
           <Content>
             <TimerWrapper>
               <TimerLabel>Tempo total</TimerLabel>
@@ -229,11 +235,18 @@ const WorkoutFeedbackScreen: React.FC<WorkoutFeedbackScreenProps> = ({ navigatio
               />
             </CommentLabel>
 
-            {error ? <OptionalHint>{error}</OptionalHint> : null}
           </Content>
         </ScrollContent>
 
-        <Footer $bottomInset={insets.bottom}>
+        <Footer $bottomInset={isKeyboardVisible ? 0 : insets.bottom}>
+          {error && !isSaving ? (
+            <FooterError accessibilityLiveRegion="polite">{error}</FooterError>
+          ) : null}
+          {isSlowSave ? (
+            <FooterHint accessibilityLiveRegion="polite">
+              Salvando… a conexão está lenta, aguarde.
+            </FooterHint>
+          ) : null}
           <ConcludeButton
             onPress={handleConclude}
             disabled={!canSubmit}

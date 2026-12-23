@@ -1,21 +1,32 @@
 import styled from 'styled-components/native';
 import { spacing, typography } from '../../../../constants';
 
-export const ModalOverlay = styled.Pressable`
-  flex: 1;
-  justify-content: center;
-  align-items: center;
-  background-color: ${({ theme }) => theme.colors.overlay};
-`;
-
+/**
+ * Card of the weight modal. It shrinks to the space left above the keyboard
+ * (KeyboardAwareModal) and its content scrolls inside CardScroll, so long
+ * content (one input per set, notes) never ends up behind the keyboard.
+ */
 export const ModalCard = styled.View`
   width: 300px;
+  max-height: 100%;
+  flex-shrink: 1;
   background-color: ${({ theme }) => theme.colors.backgroundElevated};
   border-radius: ${spacing.cardRadius}px;
-  padding: ${spacing.base}px;
-  gap: ${spacing.sm}px;
   border-width: 1px;
   border-color: ${({ theme }) => theme.colors.neutral600};
+  overflow: hidden;
+`;
+
+export const CardScroll = styled.ScrollView.attrs({
+  contentContainerStyle: {
+    padding: spacing.base,
+    gap: spacing.sm,
+  },
+  keyboardShouldPersistTaps: 'handled' as const,
+  showsVerticalScrollIndicator: false,
+})`
+  flex-grow: 0;
+  flex-shrink: 1;
 `;
 
 export const Title = styled.Text`

@@ -57,11 +57,13 @@ A finalização é um fluxo de duas telas: o botão Finalizar pausa o cronômetr
 - Estado persistido no `activeWorkout`: `exerciseTimers` (cronômetros em andamento, por grupo) e `exerciseDurations` (tempos registrados por `exerciseId`).
 - Ao concluir na [tela de Feedback](feedback-treino.md), `buildSessionExerciseDurations` converte os tempos para `WorkoutSession.exerciseDurations` (por nome do exercício) e o `saveSession` grava em [workout_session_exercise_times](../banco/workout-session-exercise-times.md).
 - Exercícios sem tempo não geram linha.
+- Salvar (desde 2026-12-23, B4): no máximo 2 idas e voltas (sessão → filhos em paralelo), timeout de 15s com mensagem amigável; rollback só em erro de banco num filho. Depois de 3s salvando, a tela de feedback mostra "Salvando… a conexão está lenta, aguarde.". Em erro, o treino continua no aparelho e o retry não duplica a sessão.
 - Desmarcar um exercício concluído pede confirmação e descarta o tempo (F7). O modal de carga fecha sem salvar (F5).
+- Desmarcar **uma série** de um exercício concluído pede confirmação ("Desmarcar série?") e reabre o exercício: o tempo registrado volta a contar a partir do valor gravado (B3, 2026-12-23). Ver [ActiveWorkoutScreen](../telas/active-workout.md#desmarcar-série-de-exercício-concluído-b3-2026-12-23).
 
 | Camada | Arquivo | Descrição |
 |--------|---------|-----------|
-| Util | `src/utils/exerciseTimer.ts` | Cálculo por timestamp, pausa/retomada, registro/descarte, conversão para a sessão |
+| Util | `src/utils/exerciseTimer.ts` | Cálculo por timestamp, pausa/retomada, registro/descarte, reabertura (`reopenExerciseTiming`), conversão para a sessão |
 | Hook | `src/hooks/useExerciseTimer.ts` | Regras: abrir → inicia, fechar → zera, concluir → registra, treino pausado → pausa |
 | Componente | `src/screens/Workout/components/ExerciseTimerBadge/` | Exibição do mini-cronômetro |
 
@@ -77,3 +79,4 @@ A finalização é um fluxo de duas telas: o botão Finalizar pausa o cronômetr
   - Tocar na notificação abre a tela de treino ativo.
 - **Ícone (F4):** a linha da série mostra `⏱ 120s` em vez de "Descanso: 120s".
 - Decisão da lib: [ADR-003](../decisoes/adr-003-notificacoes.md). Service: [notificationService](../api/notification-service.md).
+- **Tela bloqueada (B2, 2026-12-23):** alarme exato garantido no Android 13+ (`USE_EXACT_ALARM`, [ADR-004](../decisoes/adr-004-alarme-exato.md)); a notificação é da categoria alarme e acende a tela. No primeiro descanso de cada treino, se notificação, canal, alarme exato ou bateria impedirem o aviso, o modal de descanso mostra um aviso com "Ajustar" (dispensável por treino).

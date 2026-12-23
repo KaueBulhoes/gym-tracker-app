@@ -42,6 +42,7 @@ Todos os dados do usuário (perfil, planos de treino, sessões de treino e carga
 2. **Onboarding:** saveProfile → INSERT profiles → navega para Home
 3. **Criar plano:** draft local → saveDraft → INSERT sequencial (plan → days → exercises → schemes) → re-fetch
 4. **Treinar:** finishWorkout → INSERT session + weights + tempos por exercício (desde 2026-12-21) + feedback
+   - Desde 2026-12-23 (B4): INSERT session com `id` determinístico (usuário + `startedAt`) → INSERTs filhos (weights, tempos, feedback) **em paralelo** → sem re-fetch. Timeout de 15s para a operação inteira; rollback da sessão (CASCADE) só quando o servidor responde erro num filho (timeout e falha de rede não enviam rollback) e o `activeWorkout` continua no aparelho (AsyncStorage) para tentar de novo. Um retry nunca duplica a sessão (mesmo `id`; um `23505` substitui a linha antiga). Detalhes em [workoutService](../api/workout-service.md#savesessionsession-workoutsession-promiseworkoutsession)
 5. **Catálogo de exercícios:** ao abrir a tela Exercícios, loadCatalog → SELECT exercises (só na primeira vez por sessão)
 6. **Sign out:** reset profile + workout + exercise stores → volta para auth
 

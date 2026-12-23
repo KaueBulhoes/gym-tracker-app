@@ -24,3 +24,7 @@ Preenche seu perfil no primeiro login: nome, sobrenome, data de nascimento, altu
 
 - **Vem de:** AppNavigator (rota inicial quando perfil incompleto)
 - **Vai para:** Home (via `navigation.reset` após salvar perfil)
+
+## Atualização 2026-12-23 — teclado (B1)
+
+- Conteúdo dentro de um `KeyboardArea` (`KeyboardAvoidingView`, `behavior="padding"`), primeiro filho do `Container`. Os campos de baixo e o botão "Começar" ficam acima do teclado.

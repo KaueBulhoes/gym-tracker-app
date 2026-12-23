@@ -6,8 +6,14 @@
     <!-- F3: show rest notifications on Android 13+ (runtime permission, asked on the first rest). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- F3: exact trigger notification at the end of the rest (notifee alarmManager).
-         Not granted by default on Android 14+; without it the alarm is inexact. -->
+         Not granted by default on Android 14+; kept for Android 12/12L (API 31-32), where
+         USE_EXACT_ALARM does not exist. Also declared by notifee (no maxSdkVersion here to
+         avoid a manifest-merger conflict). -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <!-- B2 (2026-12-23): exact alarm granted automatically on Android 13+, so the rest
+         alert fires on time with the phone locked (Doze). Play Store restricts it to
+         alarm/timer apps: see docs/decisoes/adr-004-alarme-exato.md. -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
 
     <application
       android:name=".MainApplication"
