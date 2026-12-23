@@ -9,6 +9,7 @@ import type {
 } from '../types/workout';
 import { AppError } from '../types/errors';
 import { workoutService } from '../services/workoutService';
+import type { ActiveTimingPatch } from '../utils/activeExercise';
 import {
   accumulateRunningSegment,
   buildRest,
@@ -64,7 +65,6 @@ interface WorkoutState {
     setIndex: number,
     totalSets: number,
   ) => boolean;
-  toggleActiveExercise: (exerciseId: string, setIndexes: number[]) => void;
   setActiveExerciseWeight: (
     exerciseId: string,
     exerciseName: string,
@@ -82,7 +82,7 @@ interface WorkoutState {
   setActivePlan: (planId: string) => Promise<void>;
   renewPlan: (planId: string, days: number) => Promise<void>;
   dismissExpiry: (planId: string) => Promise<void>;
-  updateExerciseTiming: (updater: (current: ActiveWorkout) => ExerciseTimingPatch) => void;
+  updateExerciseTiming: (updater: (current: ActiveWorkout) => ActiveTimingPatch) => void;
 
   // Sync (local only)
   startDraft: (
@@ -101,10 +101,6 @@ interface WorkoutState {
   clearError: () => void;
   reset: () => void;
 }
-
-type ExerciseTimingPatch = Partial<
-  Pick<ActiveWorkout, 'exerciseTimer' | 'exerciseTimers' | 'exerciseDurations'>
->;
 
 const createEmptyDay = (name: string): WorkoutDay => ({
   name,
@@ -348,6 +344,7 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => {
         isPaused: false,
         completedSets: {},
         exerciseWeights: {},
+        activeGroupId: null,
       };
 
       set({ activeWorkout: created });
@@ -386,29 +383,6 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => {
       });
 
       return completed;
-    },
-
-    toggleActiveExercise: (exerciseId, setIndexes) => {
-      set(state => {
-        const current = state.activeWorkout;
-        if (!current) {
-          return state;
-        }
-
-        const doneSets = current.completedSets[exerciseId] ?? [];
-        const allDone = doneSets.length >= setIndexes.length;
-        const nextCompleted = {
-          ...current.completedSets,
-          [exerciseId]: allDone ? [] : [...setIndexes],
-        };
-        const next: ActiveWorkout = {
-          ...current,
-          completedSets: nextCompleted,
-        };
-
-        saveActiveWorkout(next).catch(() => undefined);
-        return { activeWorkout: next };
-      });
     },
 
     setActiveExerciseWeight: (exerciseId, exerciseName, uniform, weights, notes) => {
@@ -581,7 +555,11 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => {
           return state;
         }
 
-        const next: ActiveWorkout = { ...current, ...updater(current) };
+        const patch = updater(current);
+        if (Object.keys(patch).length === 0) {
+          return state;
+        }
+        const next: ActiveWorkout = { ...current, ...patch };
         saveActiveWorkout(next).catch(() => undefined);
         return { activeWorkout: next };
       });

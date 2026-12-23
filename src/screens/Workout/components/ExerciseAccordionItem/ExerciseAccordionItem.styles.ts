@@ -1,12 +1,16 @@
 import styled from 'styled-components/native';
 import { spacing, typography } from '../../../../constants';
 
-export const ExerciseAccordion = styled.Pressable<{ $done: boolean }>`
+export const ExerciseAccordion = styled.Pressable<{ $done: boolean; $active: boolean }>`
   background-color: ${({ theme }) => theme.colors.backgroundElevated};
   border-radius: ${spacing.cardRadius}px;
-  border-width: 1px;
-  border-color: ${({ $done, theme }) =>
-    $done ? theme.colors.success : theme.colors.neutral600};
+  border-width: ${({ $active }) => ($active ? 2 : 1)}px;
+  border-color: ${({ $done, $active, theme }) => {
+    if ($done) {
+      return theme.colors.success;
+    }
+    return $active ? theme.colors.primary : theme.colors.neutral600;
+  }};
   overflow: hidden;
 `;
 
@@ -16,18 +20,27 @@ export const ExerciseHeader = styled.View`
   padding: ${spacing.cardPadding}px;
 `;
 
-export const Checkbox = styled.Pressable<{ $checked: boolean }>`
-  width: 24px;
-  height: 24px;
-  border-radius: 6px;
-  border-width: 2px;
-  border-color: ${({ $checked, theme }) =>
-    $checked ? theme.colors.success : theme.colors.neutral500};
-  background-color: ${({ $checked, theme }) =>
-    $checked ? theme.colors.success : 'transparent'};
+/** Play button (F3) and the non-interactive done mark share the same slot. */
+export const PlayButton = styled.Pressable`
+  width: 32px;
+  height: 32px;
   align-items: center;
   justify-content: center;
-  margin-right: ${spacing.md}px;
+  margin-right: ${spacing.sm}px;
+`;
+
+export const DoneMark = styled.View`
+  width: 32px;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  margin-right: ${spacing.sm}px;
+`;
+
+export const ActiveLabel = styled.Text`
+  font-size: ${typography.caption.fontSize}px;
+  font-weight: ${typography.bodyBold.fontWeight};
+  color: ${({ theme }) => theme.colors.primary};
 `;
 
 export const ExerciseInfo = styled.View`

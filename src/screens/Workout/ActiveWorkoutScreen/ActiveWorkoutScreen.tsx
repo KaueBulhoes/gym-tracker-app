@@ -181,6 +181,8 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
     };
 
     const weightModalGroup = groups.find(g => g.id === weightModalGroupId);
+    const switchFromName = accordion.activeGroup ? getGroupName(accordion.activeGroup) : '';
+    const switchToName = accordion.switchTarget ? getGroupName(accordion.switchTarget) : '';
 
     return (
         <Container>
@@ -210,14 +212,14 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
                             key={group.id}
                             group={group}
                             isExpanded={accordion.expandedGroup === group.id}
-                            done={accordion.isGroupDone(group)}
+                            playState={accordion.playStateOf(group)}
                             completedSets={activeWorkout?.completedSets ?? {}}
                             exerciseWeights={activeWorkout?.exerciseWeights ?? {}}
                             restSeconds={getRestForGroup(group)}
                             timer={exerciseTimer.getTimer(group.id)}
                             recordedSeconds={exerciseTimer.getRecorded(toTimedGroup(group))}
                             onToggleExpanded={() => accordion.toggleExpanded(group.id)}
-                            onToggleDone={() => accordion.toggleGroup(group)}
+                            onPlay={() => accordion.play(group)}
                             onToggleSet={(setIndex, totalSets) => accordion.toggleGroupSet(group, setIndex, totalSets)}
                             onOpenWeight={() => setWeightModalGroupId(group.id)}
                         />
@@ -250,13 +252,12 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
             />
 
             <ConfirmModal
-                visible={accordion.uncheckGroup !== undefined}
-                title="Desmarcar exercício?"
-                message="As séries marcadas e o tempo registrado serão descartados."
-                confirmLabel="Desmarcar"
-                destructive
-                onConfirm={accordion.confirmUncheckGroup}
-                onCancel={accordion.cancelUncheckGroup}
+                visible={accordion.switchTarget !== undefined}
+                title={`Você está fazendo ${switchFromName}`}
+                message={`Parar e começar ${switchToName}? O tempo de ${switchFromName} fica pausado e as séries feitas continuam marcadas.`}
+                confirmLabel={`Começar ${switchToName}`}
+                onConfirm={accordion.confirmSwitch}
+                onCancel={accordion.cancelSwitch}
             />
 
             <ConfirmModal

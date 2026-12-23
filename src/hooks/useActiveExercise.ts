@@ -2,25 +2,25 @@ import { useEffect, useState } from 'react';
 import { LayoutAnimation } from 'react-native';
 import { useWorkoutStore } from '../stores/workoutStore';
 import type { Exercise } from '../types/workout';
+import { getPlayState, type PlayState } from '../utils/activeExercise';
 import {
   buildSetList,
-  countGroupCompletedSets,
   exercisesWithSet,
   isGroupCompleted,
   isGroupSetCompleted,
   toTimedGroup,
   type ExerciseGroup,
 } from '../utils/exerciseGroups';
-import { readExerciseTimers } from '../utils/exerciseTimer';
 import { useExerciseTimer } from './useExerciseTimer';
 
 export type UncheckSetTarget = { groupId: string; setIndex: number };
 
 /**
- * Accordion state of the active workout: which group is expanded, set
- * toggling (with the B3 confirmation) and keeping the exercise timers in
- * sync with the sets. `onRestAfterSet` is called after a set that is not
- * the last one is checked.
+ * Accordion state of the active workout (F3, 2026-12-23): which group is
+ * expanded (pure consultation, no timer side effects), the play button with
+ * the switch confirmation, set toggling (with the B3 confirmation) and
+ * recording the time when a timed group gets completed. `onRestAfterSet` is
+ * called after a set that is not the last one is checked.
  */
 export const useActiveExercise = (
   groups: ExerciseGroup[],
@@ -28,45 +28,61 @@ export const useActiveExercise = (
 ) => {
   const completedSets = useWorkoutStore(s => s.activeWorkout?.completedSets);
   const toggleActiveSet = useWorkoutStore(s => s.toggleActiveSet);
-  const toggleActiveExercise = useWorkoutStore(s => s.toggleActiveExercise);
   const exerciseTimer = useExerciseTimer();
+  const { activeGroupId } = exerciseTimer;
 
-  // Reopen the accordion whose timer was running with no set done yet (it was
-  // the open one when the user left the screen or the app restarted).
-  const [expandedGroup, setExpandedGroup] = useState<string | null>(() => {
-    const current = useWorkoutStore.getState().activeWorkout;
-    if (!current) {
-      return null;
-    }
-    const idle = Object.keys(readExerciseTimers(current)).find(
-      groupId => (current.completedSets[groupId] ?? []).length === 0,
-    );
-    return idle ?? null;
-  });
-  const [uncheckGroupId, setUncheckGroupId] = useState<string | null>(null);
+  // Reopening the screen or the app expands the active exercise.
+  const [expandedGroup, setExpandedGroup] = useState<string | null>(
+    () => useWorkoutStore.getState().activeWorkout?.activeGroupId ?? null,
+  );
+  const [switchTargetId, setSwitchTargetId] = useState<string | null>(null);
   const [uncheckSet, setUncheckSet] = useState<UncheckSetTarget | null>(null);
 
   const sets = completedSets ?? {};
   const isGroupDone = (group: ExerciseGroup) => isGroupCompleted(group, sets);
   const isSetCompleted = (exerciseId: string, setIndex: number) =>
     sets[exerciseId]?.includes(setIndex) ?? false;
+  const activeGroup = groups.find(g => g.id === activeGroupId);
 
   const toggleExpanded = (groupId: string) => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-    const nextId = expandedGroup === groupId ? null : groupId;
-    setExpandedGroup(nextId);
-    const nextGroup = groups.find(g => g.id === nextId) ?? null;
-    const closingGroup = groups.find(g => g.id === expandedGroup) ?? null;
-    exerciseTimer.handleExpandedChange(
-      closingGroup
-        ? {
-            group: toTimedGroup(closingGroup),
-            completedSetCount: countGroupCompletedSets(closingGroup, sets),
-          }
-        : null,
-      nextGroup ? toTimedGroup(nextGroup) : null,
-      nextGroup ? isGroupDone(nextGroup) : false,
-    );
+    setExpandedGroup(current => (current === groupId ? null : groupId));
+  };
+
+  const expand = (groupId: string) => {
+    if (expandedGroup !== groupId) {
+      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+      setExpandedGroup(groupId);
+    }
+  };
+
+  const startGroup = (group: ExerciseGroup) => {
+    exerciseTimer.start(toTimedGroup(group));
+    expand(group.id);
+  };
+
+  const play = (group: ExerciseGroup) => {
+    if (isGroupDone(group)) {
+      return;
+    }
+    if (group.id === activeGroupId) {
+      expand(group.id);
+      return;
+    }
+    if (activeGroup && !isGroupDone(activeGroup)) {
+      // Another exercise is in progress: confirm before pausing it.
+      setSwitchTargetId(group.id);
+      return;
+    }
+    startGroup(group);
+  };
+
+  const confirmSwitch = () => {
+    const target = groups.find(g => g.id === switchTargetId);
+    setSwitchTargetId(null);
+    if (target) {
+      startGroup(target);
+    }
   };
 
   const applyGroupSet = (targets: Exercise[], setIndex: number, target: boolean) => {
@@ -105,76 +121,45 @@ export const useActiveExercise = (
       return;
     }
     // Only this set is unchecked (in both exercises of a pair); the
-    // recorded time turns back into a running timer instead of being lost.
+    // recorded time turns back into a timer instead of being lost.
     applyGroupSet(exercisesWithSet(group, pending.setIndex), pending.setIndex, false);
     exerciseTimer.reopenGroup(toTimedGroup(group));
   };
 
-  // Keep timers consistent with the sets: record the time as soon as a
-  // group is completed, and drop the timer of a collapsed group whose sets
-  // were all unchecked (nothing in progress anymore).
-  const { timers: exerciseTimers, completeGroup, dropIdleTimers } = exerciseTimer;
+  // Record the time as soon as a timed (or active) group is completed; this
+  // also clears it as the active exercise.
+  const { timers: exerciseTimers, completeGroup } = exerciseTimer;
   useEffect(() => {
     if (!completedSets) {
       return;
     }
-    const idle: string[] = [];
-    Object.keys(exerciseTimers).forEach(groupId => {
+    const candidates = new Set(Object.keys(exerciseTimers));
+    if (activeGroupId) {
+      candidates.add(activeGroupId);
+    }
+    candidates.forEach(groupId => {
       const group = groups.find(g => g.id === groupId);
-      if (!group) {
-        return;
-      }
-      if (isGroupCompleted(group, completedSets)) {
+      if (group && isGroupCompleted(group, completedSets)) {
         completeGroup(toTimedGroup(group));
-      } else if (
-        groupId !== expandedGroup &&
-        countGroupCompletedSets(group, completedSets) === 0
-      ) {
-        idle.push(groupId);
       }
     });
-    dropIdleTimers(idle);
-  }, [completeGroup, completedSets, dropIdleTimers, exerciseTimers, expandedGroup, groups]);
+  }, [activeGroupId, completeGroup, completedSets, exerciseTimers, groups]);
 
-  const setGroupDone = (group: ExerciseGroup, target: boolean) => {
-    group.exercises.forEach(ex => {
-      const setIndexes = buildSetList(ex).map(s => s.index);
-      const exDone = (sets[ex.id] ?? []).length >= setIndexes.length;
-      if (exDone !== target) {
-        toggleActiveExercise(ex.id, setIndexes);
-      }
-    });
-  };
-
-  const toggleGroup = (group: ExerciseGroup) => {
-    if (isGroupDone(group)) {
-      // Unchecking a completed exercise discards data: ask first (F7).
-      setUncheckGroupId(group.id);
-      return;
-    }
-    setGroupDone(group, true);
-  };
-
-  const confirmUncheckGroup = () => {
-    const group = groups.find(g => g.id === uncheckGroupId);
-    setUncheckGroupId(null);
-    if (!group) {
-      return;
-    }
-    setGroupDone(group, false);
-    exerciseTimer.discardGroup(toTimedGroup(group), expandedGroup === group.id);
-  };
+  const playStateOf = (group: ExerciseGroup): PlayState =>
+    getPlayState(group.id, activeGroupId, isGroupDone(group));
 
   return {
     exerciseTimer,
+    activeGroup,
     expandedGroup,
     toggleExpanded,
     isGroupDone,
+    playStateOf,
+    play,
+    switchTarget: groups.find(g => g.id === switchTargetId),
+    confirmSwitch,
+    cancelSwitch: () => setSwitchTargetId(null),
     toggleGroupSet,
-    toggleGroup,
-    uncheckGroup: groups.find(g => g.id === uncheckGroupId),
-    confirmUncheckGroup,
-    cancelUncheckGroup: () => setUncheckGroupId(null),
     uncheckSet,
     uncheckSetGroup: groups.find(g => g.id === uncheckSet?.groupId),
     confirmUncheckSet,

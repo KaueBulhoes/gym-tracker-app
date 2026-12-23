@@ -103,51 +103,6 @@ export const withoutTimer = (
 };
 
 /**
- * A timer is kept when its accordion closes only if the exercise is in
- * progress (at least one set done). Otherwise closing it resets the time.
- */
-export const shouldKeepTimerOnClose = (completedSetCount: number): boolean =>
-  completedSetCount > 0;
-
-/** Group whose accordion is being closed, with how many sets are done. */
-export type ClosingGroup = {
-  group: TimedGroup;
-  completedSetCount: number;
-};
-
-/**
- * Timers after the expanded accordion changes: the closing group loses its
- * timer if no set was done; the opening group starts one if it has none,
- * is not done and has no recorded time.
- */
-export const applyExpandedChange = (
-  timers: Record<string, ExerciseTimer>,
-  workout: { isPaused: boolean; exerciseDurations?: Record<string, number> },
-  closing: ClosingGroup | null,
-  opening: TimedGroup | null,
-  openingDone: boolean,
-  now: number,
-): Record<string, ExerciseTimer> => {
-  let next = timers;
-  if (
-    closing &&
-    closing.group.id !== opening?.id &&
-    !shouldKeepTimerOnClose(closing.completedSetCount)
-  ) {
-    next = withoutTimer(next, closing.group.id);
-  }
-  const canStart =
-    opening &&
-    !openingDone &&
-    !next[opening.id] &&
-    getRecordedDuration(workout.exerciseDurations, opening.exerciseIds) === null;
-  if (opening && canStart) {
-    next = { ...next, [opening.id]: createExerciseTimer(opening.id, workout.isPaused, now) };
-  }
-  return next;
-};
-
-/**
  * Reopens a completed group (one of its sets was unchecked): the recorded
  * time turns back into a timer that continues from it, so no time is lost.
  * Without a recorded time the timer starts from zero; an existing timer is kept.

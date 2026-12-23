@@ -3,6 +3,7 @@ import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityI
 import { useTheme } from 'styled-components/native';
 import { spacing } from '../../../../constants';
 import type { ExerciseTimer, ExerciseWeight } from '../../../../types/workout';
+import type { PlayState } from '../../../../utils/activeExercise';
 import {
     buildGroupSchemeLabel,
     buildGroupSetList,
@@ -17,7 +18,8 @@ import ExerciseSetRow from '../ExerciseSetRow';
 import ExerciseTimerBadge from '../ExerciseTimerBadge';
 import SetNotesList from '../SetNotesList';
 import {
-    Checkbox,
+    ActiveLabel,
+    DoneMark,
     ExerciseAccordion,
     ExerciseBody,
     ExerciseHeader,
@@ -26,6 +28,7 @@ import {
     ExerciseMeta,
     ExerciseMetaRow,
     ExerciseName,
+    PlayButton,
     WeightButton,
     WeightButtonLabel,
 } from './ExerciseAccordionItem.styles';
@@ -33,7 +36,8 @@ import {
 interface ExerciseAccordionItemProps {
     group: ExerciseGroup;
     isExpanded: boolean;
-    done: boolean;
+    /** idle = play button, active = in progress (F3), done = check mark. */
+    playState: PlayState;
     completedSets: Record<string, number[]>;
     exerciseWeights: Record<string, ExerciseWeight>;
     /** Rest between sets of this group, in seconds (0 = none). */
@@ -41,7 +45,7 @@ interface ExerciseAccordionItemProps {
     timer: ExerciseTimer | null;
     recordedSeconds: number | null;
     onToggleExpanded: () => void;
-    onToggleDone: () => void;
+    onPlay: () => void;
     onToggleSet: (setIndex: number, totalSets: number) => void;
     onOpenWeight: () => void;
 }
@@ -49,40 +53,54 @@ interface ExerciseAccordionItemProps {
 const ExerciseAccordionItem: React.FC<ExerciseAccordionItemProps> = ({
     group,
     isExpanded,
-    done,
+    playState,
     completedSets,
     exerciseWeights,
     restSeconds,
     timer,
     recordedSeconds,
     onToggleExpanded,
-    onToggleDone,
+    onPlay,
     onToggleSet,
     onOpenWeight,
 }) => {
     const { colors } = useTheme();
     const groupName = getGroupName(group);
     const setList = buildGroupSetList(group);
+    const done = playState === 'done';
+    const active = playState === 'active';
 
     return (
         <ExerciseAccordion
             $done={done}
+            $active={active}
             onPress={onToggleExpanded}
             accessibilityLabel={groupName}
+            accessibilityState={{ expanded: isExpanded }}
         >
             <ExerciseHeader>
-                <Checkbox
-                    $checked={done}
-                    onPress={onToggleDone}
-                    accessibilityLabel={`Marcar ${groupName} como concluído`}
-                >
-                    {done && (
-                        <MaterialCommunityIcons name="check" size={16} color={colors.textInverse} />
-                    )}
-                </Checkbox>
+                {done ? (
+                    <DoneMark accessible accessibilityLabel={`${groupName} concluído`}>
+                        <MaterialCommunityIcons name="check-circle" size={28} color={colors.success} />
+                    </DoneMark>
+                ) : (
+                    <PlayButton
+                        onPress={onPlay}
+                        hitSlop={8}
+                        accessibilityRole="button"
+                        accessibilityLabel={active ? `${groupName} em andamento` : `Iniciar ${groupName}`}
+                    >
+                        <MaterialCommunityIcons
+                            name={active ? 'play-circle' : 'play-circle-outline'}
+                            size={28}
+                            color={colors.primary}
+                        />
+                    </PlayButton>
+                )}
                 <ExerciseInfo>
                     <ExerciseName $done={done}>{groupName}</ExerciseName>
                     <ExerciseMetaRow>
+                        {active && <ActiveLabel>Em andamento</ActiveLabel>}
                         <ExerciseMeta>{buildGroupSchemeLabel(group)}</ExerciseMeta>
                         <ExerciseTimerBadge timer={timer} recordedSeconds={recordedSeconds} />
                     </ExerciseMetaRow>
