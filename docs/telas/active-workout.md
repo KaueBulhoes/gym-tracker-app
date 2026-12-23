@@ -7,13 +7,13 @@
 
 Executa um treino em tempo real. Vê o cronômetro total do treino (hh:mm:ss) no topo, o nome do dia e a contagem de exercícios. Cada exercício é um accordion que expande para mostrar as séries discriminadas com carga. O usuário pode:
 
-- Expandir um exercício para ver cada série (ex: "Série 1 x 12 — 10 kg")
+- Expandir um exercício para ver cada série (ex: "Série 1 x 12 — 10 kg"). Abrir/fechar é só consulta, não mexe em cronômetro (desde 2026-12-23, F3)
+- Começar um exercício pelo botão de play no header do accordion (F3, 2026-12-23; substitui o checkbox do exercício)
 - Marcar séries individuais como concluídas via checkbox (inicia o timer de descanso automaticamente)
-- Marcar o exercício inteiro como concluído via checkbox no header (marca todas as séries)
 - Registrar a carga (botão "Carga" com modal, toggle para cargas diferentes por série)
-- Pausar e retomar o treino (botão ao lado do cronômetro)
-- Cancelar o treino em andamento sem salvar sessão
-- Finalizar o treino — pausa o cronômetro e navega para a [tela de Feedback](workout-feedback.md), onde a sessão é efetivamente salva
+- Pausar e retomar o treino (botão "Pause" do rodapé, sempre global)
+- "Finalizar" / "Zerar" no rodapé: agem no exercício ativo se houver, senão no dia (F4, 2026-12-23), sempre com confirmação
+- Finalizar o treino (modo dia) — pausa o cronômetro e navega para a [tela de Feedback](workout-feedback.md), onde a sessão é efetivamente salva
 
 ## Persistência de progresso
 
@@ -44,15 +44,14 @@ Executa um treino em tempo real. Vê o cronômetro total do treino (hh:mm:ss) no
 
 ## Componentes usados
 
-- `ExerciseAccordion` — card accordion com checkbox, nome, séries/reps, botão carga e chevron
-- `Checkbox` — checkbox do exercício (marca/desmarca todas as séries)
-- `SetRow` / `SetCheckbox` — linha de série individual com checkbox, reps e carga
-- `WeightButton` — botão com ícone de peso e label "Carga"
+- `ActiveWorkoutHeader` (`src/screens/Workout/components/`) — header com voltar, cronômetro geral e caixinha do descanso minimizado (extraído em 2026-12-23)
+- `ExerciseAccordionItem` (`src/screens/Workout/components/`) — card accordion com play/✓, nome, séries/reps, mini-cronômetro, botão "Carga" e chevron; corpo com as séries e as observações (extraído em 2026-12-23)
+- `ExerciseSetRow` (`src/screens/Workout/components/`) — linha de série individual com checkbox, reps, descanso, ⓘ e carga
+- `WorkoutBottomControls` (`src/screens/Workout/components/`) — rodapé Pause / Finalizar / Zerar com subtítulo do alvo (F4)
 - `RestTimerModal` (`src/screens/Workout/components/`) — modal com contagem regressiva mm:ss, botão "Pular" e ícone de minimizar no canto superior direito; overlay cobre a status bar (`statusBarTranslucent`)
 - `RestHeaderBadge` (`src/screens/Workout/components/`) — caixinha com borda `primary` ao lado do cronômetro geral com o descanso minimizado
 - `WeightModal` — modal de carga com toggle cargas diferentes, inputs por série, botão "Salvar"
-- `TimerActionsRow` — botões de Pausar/Retomar e Cancelar próximos ao cronômetro
-- `FinishButton` — botão vermelho fixo no rodapé para finalizar treino
+- `ConfirmModal` (`src/components/ConfirmModal/`) — troca de exercício ativo, desmarcar série (B3) e Finalizar/Zerar (F4)
 
 ## Navegação
 
@@ -62,6 +61,8 @@ Executa um treino em tempo real. Vê o cronômetro total do treino (hh:mm:ss) no
 ## Atualizações de 2026-12-21 (Lote A)
 
 ### Mini-cronômetro por exercício (F1)
+> **Substituído em 2026-12-23 (Lote B, F3):** o cronômetro não depende mais de abrir/fechar o accordion; só o play inicia e só o exercício ativo conta. Ver a seção "Atualizações de 2026-12-23 (Lote B)".
+
 - Abrir o accordion inicia um cronômetro do exercício (num par conjugado, o grupo conta como um exercício). Ele aparece ao lado do esquema de séries, ex.: `3x8-10  ⏱ 02:13` (`ExerciseTimerBadge`).
 - Fechar o accordion (ou abrir outro) **sem nenhuma série feita** zera o cronômetro. Com pelo menos uma série feita, o exercício está em andamento e o cronômetro continua contando com o accordion fechado (desde 2026-12-21, ajuste pós-teste). Vários exercícios podem ter cronômetro ao mesmo tempo. Se todas as séries de um exercício fechado forem desmarcadas, o cronômetro dele é descartado.
 - Concluir o exercício (última série ou checkbox principal) para o cronômetro e registra o tempo, que fica congelado (verde) no accordion.
@@ -75,6 +76,8 @@ Executa um treino em tempo real. Vê o cronômetro total do treino (hh:mm:ss) no
 - Os inputs são uma cópia local feita a cada abertura.
 
 ### Desmarcar exercício concluído (F7)
+> **Removido em 2026-12-23 (F3):** o checkbox do exercício saiu junto com este modal. Para refazer um exercício, use "Zerar exercício" (F4) com ele ativo, ou desmarque séries (B3).
+
 - Tocar no checkbox de um exercício concluído abre o `ConfirmModal` "Desmarcar exercício?" ("As séries marcadas e o tempo registrado serão descartados.") com [Cancelar] [Desmarcar].
 - "Desmarcar" desmarca todas as séries e descarta o tempo registrado; se o accordion estiver aberto, o cronômetro recomeça do zero.
 - Marcar continua instantâneo. Desmarcar uma série de um exercício **em andamento** continua sem modal. Para um exercício **concluído**, ver a seção B3 abaixo (desde 2026-12-23).
@@ -148,3 +151,50 @@ Executa um treino em tempo real. Vê o cronômetro total do treino (hh:mm:ss) no
 | `SetNotesList` | Componente | Bloco de observações no fim do accordion (`src/screens/Workout/components/SetNotesList/`) |
 | `utils/setNotes.ts` | Util | `groupSetHasNote`, `buildSetNoteItems` |
 | `utils/weightInputs.ts` | Util | Estado do modal com `notes`, `updateSetNote`, `MAX_SET_NOTE_LENGTH` |
+
+## Atualizações de 2026-12-23 (Lote B)
+
+Split antes da feature (sem mudança de comportamento): a tela caiu de ~750 para ~300 linhas. Helpers puros de grupo em `src/utils/exerciseGroups.ts`; estado do accordion em `useActiveExercise`; Finalizar/Zerar em `useBottomActions`; componentes `ActiveWorkoutHeader`, `ExerciseAccordionItem`, `ExerciseSetRow`, `WorkoutBottomControls`.
+
+### Play no exercício (F3)
+- O checkbox do header do accordion virou um botão de play (`PlayButton`, 32×32, `hitSlop` 8):
+  - **parado:** `play-circle-outline` (primária), `accessibilityLabel` "Iniciar {nome}";
+  - **ativo:** `play-circle` preenchido, rótulo "Em andamento" antes do esquema de séries e borda do card na cor primária (2px). `accessibilityLabel` "{nome} em andamento". Tocar só abre o accordion;
+  - **concluído:** `check-circle` verde, não interativo (`DoneMark`), `accessibilityLabel` "{nome} concluído". O estado concluído continua vindo das séries.
+- **Abrir/fechar o accordion não mexe em cronômetro.** O usuário consulta qualquer accordion à vontade.
+- **Play sem nenhum ativo:** o exercício vira o ativo (`activeGroupId`), o cronômetro dele começa (ou continua do tempo que tinha) e o accordion abre. Não bloqueia: dá para abrir e fechar outros.
+- **Play em outro com um ativo:** `ConfirmModal` "Você está fazendo {A}" / "Parar e começar {B}? O tempo de {A} fica pausado e as séries feitas continuam marcadas." [Cancelar] [Começar {B}]. Confirmando, A pausa (o badge mostra o tempo parado) e B vira o ativo. Dar play em A depois (com a mesma confirmação) continua do tempo que tinha.
+- **Só o cronômetro do ativo conta.** Os outros ficam pausados com o tempo acumulado (muda a regra de 2026-12-21 em que vários contavam ao mesmo tempo). Pausar o treino pausa o do ativo; retomar volta a contar só ele.
+- Com o treino pausado, o play torna o exercício ativo, mas o cronômetro dele só conta ao retomar.
+- Marcar séries continua igual (descanso automático, B3), inclusive em exercício não ativo.
+- **Concluir:** quando a última série do exercício ativo é marcada, ele grava o tempo, deixa de ser ativo, mostra ✓ e o rodapé volta ao modo dia. Um exercício não ativo com tempo pausado também grava o tempo ao ser concluído. Exercício concluído sem nunca ter recebido play fica sem tempo.
+- **Reabrir a tela ou o app:** o accordion do ativo abre sozinho (substitui a heurística antiga do "cronômetro sem série feita").
+- **B3 com o play:** desmarcar uma série de exercício concluído continua pedindo confirmação. O tempo registrado volta a ser um cronômetro. Se **nenhum** outro exercício estiver ativo, o reaberto vira o ativo e o tempo volta a contar. Se **outro** estiver ativo, o reaberto fica com o tempo pausado (sem trocar o ativo em silêncio); o usuário dá play nele quando quiser. Se o exercício nunca teve tempo (concluído sem play), nada é criado.
+
+### Rodapé controla o que estiver ativo (F4)
+
+| Botão | Sem exercício ativo | Com exercício ativo |
+|-------|---------------------|---------------------|
+| **Pause** (subtítulo "tudo") | Pausa/retoma tudo | Pausa/retoma tudo (não muda) |
+| **Finalizar** | Subtítulo "treino". Finaliza o dia e vai para a avaliação | Subtítulo "exercício". Marca as séries que faltam do ativo, grava o tempo e tira de ativo |
+| **Zerar** | Subtítulo "treino". Zera o dia inteiro | Subtítulo "exercício". Desmarca as séries do ativo, descarta o tempo e tira de ativo. Cargas, observações e outros exercícios ficam intactos |
+
+- Finalizar e Zerar **sempre** pedem confirmação num único `ConfirmModal` parametrizado (`buildBottomActionConfirm`):
+  - "Finalizar {exercício}?" / "As séries que faltam serão marcadas como feitas." [Finalizar exercício];
+  - "Zerar {exercício}?" / "As séries e o tempo deste exercício serão descartados. O resto do treino continua." [Zerar exercício] (destrutivo);
+  - "Finalizar o treino de {dia}?" / "Você vai para a avaliação do treino." [Finalizar treino];
+  - "Zerar o treino de {dia}?" / "Todas as séries, cargas marcadas e tempos de hoje serão descartados." [Zerar treino] (destrutivo). **O Zerar do dia agora confirma.**
+- O alvo é capturado ao tocar no botão: se o ativo mudar com o modal aberto, a ação do store não faz nada (só age se o grupo ainda for o ativo).
+- `accessibilityLabel`: "Finalizar treino" / "Zerar treino" no modo dia, "Finalizar exercício {nome}" / "Zerar exercício {nome}" no modo exercício.
+- Finalizar o exercício com descanso rodando: o descanso continua normalmente.
+- Para finalizar o dia com um exercício ativo, primeiro finalize ou zere o exercício (o botão sempre age no ativo).
+
+| Recurso | Tipo | Descrição |
+|---------|------|-----------|
+| `useActiveExercise` | Hook | Accordion expandido, play + confirmação de troca, séries (B3), grava o tempo ao concluir |
+| `useExerciseTimer` | Hook | `start`, `completeGroup`, `reopenGroup`, `pause`, `resume` e sincronia "só o ativo conta" |
+| `useBottomActions` | Hook | Modo do rodapé, rótulos, modal de confirmação e execução |
+| `utils/activeExercise.ts` | Util | `startExerciseTiming`, `completeExerciseTiming`, `reopenAfterUncheck`, `syncTimersWithActive`, `finishExerciseProgress`, `resetExerciseProgress`, `getPlayState` (testados) |
+| `utils/bottomActions.ts` | Util | `getBottomActionMode`, `getBottomButtonLabels`, `buildBottomActionConfirm` (testados) |
+| `utils/exerciseGroups.ts` | Util | `buildGroups`, `buildSetList`, `buildGroupSetList`, labels de esquema e carga (testados) |
+| `useWorkoutStore.finishActiveExercise` / `resetActiveExercise` | Store | Ações do rodapé no modo exercício |

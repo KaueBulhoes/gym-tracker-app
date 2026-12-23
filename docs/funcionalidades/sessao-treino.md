@@ -46,25 +46,29 @@ A finalização é um fluxo de duas telas: o botão Finalizar pausa o cronômetr
 ## Persistência local
 
 - Chave AsyncStorage: `@gymtracker:active-workout`
-- Estado salvo: plano/dia, `startedAt`, `accumulatedSeconds`, `resumedAt`, `rest`, `isPaused`, séries concluídas, cargas, `exerciseTimer` e `exerciseDurations`
+- Estado salvo: plano/dia, `startedAt`, `accumulatedSeconds`, `resumedAt`, `rest`, `isPaused`, séries concluídas, cargas, `exerciseTimers` e `exerciseDurations` e, desde 2026-12-23, `activeGroupId` (exercício ativo, F3)
 - Desde 2026-12-21 o cronômetro e o descanso são calculados por timestamp: continuam corretos em segundo plano, com a tela desligada e com o app fechado (se não pausado)
 - `durationSeconds` da sessão = `computeElapsedSeconds(activeWorkout, Date.now())`, o mesmo valor do cronômetro
 - Treinos salvos no formato antigo (`elapsedSeconds`) são migrados na hidratação. Detalhes em [workoutStore](../api/workout-store.md)
 
 ## Tempo por exercício (2026-12-21)
 
-- Cada exercício (ou par conjugado) tem um mini-cronômetro que começa ao abrir o accordion, continua contando com o accordion fechado se já houver série feita (zera ao fechar só se nenhuma série foi feita) e é registrado ao concluir. Regras em [ActiveWorkoutScreen](../telas/active-workout.md#mini-cronômetro-por-exercício-f1).
+- Cada exercício (ou par conjugado) tem um mini-cronômetro. Desde 2026-12-23 (F3) ele só começa no **play** do exercício; abrir/fechar o accordion não mexe nele. Só o exercício ativo conta; os outros ficam pausados com o tempo. É registrado ao concluir. Regras em [ActiveWorkoutScreen](../telas/active-workout.md#play-no-exercício-f3). (Antes: começava ao abrir o accordion e vários podiam contar ao mesmo tempo.)
 - Estado persistido no `activeWorkout`: `exerciseTimers` (cronômetros em andamento, por grupo) e `exerciseDurations` (tempos registrados por `exerciseId`).
 - Ao concluir na [tela de Feedback](feedback-treino.md), `buildSessionExerciseDurations` converte os tempos para `WorkoutSession.exerciseDurations` (por nome do exercício) e o `saveSession` grava em [workout_session_exercise_times](../banco/workout-session-exercise-times.md).
 - Exercícios sem tempo não geram linha.
 - Salvar (desde 2026-12-23, B4): no máximo 2 idas e voltas (sessão → filhos em paralelo), timeout de 15s com mensagem amigável; rollback só em erro de banco num filho. Depois de 3s salvando, a tela de feedback mostra "Salvando… a conexão está lenta, aguarde.". Em erro, o treino continua no aparelho e o retry não duplica a sessão.
-- Desmarcar um exercício concluído pede confirmação e descarta o tempo (F7). O modal de carga fecha sem salvar (F5).
-- Desmarcar **uma série** de um exercício concluído pede confirmação ("Desmarcar série?") e reabre o exercício: o tempo registrado volta a contar a partir do valor gravado (B3, 2026-12-23). Ver [ActiveWorkoutScreen](../telas/active-workout.md#desmarcar-série-de-exercício-concluído-b3-2026-12-23).
+- ~~Desmarcar um exercício concluído pede confirmação e descarta o tempo (F7).~~ Removido em 2026-12-23 junto com o checkbox do exercício; o equivalente é "Zerar exercício" (F4). O modal de carga fecha sem salvar (F5).
+- Desmarcar **uma série** de um exercício concluído pede confirmação ("Desmarcar série?") e reabre o exercício: o tempo registrado volta a contar a partir do valor gravado (B3, 2026-12-23). Ver [ActiveWorkoutScreen](../telas/active-workout.md#desmarcar-série-de-exercício-concluído-b3-2026-12-23). Com o play (F3): o reaberto vira o ativo se nenhum outro estiver ativo; senão fica com o tempo pausado.
+- Rodapé (F4, 2026-12-23): com exercício ativo, "Finalizar" marca as séries que faltam e grava o tempo; "Zerar" desmarca as séries e descarta o tempo dele (mantém cargas e observações). Sem ativo, agem no dia. Os dois sempre confirmam; "Pause" é global.
 
 | Camada | Arquivo | Descrição |
 |--------|---------|-----------|
-| Util | `src/utils/exerciseTimer.ts` | Cálculo por timestamp, pausa/retomada, registro/descarte, reabertura (`reopenExerciseTiming`), conversão para a sessão |
-| Hook | `src/hooks/useExerciseTimer.ts` | Regras: abrir → inicia, fechar → zera, concluir → registra, treino pausado → pausa |
+| Util | `src/utils/exerciseTimer.ts` | Cálculo por timestamp, pausa/retomada, reabertura (`reopenExerciseTiming`) |
+| Util | `src/utils/exerciseDurations.ts` | Tempos registrados e conversão para a sessão (`buildSessionExerciseDurations`) |
+| Util | `src/utils/activeExercise.ts` | Exercício ativo (2026-12-23): play/troca, só o ativo corre, concluir, B3, finalizar/zerar exercício |
+| Hook | `src/hooks/useExerciseTimer.ts` | Regras: play → ativo e conta, troca → anterior pausa, concluir → registra, treino pausado → pausa |
+| Hook | `src/hooks/useActiveExercise.ts` / `useBottomActions.ts` | Accordion + play + confirmações; rodapé Finalizar/Zerar (F4) |
 | Componente | `src/screens/Workout/components/ExerciseTimerBadge/` | Exibição do mini-cronômetro |
 
 ## Descanso: minimizar, vibração e notificação (2026-12-21, Lote B)
