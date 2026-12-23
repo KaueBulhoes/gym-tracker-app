@@ -1,16 +1,18 @@
 import {
   buildSessionExerciseDurations,
   clearDuration,
+  getRecordedDuration,
+  recordDuration,
+} from '../src/utils/exerciseDurations';
+import {
   computeExerciseSeconds,
   createExerciseTimer,
   formatExerciseTime,
-  getRecordedDuration,
   mapExerciseTimers,
   pauseExerciseTimer,
   readExerciseTimers,
   shouldKeepTimerOnClose,
   withoutTimer,
-  recordDuration,
   resumeExerciseTimer,
   reopenExerciseTiming,
 } from '../src/utils/exerciseTimer';

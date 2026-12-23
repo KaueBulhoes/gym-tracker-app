@@ -11,7 +11,7 @@ import { useKeyboardVisible } from '../../../hooks/useKeyboardVisible';
 import type { WorkoutFeedbackScreenProps } from '../../../navigation/types';
 import { useWorkoutStore } from '../../../stores/workoutStore';
 import type { WorkoutIntensity } from '../../../types/workout';
-import { buildSessionExerciseDurations } from '../../../utils/exerciseTimer';
+import { buildSessionExerciseDurations } from '../../../utils/exerciseDurations';
 import { computeElapsedSeconds } from '../../../utils/workoutTimer';
 import {
   BackButton,

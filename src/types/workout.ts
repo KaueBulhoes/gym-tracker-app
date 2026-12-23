@@ -69,6 +69,12 @@ export type ExerciseTimer = {
   resumedAt: string | null;
 };
 
+/** Accordion group (single exercise or conjugated pair) as the timers see it. */
+export type TimedGroup = {
+  id: string;
+  exerciseIds: string[];
+};
+
 export type WorkoutSession = {
   id: string;
   planId: string;

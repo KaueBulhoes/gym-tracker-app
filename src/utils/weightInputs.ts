@@ -1,4 +1,4 @@
-import type { ExerciseWeight } from '../types/workout';
+import type { ExerciseWeight, WorkoutSession } from '../types/workout';
 
 export type WeightModalExercise = {
   id: string;
@@ -87,3 +87,30 @@ export const toExerciseWeights = (
       ...(hasAnyNote(notes) ? { notes } : {}),
     };
   });
+
+/**
+ * Weights (and notes) to pre-fill a new active workout from the last session
+ * of the same plan+day, matched by exercise name.
+ */
+export const buildInitialWeights = (
+  lastSession: WorkoutSession | undefined,
+  exercises: { id: string; name: string }[],
+): ExerciseWeight[] => {
+  if (!lastSession) {
+    return [];
+  }
+  const initial: ExerciseWeight[] = [];
+  for (const exercise of exercises) {
+    const prev = lastSession.exerciseWeights.find(w => w.exerciseName === exercise.name);
+    if (prev) {
+      initial.push({
+        exerciseId: exercise.id,
+        exerciseName: exercise.name,
+        uniform: prev.uniform,
+        weights: prev.weights,
+        notes: prev.notes,
+      });
+    }
+  }
+  return initial;
+};

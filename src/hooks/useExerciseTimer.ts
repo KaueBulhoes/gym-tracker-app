@@ -1,31 +1,21 @@
 import { useCallback, useEffect, useMemo } from 'react';
 import { useWorkoutStore } from '../stores/workoutStore';
-import type { ActiveWorkout, ExerciseTimer } from '../types/workout';
+import type { ActiveWorkout, ExerciseTimer, TimedGroup } from '../types/workout';
+import { clearDuration, getRecordedDuration, recordDuration } from '../utils/exerciseDurations';
 import {
-  clearDuration,
+  applyExpandedChange,
   computeExerciseSeconds,
   createExerciseTimer,
-  getRecordedDuration,
   mapExerciseTimers,
   pauseExerciseTimer,
   readExerciseTimers,
-  recordDuration,
   reopenExerciseTiming,
   resumeExerciseTimer,
-  shouldKeepTimerOnClose,
   withoutTimer,
+  type ClosingGroup,
 } from '../utils/exerciseTimer';
 
-export type TimedGroup = {
-  id: string;
-  exerciseIds: string[];
-};
-
-/** Group whose accordion is being closed, with how many sets are done. */
-export type ClosingGroup = {
-  group: TimedGroup;
-  completedSetCount: number;
-};
+export type { TimedGroup };
 
 const timersPatch = (timers: Record<string, ExerciseTimer>) => ({
   exerciseTimers: timers,
@@ -72,28 +62,11 @@ export const useExerciseTimer = () => {
   /** Called whenever the expanded accordion changes. */
   const handleExpandedChange = useCallback(
     (closing: ClosingGroup | null, opening: TimedGroup | null, openingDone: boolean) => {
-      updateExerciseTiming(current => {
-        let next = timersOf(current);
-        if (
-          closing &&
-          closing.group.id !== opening?.id &&
-          !shouldKeepTimerOnClose(closing.completedSetCount)
-        ) {
-          next = withoutTimer(next, closing.group.id);
-        }
-        const canStart =
-          opening &&
-          !openingDone &&
-          !next[opening.id] &&
-          getRecordedDuration(current.exerciseDurations, opening.exerciseIds) === null;
-        if (opening && canStart) {
-          next = {
-            ...next,
-            [opening.id]: createExerciseTimer(opening.id, current.isPaused, Date.now()),
-          };
-        }
-        return timersPatch(next);
-      });
+      updateExerciseTiming(current =>
+        timersPatch(
+          applyExpandedChange(timersOf(current), current, closing, opening, openingDone, Date.now()),
+        ),
+      );
     },
     [updateExerciseTiming],
   );
