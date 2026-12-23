@@ -31,7 +31,7 @@ storage: app-releases (bucket público com APKs + latest.json)
 | [workout_plan_exercises](workout-plan-exercises.md) | Exercícios de cada dia | A criar | workoutService (a criar) | — |
 | [exercise_rep_schemes](exercise-rep-schemes.md) | Blocos de séries/reps (drop sets) | A criar | workoutService (a criar) | — |
 | [workout_sessions](workout-sessions.md) | Sessões de treino finalizadas | A criar | workoutService (a criar) | [sessão de treino](../funcionalidades/sessao-treino.md) |
-| [workout_session_weights](workout-session-weights.md) | Cargas por exercício por sessão | A criar | workoutService (a criar) | — |
+| [workout_session_weights](workout-session-weights.md) | Cargas e observações por série, por exercício, por sessão | Integrada; coluna `notes` documentada (2026-12-23), migration 009 pendente de execução | workoutService | [sessão de treino](../funcionalidades/sessao-treino.md) |
 | [workout_session_exercise_times](workout-session-exercise-times.md) | Tempo de execução por exercício por sessão | Documentada (2026-12-21), migration 007 pendente de execução | workoutService | [sessão de treino](../funcionalidades/sessao-treino.md) |
 | [workout_session_feedback](workout-session-feedback.md) | Feedback da sessão (intensidade, exercícios difíceis, comentário) | Integrada | workoutService | [feedback de treino](../funcionalidades/feedback-treino.md) |
 | [exercises](exercises.md) | Catálogo global de exercícios (seed do scrapper) | A criar | exerciseService | — |
