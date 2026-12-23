@@ -37,3 +37,8 @@
 - [x] F2 — Minimizar o descanso para o header (animação `Animated`, estado `rest.minimized` persistido)
 - [x] F3 — Vibração no fim do descanso (primeiro plano) e notificação com o app em segundo plano/tela desligada (`@notifee/react-native`, precisa de rebuild nativo + `pod install`)
 - [x] F4 — Ícone de relógio no lugar de "Descanso:" na linha da série
+
+## Melhorias do teste na academia (2026-12-23) — Lote A
+
+- [x] F1 — Calendário mensal de check-ins no card "Treinos no mês" da Home, com o nome do treino ao tocar/segurar no dia (2026-12-23)
+- [x] F2 — Observação por série no modal de carga, ícone ⓘ e bloco de observações no accordion, salva no Supabase e pré-preenchida no próximo treino do mesmo dia (2026-12-23; migration 009 pendente de execução no Supabase)
