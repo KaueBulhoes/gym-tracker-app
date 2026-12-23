@@ -79,3 +79,4 @@ A finalização é um fluxo de duas telas: o botão Finalizar pausa o cronômetr
   - Tocar na notificação abre a tela de treino ativo.
 - **Ícone (F4):** a linha da série mostra `⏱ 120s` em vez de "Descanso: 120s".
 - Decisão da lib: [ADR-003](../decisoes/adr-003-notificacoes.md). Service: [notificationService](../api/notification-service.md).
+- **Tela bloqueada (B2, 2026-12-23):** alarme exato garantido no Android 13+ (`USE_EXACT_ALARM`, [ADR-004](../decisoes/adr-004-alarme-exato.md)); a notificação é da categoria alarme e acende a tela. No primeiro descanso de cada treino, se notificação, canal, alarme exato ou bateria impedirem o aviso, o modal de descanso mostra um aviso com "Ajustar" (dispensável por treino).

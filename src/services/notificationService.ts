@@ -1,4 +1,4 @@
-import notifee, { TriggerType } from '@notifee/react-native';
+import notifee, { AndroidCategory, AndroidImportance, TriggerType } from '@notifee/react-native';
 import { Platform } from 'react-native';
 import { createLatestOnlyQueue, type IsCurrent } from '../utils/latestOnlyQueue';
 import { shouldScheduleRestEnd } from '../utils/restAlert';
@@ -49,6 +49,12 @@ const scheduleRestEnd = async (
       android: {
         channelId: REST_END_CHANNEL,
         vibrationPattern: CHANNEL_VIBRATION_PATTERN,
+        // B2: treated as an alarm (allowed by DND "alarms") and wakes the
+        // screen when it fires with the phone locked. Channel unchanged.
+        category: AndroidCategory.ALARM,
+        importance: AndroidImportance.HIGH,
+        lightUpScreen: true,
+        loopSound: false,
         pressAction: { id: 'default' },
         autoCancel: true,
       },

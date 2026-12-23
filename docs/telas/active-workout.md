@@ -124,3 +124,8 @@ Executa um treino em tempo real. Vê o cronômetro total do treino (hh:mm:ss) no
 ## Atualização 2026-12-23 — teclado (B1)
 
 - O [modal de carga](../../src/screens/Workout/components/WeightModal/WeightModal.tsx) usa o `KeyboardAwareModal` (`KeyboardAvoidingView behavior="padding"` dentro do `Modal`). O `ModalCard` encolhe acima do teclado (`max-height: 100%` + `flex-shrink`) e o conteúdo fica num `CardScroll` (`ScrollView`, `keyboardShouldPersistTaps="handled"`): com "Cargas diferentes por série" dá para rolar até a última série e até "Salvar". O `CardScroll` aceita conteúdo extra (observações da série, F2).
+
+## Atualização 2026-12-23 — aviso de descanso com a tela bloqueada (B2)
+
+- No primeiro descanso de cada treino, o `RestTimerModal` pode mostrar o `RestAlertNotice` (abaixo de "Pular"): uma mensagem curta, por exemplo "Para vibrar com a tela bloqueada, permita notificações.", um botão "Ajustar" (`accessibilityLabel="Ajustar configurações do aviso de descanso"`) que abre a tela certa do Android e um "X" (`accessibilityLabel="Dispensar aviso neste treino"`).
+- Não bloqueia: o descanso, "Pular" e minimizar continuam iguais. Dispensado, só volta no próximo treino. Lógica em `useRestAlertHealth` / [notificationService](../api/notification-service.md#atualização-2026-12-23--vibrar-com-a-tela-bloqueada-b2).
