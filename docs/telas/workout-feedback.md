@@ -54,3 +54,9 @@ Array fixo com 6 frases (sorteia uma por sessão via `useMemo`). Definido no top
 
 - O `KeyboardArea` usa `behavior="padding"` também no Android (antes era `undefined`, e o teclado cobria "Comentários"). Com RN 0.84 edge-to-edge o `adjustResize` não redimensiona a janela. Ao focar "Comentários", o `ScrollView` encolhe e mantém o campo focado visível; o rodapé com "Concluir" sobe junto com o teclado.
 - `contentContainerStyle` inline trocado por `attrs` no `ScrollContent` (styled). O `paddingBottom` não soma mais o `insets.bottom`: o `Footer` já reserva a área da barra de navegação.
+
+## Atualização 2026-12-23 — salvamento lento (B4)
+
+- Depois de 3s salvando (`useDelayedFlag(isSaving, 3000)`), aparece "Salvando… a conexão está lenta, aguarde." acima do botão.
+- O erro do save (inclusive o timeout de 15s: "A conexão está lenta. Seu treino continua salvo no aparelho, tente de novo.") aparece no rodapé, acima do "Concluir" (antes ficava no fim do conteúdo rolável). O botão volta a ficar ativo e o `activeWorkout` não é apagado.
+- Um novo toque em "Concluir" depois do erro não duplica a sessão (id determinístico, ver [workoutService](../api/workout-service.md)).

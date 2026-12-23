@@ -57,6 +57,7 @@ A finalização é um fluxo de duas telas: o botão Finalizar pausa o cronômetr
 - Estado persistido no `activeWorkout`: `exerciseTimers` (cronômetros em andamento, por grupo) e `exerciseDurations` (tempos registrados por `exerciseId`).
 - Ao concluir na [tela de Feedback](feedback-treino.md), `buildSessionExerciseDurations` converte os tempos para `WorkoutSession.exerciseDurations` (por nome do exercício) e o `saveSession` grava em [workout_session_exercise_times](../banco/workout-session-exercise-times.md).
 - Exercícios sem tempo não geram linha.
+- Salvar (desde 2026-12-23, B4): no máximo 2 idas e voltas (sessão → filhos em paralelo), timeout de 15s com mensagem amigável e rollback. Depois de 3s salvando, a tela de feedback mostra "Salvando… a conexão está lenta, aguarde.". Em erro, o treino continua no aparelho e o retry não duplica a sessão.
 - Desmarcar um exercício concluído pede confirmação e descarta o tempo (F7). O modal de carga fecha sem salvar (F5).
 - Desmarcar **uma série** de um exercício concluído pede confirmação ("Desmarcar série?") e reabre o exercício: o tempo registrado volta a contar a partir do valor gravado (B3, 2026-12-23). Ver [ActiveWorkoutScreen](../telas/active-workout.md#desmarcar-série-de-exercício-concluído-b3-2026-12-23).
 

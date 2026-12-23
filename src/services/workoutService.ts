@@ -1,4 +1,6 @@
+import { AppError } from '../types/errors';
 import type { WorkoutPlan, WorkoutSession } from '../types/workout';
+import { AbortedError, createStepTimer, raceAbort, settleWithin } from '../utils/abortable';
 import {
   dayToRow,
   exerciseTimeToRow,
@@ -10,15 +12,45 @@ import {
   sessionToRow,
   weightToRow,
 } from '../utils/caseMapper';
-import { mapDatabaseError } from '../utils/errorMapper';
+import { mapDatabaseError, mapTimeoutError } from '../utils/errorMapper';
+import { buildSavedSession } from '../utils/savedSession';
+import { buildSessionId } from '../utils/sessionId';
 import { supabase } from './supabase';
 
+/** Whole save (auth read + inserts) must finish within this time (B4). */
+export const SAVE_SESSION_TIMEOUT_MS = 15000;
+/** Best-effort rollback after a failure; never blocks the UI for longer. */
+const ROLLBACK_TIMEOUT_MS = 5000;
+
+/**
+ * Reads the user id from the local auth session (no round trip to the Auth
+ * server, unlike getUser()). supabase-js still refreshes an expired token
+ * here. Safe on the client: RLS rejects any row whose user_id is not
+ * auth.uid() of the JWT sent with the request (see docs/api/workout-service.md).
+ */
 const getUserId = async (): Promise<string> => {
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) {
+  const { data: { session } } = await supabase.auth.getSession();
+  const userId = session?.user?.id;
+  if (!userId) {
     throw mapDatabaseError({ code: 'PGRST116', message: 'Usuário não autenticado' });
   }
-  return user.id;
+  return userId;
+};
+
+const deleteSessionRow = async (id: string): Promise<boolean> => {
+  const { error } = await supabase.from('workout_sessions').delete().eq('id', id);
+  return !error;
+};
+
+const toDatabaseErrorShape = (err: unknown): { code?: string; message: string } => {
+  if (typeof err === 'object' && err !== null && 'message' in err) {
+    const { code, message } = err as { code?: unknown; message?: unknown };
+    return {
+      code: typeof code === 'string' ? code : undefined,
+      message: typeof message === 'string' ? message : 'Erro ao salvar treino',
+    };
+  }
+  return { message: 'Erro ao salvar treino' };
 };
 
 export const workoutService = {
@@ -434,82 +466,100 @@ export const workoutService = {
     }
   },
 
+  /**
+   * Saves a finished workout in at most 2 sequential round trips (B4):
+   * session row, then weights / times / feedback in parallel.
+   * - The session id is deterministic (user + startedAt), so a retry can never
+   *   duplicate it: a leftover row from an attempt whose response was lost is
+   *   replaced (delete cascades its children) instead of duplicated.
+   * - Any failure rolls the session row back (best effort) so no partial
+   *   session stays behind; aborting after SAVE_SESSION_TIMEOUT_MS gives a
+   *   TIMEOUT AppError. The caller keeps the active workout on failure.
+   */
   async saveSession(session: WorkoutSession): Promise<WorkoutSession> {
-    // Supabase has no client-side transactions: if a child insert fails, delete
-    // the session row (ON DELETE CASCADE cleans children) so a retry won't
-    // create a duplicate session.
-    const rollbackSession = async (id: string) => {
-      await supabase.from('workout_sessions').delete().eq('id', id);
-    };
+    const controller = new AbortController();
+    const { signal } = controller;
+    const timeout = setTimeout(() => controller.abort(), SAVE_SESSION_TIMEOUT_MS);
+    const mark = createStepTimer('saveSession');
+    let sessionId: string | null = null;
 
-    const userId = await getUserId();
+    try {
+      // 1. User id from the local auth session (no round trip unless the token expired)
+      const userId = await raceAbort(getUserId(), signal);
+      const newId = buildSessionId(userId, session.startedAt);
+      sessionId = newId;
+      mark('auth session');
 
-    // 1. Insert session
-    const { data: sessionRow, error: sessionError } = await supabase
-      .from('workout_sessions')
-      .insert(sessionToRow(session, userId))
-      .select()
-      .single();
+      const insertSessionRow = () =>
+        supabase
+          .from('workout_sessions')
+          .insert({ ...sessionToRow(session, userId), id: newId })
+          .select()
+          .abortSignal(signal)
+          .single();
 
-    if (sessionError) {
-      throw mapDatabaseError(sessionError);
-    }
-
-    const sessionId = sessionRow.id;
-
-    // 2. Insert weights
-    if (session.exerciseWeights.length > 0) {
-      const weightInserts = session.exerciseWeights.map((w) => weightToRow(w, sessionId));
-
-      const { error: weightsError } = await supabase
-        .from('workout_session_weights')
-        .insert(weightInserts);
-
-      if (weightsError) {
-        await rollbackSession(sessionId);
-        throw mapDatabaseError(weightsError);
+      // 2. Insert session
+      let { data: sessionRow, error: sessionError } = await raceAbort(insertSessionRow(), signal);
+      if (sessionError?.code === '23505') {
+        // A previous attempt reached the server but its response was lost:
+        // replace that row (and its children) instead of creating a new one.
+        await raceAbort(deleteSessionRow(newId), signal);
+        ({ data: sessionRow, error: sessionError } = await raceAbort(insertSessionRow(), signal));
       }
-    }
-
-    // 3. Insert per-exercise times (only timed exercises; table from migration 007)
-    const exerciseDurations = session.exerciseDurations ?? [];
-    if (exerciseDurations.length > 0) {
-      const timeInserts = exerciseDurations.map((d) => exerciseTimeToRow(d, sessionId));
-
-      const { error: timesError } = await supabase
-        .from('workout_session_exercise_times')
-        .insert(timeInserts);
-
-      if (timesError) {
-        await rollbackSession(sessionId);
-        throw mapDatabaseError(timesError);
+      if (sessionError || !sessionRow) {
+        throw sessionError ?? { code: 'PGRST116', message: 'Sessão não retornada' };
       }
-    }
+      mark('insert session');
 
-    // 4. Insert feedback (optional)
-    if (session.feedback) {
-      const { error: feedbackError } = await supabase
-        .from('workout_session_feedback')
-        .insert(feedbackToRow(session.feedback, sessionId));
-
-      if (feedbackError) {
-        await rollbackSession(sessionId);
-        throw mapDatabaseError(feedbackError);
+      // 3. Children in parallel (weights, per-exercise times, feedback)
+      const id = sessionRow.id;
+      const exerciseDurations = session.exerciseDurations ?? [];
+      const childInserts = [
+        session.exerciseWeights.length > 0
+          ? supabase
+              .from('workout_session_weights')
+              .insert(session.exerciseWeights.map((w) => weightToRow(w, id)))
+              .abortSignal(signal)
+          : null,
+        exerciseDurations.length > 0
+          ? supabase
+              .from('workout_session_exercise_times')
+              .insert(exerciseDurations.map((d) => exerciseTimeToRow(d, id)))
+              .abortSignal(signal)
+          : null,
+        session.feedback
+          ? supabase
+              .from('workout_session_feedback')
+              .insert(feedbackToRow(session.feedback, id))
+              .abortSignal(signal)
+          : null,
+      ];
+      const results = await raceAbort(
+        Promise.all(childInserts.map(insert => insert ?? Promise.resolve({ error: null }))),
+        signal,
+      );
+      const childError = results.find(r => r.error)?.error;
+      if (childError) {
+        throw childError;
       }
+      mark('insert children (parallel)');
+
+      return buildSavedSession(session, sessionRow);
+    } catch (err) {
+      if (sessionId) {
+        // Covers a session row whose insert outcome is unknown (timeout).
+        await settleWithin(deleteSessionRow(sessionId), ROLLBACK_TIMEOUT_MS, false);
+        mark('rollback');
+      }
+      if (signal.aborted || err instanceof AbortedError) {
+        throw mapTimeoutError(err);
+      }
+      if (err instanceof AppError) {
+        throw err;
+      }
+      throw mapDatabaseError(toDatabaseErrorShape(err));
+    } finally {
+      clearTimeout(timeout);
     }
-
-    // 5. Re-fetch to return consistent data
-    const { data: fullSession, error: fetchError } = await supabase
-      .from('workout_sessions')
-      .select('*, workout_session_weights (*), workout_session_feedback (*)')
-      .eq('id', sessionId)
-      .single();
-
-    if (fetchError) {
-      throw mapDatabaseError(fetchError);
-    }
-
-    // Keep the durations we just saved (the re-fetch does not join them yet).
-    return { ...rowToSession(fullSession), exerciseDurations };
   },
 };

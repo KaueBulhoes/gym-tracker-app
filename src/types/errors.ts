@@ -4,6 +4,7 @@ export type ErrorCode =
   | 'WEAK_PASSWORD'
   | 'USER_NOT_FOUND'
   | 'NETWORK_ERROR'
+  | 'TIMEOUT'
   | 'SESSION_EXPIRED'
   | 'NOT_FOUND'
   | 'PERMISSION_DENIED'

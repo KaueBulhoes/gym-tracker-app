@@ -82,10 +82,29 @@ export const mapAuthError = (error: AuthError): AppError => {
   return new AppError('UNKNOWN', error.message, error);
 };
 
+/** Message shown when saving the workout takes too long (B4). */
+export const SAVE_TIMEOUT_MESSAGE =
+  'A conexão está lenta. Seu treino continua salvo no aparelho, tente de novo.';
+
+export const mapTimeoutError = (originalError?: unknown): AppError =>
+  new AppError('TIMEOUT', SAVE_TIMEOUT_MESSAGE, originalError);
+
+/** postgrest-js reports fetch failures with an empty code and the fetch error name. */
+const isDatabaseNetworkError = (error: { code?: string; message: string }): boolean => {
+  if (error.code) {
+    return false;
+  }
+  const msg = error.message?.toLowerCase() ?? '';
+  return msg.includes('network request failed') || msg.includes('failed to fetch');
+};
+
 export const mapDatabaseError = (error: {
   code?: string;
   message: string;
 }): AppError => {
+  if (isDatabaseNetworkError(error)) {
+    return new AppError('NETWORK_ERROR', 'Sem conexão com a internet', error);
+  }
   if (error.code && DB_ERROR_MAP[error.code]) {
     const mapped = DB_ERROR_MAP[error.code];
     return new AppError(

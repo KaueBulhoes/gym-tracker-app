@@ -5,6 +5,7 @@ import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityI
 import { useTheme } from 'styled-components/native';
 import Select, { type SelectItem } from '../../../components/Select';
 import { spacing } from '../../../constants';
+import { useDelayedFlag } from '../../../hooks/useDelayedFlag';
 import { useElapsedSeconds } from '../../../hooks/useElapsedSeconds';
 import type { WorkoutFeedbackScreenProps } from '../../../navigation/types';
 import { useWorkoutStore } from '../../../stores/workoutStore';
@@ -22,6 +23,8 @@ import {
   ConcludeButtonText,
   Content,
   Footer,
+  FooterError,
+  FooterHint,
   Header,
   HeaderCenter,
   HeaderLeft,
@@ -54,6 +57,8 @@ const INTENSITY_OPTIONS: SelectItem[] = [
   { value: 'intense', label: 'Intenso' },
 ];
 
+const SLOW_SAVE_HINT_MS = 3000;
+
 const formatTime = (totalSeconds: number): string => {
   const h = Math.floor(totalSeconds / 3600);
   const m = Math.floor((totalSeconds % 3600) / 60);
@@ -78,6 +83,8 @@ const WorkoutFeedbackScreen: React.FC<WorkoutFeedbackScreenProps> = ({ navigatio
   const [isSaving, setIsSaving] = useState(false);
   // Synchronous guard: blocks a double tap before isSaving re-renders.
   const savingRef = useRef(false);
+  // After ~3s the user is told the save is still running (B4).
+  const isSlowSave = useDelayedFlag(isSaving, SLOW_SAVE_HINT_MS);
 
   const motivationalMessage = useMemo(() => {
     const index = Math.floor(Math.random() * MOTIVATIONAL_MESSAGES.length);
@@ -225,11 +232,18 @@ const WorkoutFeedbackScreen: React.FC<WorkoutFeedbackScreenProps> = ({ navigatio
               />
             </CommentLabel>
 
-            {error ? <OptionalHint>{error}</OptionalHint> : null}
           </Content>
         </ScrollContent>
 
         <Footer $bottomInset={insets.bottom}>
+          {error && !isSaving ? (
+            <FooterError accessibilityLiveRegion="polite">{error}</FooterError>
+          ) : null}
+          {isSlowSave ? (
+            <FooterHint accessibilityLiveRegion="polite">
+              Salvando… a conexão está lenta, aguarde.
+            </FooterHint>
+          ) : null}
           <ConcludeButton
             onPress={handleConclude}
             disabled={!canSubmit}

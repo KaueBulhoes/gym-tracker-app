@@ -163,6 +163,20 @@ export const Footer = styled.View<{ $bottomInset: number }>`
   border-top-color: ${({ theme }) => theme.colors.neutral600};
 `;
 
+export const FooterError = styled.Text`
+  margin-bottom: ${spacing.sm}px;
+  text-align: center;
+  font-size: ${typography.caption.fontSize}px;
+  color: ${({ theme }) => theme.colors.error};
+`;
+
+export const FooterHint = styled.Text`
+  margin-bottom: ${spacing.sm}px;
+  text-align: center;
+  font-size: ${typography.caption.fontSize}px;
+  color: ${({ theme }) => theme.colors.textSecondary};
+`;
+
 export const ConcludeButton = styled.Pressable<{ $disabled: boolean }>`
   padding-vertical: ${spacing.md}px;
   border-radius: ${spacing.buttonRadius}px;
