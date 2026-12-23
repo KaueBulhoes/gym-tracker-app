@@ -70,6 +70,8 @@ interface WorkoutState {
     exerciseName: string,
     uniform: boolean,
     weights: string[],
+    /** Per-set notes; omitted/undefined = no notes. */
+    notes?: string[],
   ) => void;
   pauseActiveWorkout: () => void;
   resumeActiveWorkout: () => void;
@@ -409,7 +411,7 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => {
       });
     },
 
-    setActiveExerciseWeight: (exerciseId, exerciseName, uniform, weights) => {
+    setActiveExerciseWeight: (exerciseId, exerciseName, uniform, weights, notes) => {
       set(state => {
         const current = state.activeWorkout;
         if (!current) {
@@ -423,6 +425,7 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => {
             exerciseName,
             uniform,
             weights,
+            ...(notes ? { notes } : {}),
           },
         };
 

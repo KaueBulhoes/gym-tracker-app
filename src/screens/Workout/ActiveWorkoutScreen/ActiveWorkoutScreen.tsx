@@ -8,6 +8,7 @@ import { spacing } from '../../../constants';
 import { useElapsedSeconds } from '../../../hooks/useElapsedSeconds';
 import { useExerciseTimer, type TimedGroup } from '../../../hooks/useExerciseTimer';
 import { readExerciseTimers } from '../../../utils/exerciseTimer';
+import { buildSetNoteItems, groupSetHasNote } from '../../../utils/setNotes';
 import { useRestMinimizeTarget } from '../../../hooks/useRestMinimizeTarget';
 import { useRestTimer } from '../../../hooks/useRestTimer';
 import type { ActiveWorkoutScreenProps } from '../../../navigation/types';
@@ -16,6 +17,7 @@ import type { Exercise, ExerciseWeight } from '../../../types/workout';
 import ExerciseTimerBadge from '../components/ExerciseTimerBadge';
 import RestHeaderBadge from '../components/RestHeaderBadge';
 import RestTimerModal from '../components/RestTimerModal';
+import SetNotesList from '../components/SetNotesList';
 import WeightModal from '../components/WeightModal';
 import {
     BackButton,
@@ -220,6 +222,7 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
                     exerciseName: exercise.name,
                     uniform: prev.uniform,
                     weights: prev.weights,
+                    notes: prev.notes,
                 };
             }
         }
@@ -243,6 +246,7 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
                 weight.exerciseName,
                 weight.uniform,
                 weight.weights,
+                weight.notes,
             );
         });
     }, [
@@ -477,7 +481,7 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
 
     const saveWeight = (weights: ExerciseWeight[]) => {
         weights.forEach(w => {
-            setActiveExerciseWeight(w.exerciseId, w.exerciseName, w.uniform, w.weights);
+            setActiveExerciseWeight(w.exerciseId, w.exerciseName, w.uniform, w.weights, w.notes);
         });
         closeWeightModal();
     };
@@ -637,11 +641,12 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
                                                 .join(' + ');
                                             const showRest = rest > 0 && !isLastSet;
                                             const restA11y = showRest ? `, descanso de ${rest} segundos` : '';
+                                            const hasNote = groupSetHasNote(group.exercises, activeWorkout?.exerciseWeights ?? {}, set.index);
                                             return (
                                                 <SetRow
                                                     key={set.index}
                                                     onPress={() => toggleGroupSet(group, set.index, setList.length)}
-                                                    accessibilityLabel={`Série ${set.index + 1} x ${repsLabel}${restA11y}`}
+                                                    accessibilityLabel={`Série ${set.index + 1} x ${repsLabel}${restA11y}${hasNote ? ', com observação' : ''}`}
                                                 >
                                                     <SetCheckbox $checked={checked}>
                                                         {checked && (
@@ -661,11 +666,16 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
                                                         {showRest ? ` ${rest}s` : ''}
                                                     </SetText>
                                                     <SetWeight $checked={checked}>
+                                                        {hasNote && (
+                                                            <MaterialCommunityIcons name="information-outline" size={13} color={colors.primary} />
+                                                        )}
+                                                        {hasNote ? ' ' : ''}
                                                         {weightLabel}
                                                     </SetWeight>
                                                 </SetRow>
                                             );
                                         })}
+                                        <SetNotesList items={buildSetNoteItems(group.exercises.map(ex => ({ id: ex.id, name: ex.name, totalSets: buildSetList(ex).length })), activeWorkout?.exerciseWeights ?? {})} />
                                     </ExerciseBody>
                                 )}
                             </ExerciseAccordion>

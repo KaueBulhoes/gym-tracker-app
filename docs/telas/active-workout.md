@@ -129,3 +129,22 @@ Executa um treino em tempo real. Vê o cronômetro total do treino (hh:mm:ss) no
 
 - No primeiro descanso de cada treino, o `RestTimerModal` pode mostrar o `RestAlertNotice` (abaixo de "Pular"): uma mensagem curta, por exemplo "Para vibrar com a tela bloqueada, permita notificações.", um botão "Ajustar" (`accessibilityLabel="Ajustar configurações do aviso de descanso"`) que abre a tela certa do Android e um "X" (`accessibilityLabel="Dispensar aviso neste treino"`).
 - Não bloqueia: o descanso, "Pular" e minimizar continuam iguais. Dispensado ("X") ou ajustado ("Ajustar"), só volta no próximo treino. O "X" no aviso de bateria vale para sempre (até reinstalar). Lógica em `useRestAlertHealth` / [notificationService](../api/notification-service.md#atualização-2026-12-23--vibrar-com-a-tela-bloqueada-b2).
+
+## Atualizações de 2026-12-23 (Lote A)
+
+### Observação por série (F2)
+- O modal de carga (`WeightModal`) ganhou, abaixo dos inputs de carga, a seção **"Observações"** com um campo de texto por série ("Série 1", "Série 2"…), opcional, até 120 caracteres (`SetNotesFields`, `accessibilityLabel` "Observação da série N").
+- Os campos aparecem com "Cargas diferentes por série" ligado ou desligado: a observação é sempre por série. Num conjugado, seguem a aba do exercício selecionado.
+- "Cancelar", X, toque fora e voltar do Android descartam as edições (cópia local, como a carga). "Salvar" grava carga e observações juntas via `setActiveExerciseWeight(..., notes)`.
+- Com o accordion **aberto**:
+  - a linha da série com observação mostra o ícone `information-outline` (ⓘ, cor primária) antes da carga, dentro do `SetWeight`. O `accessibilityLabel` do `SetRow` ganha ", com observação". Num conjugado, o ícone aparece se qualquer um dos dois exercícios tiver observação naquela série;
+  - no fim do accordion, o bloco `SetNotesList` (separado por uma linha) lista "ⓘ **Série 2:** próximo treino aumentar pra 25kg". Num conjugado, o rótulo vira "**Supino · Série 2:** …". Só aparecem séries que ainda existem no plano: se a ficha passou de 4 para 3 séries, a observação da série 4 fica guardada mas não é exibida (e é descartada ao salvar o modal, já que a série não existe mais).
+- Com o accordion fechado, nada aparece.
+- No próximo treino do mesmo plano + dia, as observações vêm pré-preenchidas junto com a carga (`buildInitialWeights`).
+
+| Recurso | Tipo | Descrição |
+|---------|------|-----------|
+| `SetNotesFields` | Componente | Campos de observação por série no modal de carga (`src/screens/Workout/components/SetNotesFields/`) |
+| `SetNotesList` | Componente | Bloco de observações no fim do accordion (`src/screens/Workout/components/SetNotesList/`) |
+| `utils/setNotes.ts` | Util | `groupSetHasNote`, `buildSetNoteItems` |
+| `utils/weightInputs.ts` | Util | Estado do modal com `notes`, `updateSetNote`, `MAX_SET_NOTE_LENGTH` |

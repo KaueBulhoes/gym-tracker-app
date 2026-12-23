@@ -21,4 +21,4 @@ Registro cronológico do progresso do projeto.
 - [2026-12-19](2026-12-19.md) — Catálogo de exercícios no Supabase (454 exercícios do scrapper) + tela Exercícios no menu do perfil
 - [2026-12-20](2026-12-20.md) — Instruções em PT-BR (349 exercícios) + modal de detalhe do exercício
 - [2026-12-21](2026-12-21.md) — Teste na academia: fix dos bugs (timers por timestamp, header, retomar treino, status bar, teclado) + Lote A (cronômetro por exercício, modal de carga, loaders, confirmação ao desmarcar, ícone)
-- [2026-12-23](2026-12-23.md) — Teste na academia 2: desmarcar série de exercício concluído, teclado em modais e formulários, salvar treino mais rápido (timeout e retry sem duplicar), vibrar com a tela bloqueada (alarme exato)
+- [2026-12-23](2026-12-23.md) — Teste na academia 2: desmarcar série de exercício concluído, teclado em modais e formulários, salvar treino mais rápido (timeout e retry sem duplicar), vibrar com a tela bloqueada (alarme exato); calendário de check-ins na Home e observação por série

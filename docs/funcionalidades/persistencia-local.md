@@ -65,3 +65,9 @@ O `rest` salvo em `@gymtracker:active-workout` ganhou o campo `minimized: boolea
 - Gravado por `setActiveRestMinimized`. Todo descanso novo começa com `minimized: false`.
 - Na hidratação, `normalizeStoredActiveWorkout` → `parseRest` usa `minimized === true`. Payloads antigos, sem o campo, carregam como `false` (o modal reabre). Descanso expirado continua sendo descartado.
 - As notificações agendadas (F3) **não** são guardadas no AsyncStorage: ficam no sistema (AlarmManager / notification center). Ao reabrir o app com descanso em andamento, a hidratação muda `rest` e o `restNotificationSync` reagenda a mesma notificação (com o mesmo id, então não duplica).
+
+## Atualização 2026-12-23 — observação por série (F2)
+
+Cada `ExerciseWeight` salvo em `@gymtracker:active-workout` (`exerciseWeights[exerciseId]`) ganhou o campo **opcional** `notes?: string[]`: uma observação por série (`''` = sem observação).
+- Gravado pela action `setActiveExerciseWeight(..., notes)` a cada "Salvar" do modal de carga, e no pré-preenchimento a partir da última sessão do mesmo plano + dia.
+- Payloads antigos, sem `notes`, carregam normalmente (sem observações). Não há migração: o `normalizeStoredActiveWorkout` mantém o `exerciseWeights` como está e a UI trata `notes` ausente como vazio.

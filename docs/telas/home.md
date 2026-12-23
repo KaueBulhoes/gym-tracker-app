@@ -38,7 +38,7 @@ No modal: **Retomar {dia}** abre o treino ativo; **Zerar e começar este** chama
 | `useWorkoutStore.activeWorkout` | Store | Treino em andamento (texto do botão e modal de conflito) |
 | `useWorkoutStore.cancelActiveWorkout` | Store | Zera o treino ativo ao escolher "Zerar e começar este" |
 | `useProfileStore.profile` | Store | Nome do usuário e meta semanal |
-| `mockMonthlyTotal` | Mock | Total de treinos no mês |
+| `countSessionsInMonth(sessions, ano, mês)` | Util | Total de treinos no mês, no fuso local (desde 2026-12-23, mesma regra do calendário de check-ins) |
 
 ## Componentes usados
 
@@ -56,3 +56,20 @@ No modal: **Retomar {dia}** abre o treino ativo; **Zerar e começar este** chama
 ## Loader (2026-12-21)
 
 Enquanto a primeira carga dos planos não terminou (`useWorkoutStore.isPlansLoaded === false`) e ainda não há ficha, a Home mostra o `Loader` "Carregando seus treinos..." no lugar da seção de treinos, evitando o flash do estado sem ficha. Os botões "Renovar ficha" e "Dispensar aviso" do modal de vencimento mostram spinner e ficam bloqueados enquanto a requisição roda.
+
+## Calendário de check-ins (2026-12-23, Lote A — F1)
+
+- O card **"Treinos no mês"** (uma das métricas configuráveis do `useHomeStats`) virou o componente `MonthlyTotalCard` (`src/screens/Home/components/MonthlyTotalCard/`): o card inteiro é tocável, mostra `chevron-down` / `chevron-up` ao lado do número e fica com borda primária quando aberto. `accessibilityLabel="Exibir calendário de treinos do mês"`, `accessibilityState={{ expanded }}`, `accessibilityHint` com o valor ("Treinos no mês: 5").
+- Tocar expande o `CheckInCalendar` **abaixo da linha de métricas**, com largura total e `LayoutAnimation` (como os accordions de treino). Tocar de novo recolhe. Se o usuário não escolheu "Treinos no mês" nas métricas, o calendário não aparece.
+- O calendário (`src/screens/Home/components/CheckInCalendar/`) mostra:
+  - cabeçalho "Dezembro 2026" com setas ‹ › (`Mês anterior` / `Próximo mês`). Não passa do mês atual: a seta › fica esmaecida e desabilitada. O número do card continua sendo o do mês atual;
+  - dias da semana D S T Q Q S S;
+  - dias com treino: círculo preenchido com a cor primária;
+  - hoje: contorno de 2px (primário; em dia treinado, contorno na cor do texto);
+  - dias futuros esmaecidos (opacidade 0,35);
+  - rodapé "N dias treinados".
+- **Nome do treino** (`CheckInDay`, `src/screens/Home/components/CheckInDay/`): tocar num dia treinado mostra um balão acima do dia com o nome ("Push") por 2s; segurar (long press) mostra enquanto o dedo estiver no dia e some ao soltar. Mais de um treino no dia: "Push · Pull". Dia sem treino não faz nada. Nas colunas de domingo e sábado o balão alinha à borda para não sair do card.
+- Acessibilidade: cada dia tem `accessibilityLabel` "23 de dezembro, treino Push" / "22 de dezembro, sem treino" (+ ", hoje").
+- **Regra do dia:** um dia é "treinado" se tem pelo menos uma sessão com `finishedAt` naquele dia, no **fuso local**. O contador do card usa a mesma função (`countSessionsInMonth`), então os dois batem quando há no máximo um treino por dia.
+- **Dados:** só `useWorkoutStore(s => s.sessions)`, já carregado na Home. Nenhuma query nova. Um treino finalizado agora entra no `sessions` pelo `finishWorkout` e aparece marcado ao voltar para a Home.
+- Detalhes: [Calendário de check-ins](../funcionalidades/calendario-checkins.md).

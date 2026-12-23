@@ -9,20 +9,36 @@ export type WeightModalExercise = {
 export type WeightInputsState = {
   inputs: Record<string, string[]>;
   different: Record<string, boolean>;
+  /** One note per set, per exercise ('' = no note). */
+  notes: Record<string, string[]>;
 };
+
+export const MAX_SET_NOTE_LENGTH = 120;
 
 export const numericOnly = (text: string): string => text.replace(/[^0-9.,]/g, '');
 
-/** Copies the stored weights into local (editable) input state. */
+/** Pads (with '') or cuts a per-set list to exactly `length` items. */
+const fitToSets = (values: string[] | undefined, length: number): string[] => {
+  const source = values ?? [];
+  return Array.from({ length }, (_, i) => source[i] ?? '');
+};
+
+/** True when at least one set has a non-blank note. */
+export const hasAnyNote = (notes: string[] | undefined): boolean =>
+  (notes ?? []).some(note => note.trim().length > 0);
+
+/** Copies the stored weights and notes into local (editable) input state. */
 export const buildWeightInputs = (
   exercises: WeightModalExercise[],
   existingWeights: Record<string, ExerciseWeight>,
 ): WeightInputsState => {
   const inputs: Record<string, string[]> = {};
   const different: Record<string, boolean> = {};
+  const notes: Record<string, string[]> = {};
 
   exercises.forEach(ex => {
     const existing = existingWeights[ex.id];
+    notes[ex.id] = fitToSets(existing?.notes, ex.totalSets);
     if (existing) {
       different[ex.id] = !existing.uniform;
       inputs[ex.id] = existing.uniform
@@ -36,7 +52,23 @@ export const buildWeightInputs = (
     }
   });
 
-  return { inputs, different };
+  return { inputs, different, notes };
+};
+
+/** Returns a new state with the note of one set replaced. */
+export const updateSetNote = (
+  state: WeightInputsState,
+  exerciseId: string,
+  setIndex: number,
+  text: string,
+): WeightInputsState => {
+  const current = state.notes[exerciseId] ?? [];
+  const next = [...current];
+  while (next.length <= setIndex) {
+    next.push('');
+  }
+  next[setIndex] = text.slice(0, MAX_SET_NOTE_LENGTH);
+  return { ...state, notes: { ...state.notes, [exerciseId]: next } };
 };
 
 export const toExerciseWeights = (
@@ -46,10 +78,12 @@ export const toExerciseWeights = (
   exercises.map(ex => {
     const uniform = !(state.different[ex.id] ?? false);
     const inputs = state.inputs[ex.id] ?? [];
+    const notes = fitToSets(state.notes[ex.id], ex.totalSets).map(n => n.trim());
     return {
       exerciseId: ex.id,
       exerciseName: ex.name,
       uniform,
       weights: uniform ? [inputs[0] ?? ''] : [...inputs],
+      ...(hasAnyNote(notes) ? { notes } : {}),
     };
   });

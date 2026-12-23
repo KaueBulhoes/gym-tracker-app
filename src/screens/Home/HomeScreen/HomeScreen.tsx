@@ -11,6 +11,9 @@ import Loader from '../../../components/Loader';
 import ProgressBar from '../../../components/ProgressBar';
 import { spacing } from '../../../constants';
 import ActiveWorkoutConflictModal from '../components/ActiveWorkoutConflictModal';
+import CheckInCalendar from '../components/CheckInCalendar';
+import MonthlyTotalCard from '../components/MonthlyTotalCard';
+import { countSessionsInMonth } from '../../../utils/checkInCalendar';
 import {
   BottomBar,
   BottomBarButton,
@@ -117,12 +120,14 @@ const HomeScreen: React.FC = () => {
   const weeklyCompleted = Math.min(weeklyRaw, weeklyTarget);
   const remaining = weeklyTarget - weeklyCompleted;
 
-  const monthStart = new Date();
-  monthStart.setDate(1);
-  monthStart.setHours(0, 0, 0, 0);
-  const monthlyTotal = sessions.filter(
-    s => s.finishedAt >= monthStart.toISOString(),
-  ).length;
+  // Local-timezone month, same rule as the check-in calendar.
+  const today = new Date();
+  const monthlyTotal = countSessionsInMonth(sessions, today.getFullYear(), today.getMonth());
+  const [isCalendarOpen, setIsCalendarOpen] = useState(false);
+  const toggleCalendar = () => {
+    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    setIsCalendarOpen(prev => !prev);
+  };
 
   const homeStatKeys = useHomeStats(state => state.selected);
   const loadHomeStats = useHomeStats(state => state.load);
@@ -334,6 +339,11 @@ const HomeScreen: React.FC = () => {
             <MetricsRow>
               {homeStatKeys.map(key => {
                 const stat = getStatValue(key);
+                if (key === 'monthlyTotal') {
+                  return (
+                    <MonthlyTotalCard key={key} label={stat.label} value={stat.value} expanded={isCalendarOpen} onPress={toggleCalendar} />
+                  );
+                }
                 return (
                   <MetricCard key={key}>
                     <MetricLabel>{stat.label}</MetricLabel>
@@ -343,6 +353,7 @@ const HomeScreen: React.FC = () => {
               })}
             </MetricsRow>
           )}
+          {isCalendarOpen && homeStatKeys.includes('monthlyTotal') && <CheckInCalendar sessions={sessions} />}
 
           {!isPlansLoaded && !hasPlan && <Loader text="Carregando seus treinos..." />}
 

@@ -18,6 +18,7 @@ Catálogo de features do app com suas composições (telas + services + tabelas)
 - [Tema Dark/Light](tema-dark-light.md) — toggle de tema persistente com paletas refinadas e theming completo via styled-components
 - [Catálogo de Exercícios](catalogo-exercicios.md) — base de 454 exercícios em PT-BR no Supabase, consultada pelo menu do perfil → Exercícios
 - [Manter Tela Ativa](manter-tela-ativa.md) — toggle no menu do perfil que impede o auto-bloqueio enquanto o app está em foreground
+- [Calendário de check-ins](calendario-checkins.md) — card "Treinos no mês" da Home expande um calendário mensal com os dias treinados e o nome do treino (2026-12-23)
 - [Atualização do App](atualizacao-app.md) — aviso in-app de versão nova (APK no Supabase Storage), com atualização opcional ou obrigatória
 
 ## Planejadas

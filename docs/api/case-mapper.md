@@ -24,7 +24,8 @@ Converte dados entre o formato do app (camelCase, TypeScript) e o formato do ban
 
 ### Session
 - `sessionToRow(session, userId)` — converte `WorkoutSession` → session row
-- `weightToRow(weight, sessionId)` — converte `ExerciseWeight` → weight row
+- `weightToRow(weight, sessionId)` — converte `ExerciseWeight` → weight row. Desde 2026-12-23 envia `notes` (observação por série) só quando há pelo menos uma observação preenchida; senão omite a chave e a coluna fica `null` (migration 009)
+- `rowToSession` lê `workout_session_weights.notes ?? undefined` (2026-12-23)
 - `feedbackToRow(feedback, sessionId)` — converte `WorkoutFeedback` → feedback row (intensity, difficult_exercises, comment)
 - `rowToSession(row)` — converte session row com nested weights e feedback → `WorkoutSession`. Hidrata `session.feedback` a partir de `workout_session_feedback[0]` (ou `null` se ausente)
 
