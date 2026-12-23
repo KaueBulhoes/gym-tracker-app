@@ -24,8 +24,8 @@ Converte dados entre o formato do app (camelCase, TypeScript) e o formato do ban
 
 ### Session
 - `sessionToRow(session, userId)` — converte `WorkoutSession` → session row
-- `weightToRow(weight, sessionId)` — converte `ExerciseWeight` → weight row. Desde 2026-12-23 envia `notes` (observação por série) só quando há pelo menos uma observação preenchida; senão omite a chave e a coluna fica `null` (migration 009)
-- `rowToSession` lê `workout_session_weights.notes ?? undefined` (2026-12-23)
+- `weightToRow(weight, sessionId)` — converte `ExerciseWeight` → weight row. Desde 2026-12-23 envia `note` (observação do exercício, com trim) só quando não está vazia; senão omite a chave e a coluna fica `null` (migration 010). A coluna depreciada `notes` nunca é enviada
+- `rowToSession` lê `workout_session_weights.note`; se for `null`, usa `legacyNotesToNote(notes)` (observações por série não vazias, unidas por `\n`), para sessões salvas entre as migrations 009 e 010 (2026-12-23)
 - `feedbackToRow(feedback, sessionId)` — converte `WorkoutFeedback` → feedback row (intensity, difficult_exercises, comment)
 - `rowToSession(row)` — converte session row com nested weights e feedback → `WorkoutSession`. Hidrata `session.feedback` a partir de `workout_session_feedback[0]` (ou `null` se ausente)
 
