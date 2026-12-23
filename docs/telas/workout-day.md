@@ -39,3 +39,8 @@ Configura os exercícios de um dia específico do plano de treino. Todas as alte
 
 - **Vem de:** [Adicionar Exercícios](add-workout-exercises.md)
 - **Vai para:** — (volta para a tela anterior, dados persistem no store)
+
+## Atualização 2026-12-23 — teclado (B1)
+
+- A tela (`Container`) virou um `KeyboardAvoidingView` com `behavior="padding"`: os inputs da tela (descrição, descanso padrão) ficam acima do teclado.
+- O diálogo de exercício ("Nova Serie" / "Exercicio Conjugado") passou a usar o [`KeyboardAwareModal`](../../src/components/KeyboardAwareModal/KeyboardAwareModal.tsx). Antes era `behavior='height'` no Android, o mesmo padrão que quebrava o login, e tinha `style` inline (`flex: 1`, paddings). O card (`Dialog`, `max-height: 80%` + `flex-shrink`) encolhe acima do teclado e o conteúdo rola no `DialogScroll`.

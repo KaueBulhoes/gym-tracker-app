@@ -49,3 +49,8 @@ Array fixo com 6 frases (sorteia uma por sessão via `useMemo`). Definido no top
 
 - O botão "Concluir" mostra um spinner enquanto salva e tem uma trava síncrona (`useRef`) contra duplo toque, para não criar sessões duplicadas.
 - A sessão enviada inclui `exerciseDurations` (tempos do [cronômetro por exercício](active-workout.md#mini-cronômetro-por-exercício-f1)), gravados em [workout_session_exercise_times](../banco/workout-session-exercise-times.md).
+
+## Atualização 2026-12-23 — teclado (B1)
+
+- O `KeyboardArea` usa `behavior="padding"` também no Android (antes era `undefined`, e o teclado cobria "Comentários"). Com RN 0.84 edge-to-edge o `adjustResize` não redimensiona a janela. Ao focar "Comentários", o `ScrollView` encolhe e mantém o campo focado visível; o rodapé com "Concluir" sobe junto com o teclado.
+- `contentContainerStyle` inline trocado por `attrs` no `ScrollContent` (styled). O `paddingBottom` não soma mais o `insets.bottom`: o `Footer` já reserva a área da barra de navegação.

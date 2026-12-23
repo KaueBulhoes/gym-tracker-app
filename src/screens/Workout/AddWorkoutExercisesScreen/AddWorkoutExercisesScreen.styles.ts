@@ -1,7 +1,9 @@
+import { KeyboardAvoidingView } from 'react-native';
 import styled from 'styled-components/native';
 import { spacing, typography } from '../../../constants';
 
-export const Container = styled.View`
+/** Shrinks above the keyboard so the form inputs stay reachable (B1). */
+export const Container = styled(KeyboardAvoidingView).attrs({ behavior: 'padding' as const })`
   flex: 1;
   background-color: ${({ theme }) => theme.colors.background};
 `;

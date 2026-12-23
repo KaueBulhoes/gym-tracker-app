@@ -120,3 +120,7 @@ Executa um treino em tempo real. Vê o cronômetro total do treino (hh:mm:ss) no
 | `useWorkoutStore.setActiveRestMinimized` | Store | Persiste `rest.minimized` |
 | `RestHeaderBadge` | Componente | Caixinha do descanso minimizado |
 | `src/utils/restDisplay.ts` | Utils | `formatRestClock`, `computeMinimizeOffset` (testados) |
+
+## Atualização 2026-12-23 — teclado (B1)
+
+- O [modal de carga](../../src/screens/Workout/components/WeightModal/WeightModal.tsx) usa o `KeyboardAwareModal` (`KeyboardAvoidingView behavior="padding"` dentro do `Modal`). O `ModalCard` encolhe acima do teclado (`max-height: 100%` + `flex-shrink`) e o conteúdo fica num `CardScroll` (`ScrollView`, `keyboardShouldPersistTaps="handled"`): com "Cargas diferentes por série" dá para rolar até a última série e até "Salvar". O `CardScroll` aceita conteúdo extra (observações da série, F2).

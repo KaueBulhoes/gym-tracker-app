@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Platform, StatusBar } from 'react-native';
+import { ActivityIndicator, StatusBar } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useTheme } from 'styled-components/native';
@@ -169,12 +169,8 @@ const WorkoutFeedbackScreen: React.FC<WorkoutFeedbackScreenProps> = ({ navigatio
         </HeaderRow>
       </Header>
 
-      <KeyboardArea behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollContent
-          contentContainerStyle={{ paddingBottom: spacing.xxl + insets.bottom }}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
+      <KeyboardArea>
+        <ScrollContent>
           <Content>
             <TimerWrapper>
               <TimerLabel>Tempo total</TimerLabel>

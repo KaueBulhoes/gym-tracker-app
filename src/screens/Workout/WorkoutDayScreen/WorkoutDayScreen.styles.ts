@@ -1,7 +1,9 @@
+import { KeyboardAvoidingView } from 'react-native';
 import styled from 'styled-components/native';
 import { spacing, typography } from '../../../constants';
 
-export const Container = styled.View`
+/** Shrinks above the keyboard so the form inputs and the list stay reachable (B1). */
+export const Container = styled(KeyboardAvoidingView).attrs({ behavior: 'padding' as const })`
   flex: 1;
   background-color: ${({ theme }) => theme.colors.background};
 `;
@@ -170,17 +172,10 @@ export const AddExerciseButtonText = styled.Text`
 
 /* Dialog / Modal */
 
-export const Overlay = styled.Pressable`
-  flex: 1;
-  background-color: ${({ theme }) => theme.colors.overlay};
-  align-items: center;
-  justify-content: center;
-  padding-horizontal: ${spacing.xl}px;
-`;
-
 export const Dialog = styled.View`
   width: 100%;
   max-height: 80%;
+  flex-shrink: 1;
   background-color: ${({ theme }) => theme.colors.backgroundElevated};
   border-radius: ${spacing.cardRadius}px;
   padding: ${spacing.lg}px;

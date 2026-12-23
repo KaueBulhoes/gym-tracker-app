@@ -32,3 +32,7 @@ Campos para senha atual, nova senha e confirmação. Valida senha mínima de 6 c
 
 - **Vem de:** HomeScreen (menu do perfil → "Editar perfil")
 - **Vai para:** HomeScreen (botão voltar)
+
+## Atualização 2026-12-23 — teclado (B1)
+
+- Todo o conteúdo fica dentro de um `KeyboardArea` (`KeyboardAvoidingView`, `behavior="padding"`), primeiro filho do `Container`. Nas abas Perfil e Senha, o `ScrollView` encolhe acima do teclado e o botão do rodapé sobe junto.

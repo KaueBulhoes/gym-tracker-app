@@ -6,7 +6,13 @@ export const Container = styled.View`
   background-color: ${({ theme }) => theme.colors.background};
 `;
 
-export const KeyboardArea = styled.KeyboardAvoidingView`
+/**
+ * `behavior="padding"` on both platforms (B1): with RN 0.84 edge-to-edge the
+ * window is not resized on Android, so the scroll and the footer ("Concluir")
+ * must move above the keyboard themselves. The ScrollView keeps the focused
+ * "Comentários" input visible when it shrinks.
+ */
+export const KeyboardArea = styled.KeyboardAvoidingView.attrs({ behavior: 'padding' as const })`
   flex: 1;
 `;
 
@@ -64,7 +70,11 @@ export const HeaderSubtitle = styled.Text`
   margin-top: ${spacing.xxs}px;
 `;
 
-export const ScrollContent = styled.ScrollView`
+export const ScrollContent = styled.ScrollView.attrs({
+  contentContainerStyle: { paddingBottom: spacing.xxl },
+  keyboardShouldPersistTaps: 'handled' as const,
+  showsVerticalScrollIndicator: false,
+})`
   flex: 1;
 `;
 

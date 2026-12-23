@@ -1,3 +1,4 @@
+import { KeyboardAvoidingView } from 'react-native';
 import styled from 'styled-components/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, spacing, typography } from '../../../constants';
@@ -7,6 +8,16 @@ export const Container = styled(SafeAreaView).attrs({
 })`
   flex: 1;
   background-color: ${({ theme }) => theme.colors.background};
+`;
+
+/**
+ * Root keyboard area (B1): `behavior="padding"` on both platforms because with
+ * RN 0.84 edge-to-edge the window is not resized on Android. It must be the
+ * first child of the full-screen container: KeyboardAvoidingView compares its
+ * frame (relative to the parent) with the keyboard position on screen.
+ */
+export const KeyboardArea = styled(KeyboardAvoidingView).attrs({ behavior: 'padding' as const })`
+  flex: 1;
 `;
 
 export const Content = styled.ScrollView`

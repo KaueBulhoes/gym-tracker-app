@@ -16,6 +16,7 @@ import {
   Content,
   ErrorText,
   Footer,
+  KeyboardArea,
   Row,
   TabContent,
   Section,
@@ -65,36 +66,38 @@ const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation }) => {
 
   return (
     <Container>
-      <TopBar $topInset={insets.top}>
-        <BackButton
-          onPress={() => navigation.goBack()}
-          accessibilityLabel="Voltar"
-        >
-          <MaterialCommunityIcons name="arrow-left" size={24} color={colors.onSecondary} />
-        </BackButton>
-        <TopBarTitle>Configurações</TopBarTitle>
-      </TopBar>
-
-      <Body>
-        <SideMenu>
-          <SideMenuItem
-            $active={activeTab === 'profile'}
-            onPress={() => setActiveTab('profile')}
-            accessibilityLabel="Aba Perfil"
+      <KeyboardArea>
+        <TopBar $topInset={insets.top}>
+          <BackButton
+            onPress={() => navigation.goBack()}
+            accessibilityLabel="Voltar"
           >
-            <SideMenuText $active={activeTab === 'profile'}>Perfil</SideMenuText>
-          </SideMenuItem>
-          <SideMenuItem
-            $active={activeTab === 'password'}
-            onPress={() => setActiveTab('password')}
-            accessibilityLabel="Aba Senha"
-          >
-            <SideMenuText $active={activeTab === 'password'}>Senha</SideMenuText>
-          </SideMenuItem>
-        </SideMenu>
+            <MaterialCommunityIcons name="arrow-left" size={24} color={colors.onSecondary} />
+          </BackButton>
+          <TopBarTitle>Configurações</TopBarTitle>
+        </TopBar>
 
-        {activeTab === 'profile' ? <ProfileTab /> : <PasswordTab />}
-      </Body>
+        <Body>
+          <SideMenu>
+            <SideMenuItem
+              $active={activeTab === 'profile'}
+              onPress={() => setActiveTab('profile')}
+              accessibilityLabel="Aba Perfil"
+            >
+              <SideMenuText $active={activeTab === 'profile'}>Perfil</SideMenuText>
+            </SideMenuItem>
+            <SideMenuItem
+              $active={activeTab === 'password'}
+              onPress={() => setActiveTab('password')}
+              accessibilityLabel="Aba Senha"
+            >
+              <SideMenuText $active={activeTab === 'password'}>Senha</SideMenuText>
+            </SideMenuItem>
+          </SideMenu>
+
+          {activeTab === 'profile' ? <ProfileTab /> : <PasswordTab />}
+        </Body>
+      </KeyboardArea>
     </Container>
   );
 };
