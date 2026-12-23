@@ -1,6 +1,6 @@
 import { AppError } from '../types/errors';
 import type { WorkoutPlan, WorkoutSession } from '../types/workout';
-import { AbortedError, createStepTimer, raceAbort, settleWithin } from '../utils/abortable';
+import { AbortedError, createStepTimer, raceAbort } from '../utils/abortable';
 import {
   dayToRow,
   exerciseTimeToRow,
@@ -19,8 +19,6 @@ import { supabase } from './supabase';
 
 /** Whole save (auth read + inserts) must finish within this time (B4). */
 export const SAVE_SESSION_TIMEOUT_MS = 15000;
-/** Best-effort rollback after a failure; never blocks the UI for longer. */
-const ROLLBACK_TIMEOUT_MS = 5000;
 
 /**
  * Reads the user id from the local auth session (no round trip to the Auth
@@ -37,10 +35,21 @@ const getUserId = async (): Promise<string> => {
   return userId;
 };
 
-const deleteSessionRow = async (id: string): Promise<boolean> => {
-  const { error } = await supabase.from('workout_sessions').delete().eq('id', id);
+const deleteSessionRow = async (id: string, signal: AbortSignal): Promise<boolean> => {
+  const { error } = await supabase
+    .from('workout_sessions')
+    .delete()
+    .eq('id', id)
+    .abortSignal(signal);
   return !error;
 };
+
+/**
+ * The server answered with a database error (it has a code). Aborted and
+ * network failures have an empty code: the request may still land later.
+ */
+const isServerResponse = (error: { code?: string }): boolean =>
+  typeof error.code === 'string' && error.code.length > 0;
 
 const toDatabaseErrorShape = (err: unknown): { code?: string; message: string } => {
   if (typeof err === 'object' && err !== null && 'message' in err) {
@@ -472,22 +481,22 @@ export const workoutService = {
    * - The session id is deterministic (user + startedAt), so a retry can never
    *   duplicate it: a leftover row from an attempt whose response was lost is
    *   replaced (delete cascades its children) instead of duplicated.
-   * - Any failure rolls the session row back (best effort) so no partial
-   *   session stays behind; aborting after SAVE_SESSION_TIMEOUT_MS gives a
-   *   TIMEOUT AppError. The caller keeps the active workout on failure.
+   * - Rollback (delete the session, cascade) only when the server answered a
+   *   child insert with an error. On timeout / network failure nothing is sent:
+   *   a late DELETE could otherwise remove the session of a successful retry.
+   *   The retry replaces the leftover row through the 23505 path instead.
+   * - Aborting after SAVE_SESSION_TIMEOUT_MS gives a TIMEOUT AppError. The
+   *   caller keeps the active workout on failure.
    */
   async saveSession(session: WorkoutSession): Promise<WorkoutSession> {
     const controller = new AbortController();
     const { signal } = controller;
     const timeout = setTimeout(() => controller.abort(), SAVE_SESSION_TIMEOUT_MS);
     const mark = createStepTimer('saveSession');
-    let sessionId: string | null = null;
-
     try {
       // 1. User id from the local auth session (no round trip unless the token expired)
       const userId = await raceAbort(getUserId(), signal);
       const newId = buildSessionId(userId, session.startedAt);
-      sessionId = newId;
       mark('auth session');
 
       const insertSessionRow = () =>
@@ -503,7 +512,7 @@ export const workoutService = {
       if (sessionError?.code === '23505') {
         // A previous attempt reached the server but its response was lost:
         // replace that row (and its children) instead of creating a new one.
-        await raceAbort(deleteSessionRow(newId), signal);
+        await raceAbort(deleteSessionRow(newId, signal), signal);
         ({ data: sessionRow, error: sessionError } = await raceAbort(insertSessionRow(), signal));
       }
       if (sessionError || !sessionRow) {
@@ -538,19 +547,20 @@ export const workoutService = {
         Promise.all(childInserts.map(insert => insert ?? Promise.resolve({ error: null }))),
         signal,
       );
-      const childError = results.find(r => r.error)?.error;
-      if (childError) {
-        throw childError;
+      const childErrors = results.flatMap(r => (r.error ? [r.error] : []));
+      if (childErrors.length > 0) {
+        // Promise.all waited for every child, so none of them is still in
+        // flight. Roll back only if all failures are server answers.
+        if (!signal.aborted && childErrors.every(isServerResponse)) {
+          await raceAbort(deleteSessionRow(id, signal), signal).catch(() => false);
+          mark('rollback');
+        }
+        throw childErrors[0];
       }
       mark('insert children (parallel)');
 
       return buildSavedSession(session, sessionRow);
     } catch (err) {
-      if (sessionId) {
-        // Covers a session row whose insert outcome is unknown (timeout).
-        await settleWithin(deleteSessionRow(sessionId), ROLLBACK_TIMEOUT_MS, false);
-        mark('rollback');
-      }
       if (signal.aborted || err instanceof AbortedError) {
         throw mapTimeoutError(err);
       }

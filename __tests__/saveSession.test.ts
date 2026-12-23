@@ -150,19 +150,34 @@ describe('workoutService.saveSession (B4)', () => {
     expect(mockDb.sessions.size).toBe(0);
   });
 
-  it('gives up after the timeout with a friendly TIMEOUT error', async () => {
+  it('gives up after the timeout with a friendly TIMEOUT error and sends no rollback', async () => {
     mockDb.behavior = () => 'hang';
     const { error, rounds } = await settle(workoutService.saveSession(session));
     expect((error as AppError).code).toBe('TIMEOUT');
     expect((error as AppError).message).toMatch(/continua salvo no aparelho/);
-    // 15s timeout + at most 5s waiting for the best-effort rollback.
-    expect(rounds * MOCK_RTT).toBeGreaterThanOrEqual(SAVE_SESSION_TIMEOUT_MS);
-    expect(rounds * MOCK_RTT).toBeLessThanOrEqual(SAVE_SESSION_TIMEOUT_MS + 5000 + MOCK_RTT);
+    expect(rounds * MOCK_RTT).toBe(SAVE_SESSION_TIMEOUT_MS);
+    // A late DELETE could remove the session of a successful retry.
+    expect(mockDb.calls).not.toContainEqual({ table: 'workout_sessions', op: 'delete' });
+  });
+
+  it('does not roll back when a child insert fails with a network error', async () => {
+    mockDb.behavior = (table, op, payload) =>
+      table === 'workout_session_feedback'
+        ? { error: { code: '', message: 'TypeError: Network request failed' } }
+        : mockDefaultBehavior(table, op, payload);
+    const { error } = await settle(workoutService.saveSession(session));
+    expect((error as AppError).code).toBe('NETWORK_ERROR');
+    expect(mockDb.calls).not.toContainEqual({ table: 'workout_sessions', op: 'delete' });
+    // The retry replaces the leftover session (23505 → delete → insert).
+    mockDb.behavior = null;
+    const retry = await settle(workoutService.saveSession(session));
+    expect(retry.value?.id).toBe(expectedId);
+    expect(mockDb.sessions.size).toBe(1);
+    expect(mockDb.children.filter(c => c.table === 'workout_session_weights')).toHaveLength(1);
   });
 
   it('a retry after a lost response does not duplicate the session', async () => {
-    // 1st attempt: the session row is committed but every response is lost,
-    // including the rollback delete.
+    // 1st attempt: the session row is committed but every response is lost.
     mockDb.behavior = (table, op, payload) => {
       if (table === 'workout_sessions' && op === 'insert') {
         mockDefaultBehavior(table, op, payload);

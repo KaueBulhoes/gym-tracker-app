@@ -31,22 +31,6 @@ export const raceAbort = <T>(promise: PromiseLike<T>, signal: AbortSignal): Prom
   });
 };
 
-/** Resolves with `promise` or with `fallback` after `ms`, whichever comes first. */
-export const settleWithin = <T>(promise: PromiseLike<T>, ms: number, fallback: T): Promise<T> =>
-  new Promise<T>(resolve => {
-    const timer = setTimeout(() => resolve(fallback), ms);
-    promise.then(
-      value => {
-        clearTimeout(timer);
-        resolve(value);
-      },
-      () => {
-        clearTimeout(timer);
-        resolve(fallback);
-      },
-    );
-  });
-
 /**
  * Dev-only step timer: `mark('insert session')` logs the time since the
  * previous mark and the total. No-op in release builds.
