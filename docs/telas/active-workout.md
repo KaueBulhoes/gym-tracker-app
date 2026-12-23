@@ -123,7 +123,7 @@ Executa um treino em tempo real. Vê o cronômetro total do treino (hh:mm:ss) no
 - "Cancelar", X, toque fora e voltar do Android descartam as edições (cópia local, como a carga). "Salvar" grava carga e observações juntas via `setActiveExerciseWeight(..., notes)`.
 - Com o accordion **aberto**:
   - a linha da série com observação mostra o ícone `information-outline` (ⓘ, cor primária) antes da carga, dentro do `SetWeight`. O `accessibilityLabel` do `SetRow` ganha ", com observação". Num conjugado, o ícone aparece se qualquer um dos dois exercícios tiver observação naquela série;
-  - no fim do accordion, o bloco `SetNotesList` (separado por uma linha) lista "ⓘ **Série 2:** próximo treino aumentar pra 25kg". Num conjugado, o rótulo vira "**Supino · Série 2:** …".
+  - no fim do accordion, o bloco `SetNotesList` (separado por uma linha) lista "ⓘ **Série 2:** próximo treino aumentar pra 25kg". Num conjugado, o rótulo vira "**Supino · Série 2:** …". Só aparecem séries que ainda existem no plano: se a ficha passou de 4 para 3 séries, a observação da série 4 fica guardada mas não é exibida (e é descartada ao salvar o modal, já que a série não existe mais).
 - Com o accordion fechado, nada aparece.
 - No próximo treino do mesmo plano + dia, as observações vêm pré-preenchidas junto com a carga (`buildInitialWeights`).
 

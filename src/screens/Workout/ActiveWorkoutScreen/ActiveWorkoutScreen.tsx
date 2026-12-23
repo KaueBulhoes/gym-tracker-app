@@ -635,7 +635,7 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
                                                 </SetRow>
                                             );
                                         })}
-                                        <SetNotesList items={buildSetNoteItems(group.exercises, activeWorkout?.exerciseWeights ?? {})} />
+                                        <SetNotesList items={buildSetNoteItems(group.exercises.map(ex => ({ id: ex.id, name: ex.name, totalSets: buildSetList(ex).length })), activeWorkout?.exerciseWeights ?? {})} />
                                     </ExerciseBody>
                                 )}
                             </ExerciseAccordion>

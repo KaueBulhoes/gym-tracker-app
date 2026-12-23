@@ -5,8 +5,11 @@ const weights: Record<string, ExerciseWeight> = {
   a: { exerciseId: 'a', exerciseName: 'Supino', uniform: true, weights: ['20'], notes: ['', 'aumentar pra 25', ''] },
   b: { exerciseId: 'b', exerciseName: 'Crucifixo', uniform: true, weights: ['10'] },
 };
-const single = [{ id: 'a', name: 'Supino' }];
-const pair = [{ id: 'a', name: 'Supino' }, { id: 'b', name: 'Crucifixo' }];
+const single = [{ id: 'a', name: 'Supino', totalSets: 3 }];
+const pair = [
+  { id: 'a', name: 'Supino', totalSets: 3 },
+  { id: 'b', name: 'Crucifixo', totalSets: 3 },
+];
 
 describe('groupSetHasNote', () => {
   it('flags only the sets that have a note', () => {
@@ -37,6 +40,15 @@ describe('buildSetNoteItems', () => {
       ['Supino', 1, 'aumentar pra 25'],
       ['Crucifixo', 0, 'segurar 2s'],
     ]);
+  });
+
+  it('hides notes of sets that no longer exist in the plan (4 -> 3 sets)', () => {
+    const stored: Record<string, ExerciseWeight> = {
+      a: { ...weights.a, notes: ['', 'ok', '', 'série removida'] },
+    };
+    const items = buildSetNoteItems([{ id: 'a', name: 'Supino', totalSets: 3 }], stored);
+    expect(items.map(i => i.setIndex)).toEqual([1]);
+    expect(stored.a.notes).toHaveLength(4);
   });
 
   it('returns nothing when there are no notes (old data)', () => {

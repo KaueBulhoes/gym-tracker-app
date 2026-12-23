@@ -19,7 +19,7 @@ const MonthlyTotalCard: React.FC<MonthlyTotalCardProps> = ({ label, value, expan
             $expanded={expanded}
             onPress={onPress}
             accessibilityRole="button"
-            accessibilityLabel="Exibir calendário de treinos do mês"
+            accessibilityLabel={expanded ? 'Ocultar calendário de treinos do mês' : 'Exibir calendário de treinos do mês'}
             accessibilityHint={`${label}: ${value}`}
             accessibilityState={{ expanded }}
         >

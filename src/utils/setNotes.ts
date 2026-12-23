@@ -20,9 +20,13 @@ export const groupSetHasNote = (
   setIndex: number,
 ): boolean => exercises.some(ex => noteAt(weights[ex.id], setIndex).length > 0);
 
-/** Flat list of the group's notes, ordered by exercise and then by set. */
+/**
+ * Flat list of the group's notes, ordered by exercise and then by set.
+ * Only sets that still exist (< totalSets) are listed; stored notes of
+ * removed sets are kept in the data but not shown.
+ */
 export const buildSetNoteItems = (
-  exercises: NoteExercise[],
+  exercises: (NoteExercise & { totalSets: number })[],
   weights: Record<string, ExerciseWeight>,
 ): SetNoteItem[] => {
   const isPair = exercises.length > 1;
@@ -30,7 +34,7 @@ export const buildSetNoteItems = (
   exercises.forEach(ex => {
     (weights[ex.id]?.notes ?? []).forEach((raw, setIndex) => {
       const text = raw.trim();
-      if (text.length > 0) {
+      if (text.length > 0 && setIndex < ex.totalSets) {
         items.push({
           key: `${ex.id}-${setIndex}`,
           setIndex,
