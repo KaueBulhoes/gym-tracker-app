@@ -58,10 +58,11 @@ A finalização é um fluxo de duas telas: o botão Finalizar pausa o cronômetr
 - Ao concluir na [tela de Feedback](feedback-treino.md), `buildSessionExerciseDurations` converte os tempos para `WorkoutSession.exerciseDurations` (por nome do exercício) e o `saveSession` grava em [workout_session_exercise_times](../banco/workout-session-exercise-times.md).
 - Exercícios sem tempo não geram linha.
 - Desmarcar um exercício concluído pede confirmação e descarta o tempo (F7). O modal de carga fecha sem salvar (F5).
+- Desmarcar **uma série** de um exercício concluído pede confirmação ("Desmarcar série?") e reabre o exercício: o tempo registrado volta a contar a partir do valor gravado (B3, 2026-12-23). Ver [ActiveWorkoutScreen](../telas/active-workout.md#desmarcar-série-de-exercício-concluído-b3-2026-12-23).
 
 | Camada | Arquivo | Descrição |
 |--------|---------|-----------|
-| Util | `src/utils/exerciseTimer.ts` | Cálculo por timestamp, pausa/retomada, registro/descarte, conversão para a sessão |
+| Util | `src/utils/exerciseTimer.ts` | Cálculo por timestamp, pausa/retomada, registro/descarte, reabertura (`reopenExerciseTiming`), conversão para a sessão |
 | Hook | `src/hooks/useExerciseTimer.ts` | Regras: abrir → inicia, fechar → zera, concluir → registra, treino pausado → pausa |
 | Componente | `src/screens/Workout/components/ExerciseTimerBadge/` | Exibição do mini-cronômetro |
 

@@ -77,7 +77,13 @@ Executa um treino em tempo real. Vê o cronômetro total do treino (hh:mm:ss) no
 ### Desmarcar exercício concluído (F7)
 - Tocar no checkbox de um exercício concluído abre o `ConfirmModal` "Desmarcar exercício?" ("As séries marcadas e o tempo registrado serão descartados.") com [Cancelar] [Desmarcar].
 - "Desmarcar" desmarca todas as séries e descarta o tempo registrado; se o accordion estiver aberto, o cronômetro recomeça do zero.
-- Marcar continua instantâneo. Desmarcar séries individuais continua sem modal (e mantém o tempo registrado).
+- Marcar continua instantâneo. Desmarcar uma série de um exercício **em andamento** continua sem modal. Para um exercício **concluído**, ver a seção B3 abaixo (desde 2026-12-23).
+
+### Desmarcar série de exercício concluído (B3, 2026-12-23)
+- Com o exercício concluído, tocar numa série marcada abre o `ConfirmModal` "Desmarcar série?" ("A série {n} de {nome} será desmarcada e o exercício volta a ficar em andamento.") com [Cancelar] [Desmarcar] (destrutivo). Estado da tela: `uncheckSet: { groupId, setIndex } | null`.
+- [Desmarcar] desmarca **só aquela série** (num conjugado, a série daquele índice nos dois exercícios). As outras séries continuam marcadas.
+- O tempo não é perdido: `useExerciseTimer.reopenGroup` transforma o tempo registrado num cronômetro em andamento com `accumulatedSeconds` igual ao tempo registrado (congelado se o treino estiver pausado) e remove o grupo de `exerciseDurations` (função pura `reopenExerciseTiming` em `src/utils/exerciseTimer.ts`). Remarcar a série conclui o exercício de novo e grava o tempo total.
+- Diferente do checkbox do exercício (F7), que continua descartando séries e tempo.
 
 | Recurso | Tipo | Descrição |
 |---------|------|-----------|
