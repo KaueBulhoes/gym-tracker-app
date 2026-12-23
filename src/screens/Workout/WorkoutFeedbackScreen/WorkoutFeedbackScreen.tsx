@@ -7,6 +7,7 @@ import Select, { type SelectItem } from '../../../components/Select';
 import { spacing } from '../../../constants';
 import { useDelayedFlag } from '../../../hooks/useDelayedFlag';
 import { useElapsedSeconds } from '../../../hooks/useElapsedSeconds';
+import { useKeyboardVisible } from '../../../hooks/useKeyboardVisible';
 import type { WorkoutFeedbackScreenProps } from '../../../navigation/types';
 import { useWorkoutStore } from '../../../stores/workoutStore';
 import type { WorkoutIntensity } from '../../../types/workout';
@@ -76,6 +77,8 @@ const WorkoutFeedbackScreen: React.FC<WorkoutFeedbackScreenProps> = ({ navigatio
   const error = useWorkoutStore((s) => s.error);
   const clearError = useWorkoutStore((s) => s.clearError);
   const elapsedSeconds = useElapsedSeconds();
+  // With the keyboard open the footer sits on top of it: no nav-bar inset gap.
+  const isKeyboardVisible = useKeyboardVisible();
 
   const [intensity, setIntensity] = useState<WorkoutIntensity | null>(null);
   const [difficultExercises, setDifficultExercises] = useState<string[]>([]);
@@ -235,7 +238,7 @@ const WorkoutFeedbackScreen: React.FC<WorkoutFeedbackScreenProps> = ({ navigatio
           </Content>
         </ScrollContent>
 
-        <Footer $bottomInset={insets.bottom}>
+        <Footer $bottomInset={isKeyboardVisible ? 0 : insets.bottom}>
           {error && !isSaving ? (
             <FooterError accessibilityLiveRegion="polite">{error}</FooterError>
           ) : null}
