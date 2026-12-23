@@ -34,7 +34,7 @@ const workout = (overrides: Partial<ActiveWorkout> = {}): ActiveWorkout => ({
   isPaused: false,
   completedSets: { a: [0], b: [], c: [0, 1] },
   exerciseWeights: {
-    a: { exerciseId: 'a', exerciseName: 'A', uniform: true, weights: ['20'], notes: ['subir'] },
+    a: { exerciseId: 'a', exerciseName: 'A', uniform: true, weights: ['20'], note: 'subir' },
   },
   activeGroupId: 'a',
   exerciseTimers: {
@@ -108,7 +108,7 @@ describe('finishActiveExercise / resetActiveExercise (F4)', () => {
     expect(next.rest).toEqual(workout().rest);
   });
 
-  it('reset unchecks only the active group and keeps weights and notes', () => {
+  it('reset unchecks only the active group and keeps weights and note', () => {
     useWorkoutStore.setState({ activeWorkout: workout({ exerciseDurations: { a: 10, b: 10, d: 50 } }) });
     useWorkoutStore.getState().resetActiveExercise(PAIR);
     const next = useWorkoutStore.getState().activeWorkout!;

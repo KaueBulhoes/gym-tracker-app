@@ -41,8 +41,8 @@ export type ExerciseWeight = {
   exerciseName: string;
   uniform: boolean;
   weights: string[];
-  /** One note per set ('' = no note). Absent in data saved before 2026-12-23. */
-  notes?: string[];
+  /** Free-text note of the exercise (trimmed). Omitted when there is none. */
+  note?: string;
 };
 
 export type WorkoutIntensity = 'light' | 'moderate' | 'intense';

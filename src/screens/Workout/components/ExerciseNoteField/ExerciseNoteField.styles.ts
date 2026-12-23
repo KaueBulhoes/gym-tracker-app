@@ -12,25 +12,22 @@ export const SectionTitle = styled.Text`
   color: ${({ theme }) => theme.colors.textSecondary};
 `;
 
-export const NoteRow = styled.View`
-  flex-direction: row;
-  align-items: center;
-  gap: ${spacing.sm}px;
-`;
-
-export const NoteLabel = styled.Text`
-  font-size: ${typography.caption.fontSize}px;
-  font-weight: ${typography.caption.fontWeight};
-  color: ${({ theme }) => theme.colors.textSecondary};
-  width: 55px;
-`;
-
-export const NoteInput = styled.TextInput`
-  flex: 1;
+export const NoteInput = styled.TextInput.attrs({
+  multiline: true,
+  textAlignVertical: 'top' as const,
+})`
+  min-height: 72px;
+  max-height: 140px;
   background-color: ${({ theme }) => theme.colors.backgroundInput};
   border-radius: ${spacing.buttonRadius}px;
   padding-horizontal: ${spacing.md}px;
   padding-vertical: ${spacing.sm}px;
   color: ${({ theme }) => theme.colors.text};
   font-size: ${typography.caption.fontSize}px;
+`;
+
+export const CharCount = styled.Text`
+  align-self: flex-end;
+  font-size: ${typography.caption.fontSize}px;
+  color: ${({ theme }) => theme.colors.neutral400};
 `;

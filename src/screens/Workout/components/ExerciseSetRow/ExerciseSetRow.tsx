@@ -12,7 +12,6 @@ interface ExerciseSetRowProps {
     weightLabel: string;
     /** Rest after this set in seconds (0 = none shown). */
     restSeconds: number;
-    hasNote: boolean;
     onPress: () => void;
 }
 
@@ -22,7 +21,6 @@ const ExerciseSetRow: React.FC<ExerciseSetRowProps> = ({
     checked,
     weightLabel,
     restSeconds,
-    hasNote,
     onPress,
 }) => {
     const { colors } = useTheme();
@@ -33,7 +31,7 @@ const ExerciseSetRow: React.FC<ExerciseSetRowProps> = ({
     return (
         <SetRow
             onPress={onPress}
-            accessibilityLabel={`Série ${setIndex + 1} x ${repsLabel}${restA11y}${hasNote ? ', com observação' : ''}`}
+            accessibilityLabel={`Série ${setIndex + 1} x ${repsLabel}${restA11y}`}
         >
             <SetCheckbox $checked={checked}>
                 {checked && (
@@ -53,10 +51,6 @@ const ExerciseSetRow: React.FC<ExerciseSetRowProps> = ({
                 {showRest ? ` ${restSeconds}s` : ''}
             </SetText>
             <SetWeight $checked={checked}>
-                {hasNote && (
-                    <MaterialCommunityIcons name="information-outline" size={13} color={colors.primary} />
-                )}
-                {hasNote ? ' ' : ''}
                 {weightLabel}
             </SetWeight>
         </SetRow>

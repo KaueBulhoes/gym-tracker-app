@@ -20,6 +20,7 @@ import {
   buildRest,
   normalizeStoredActiveWorkout,
 } from '../utils/workoutTimer';
+import { normalizeNote } from '../utils/exerciseNote';
 
 const ACTIVE_WORKOUT_STORAGE_KEY = '@gymtracker:active-workout';
 
@@ -72,15 +73,15 @@ interface WorkoutState {
   ) => boolean;
   /** F4: marks the missing sets of the active group and records its time. No-op if not active. */
   finishActiveExercise: (group: ProgressGroup) => void;
-  /** F4: unchecks the active group's sets and discards its time (keeps weights/notes). */
+  /** F4: unchecks the active group's sets and discards its time (keeps weights/note). */
   resetActiveExercise: (group: ProgressGroup) => void;
   setActiveExerciseWeight: (
     exerciseId: string,
     exerciseName: string,
     uniform: boolean,
     weights: string[],
-    /** Per-set notes; omitted/undefined = no notes. */
-    notes?: string[],
+    /** Exercise note; blank/undefined = no note (field omitted). */
+    note?: string,
   ) => void;
   pauseActiveWorkout: () => void;
   resumeActiveWorkout: () => void;
@@ -408,7 +409,7 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => {
       );
     },
 
-    setActiveExerciseWeight: (exerciseId, exerciseName, uniform, weights, notes) => {
+    setActiveExerciseWeight: (exerciseId, exerciseName, uniform, weights, note) => {
       set(state => {
         const current = state.activeWorkout;
         if (!current) {
@@ -422,7 +423,7 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => {
             exerciseName,
             uniform,
             weights,
-            ...(notes ? { notes } : {}),
+            ...(normalizeNote(note) ? { note: normalizeNote(note) } : {}),
           },
         };
 

@@ -19,6 +19,7 @@ import type {
   SessionRow,
   WeightRow,
 } from '../types/database';
+import { legacyNotesToNote, normalizeNote } from './exerciseNote';
 
 // ─── Profile ──────────────────────────────────────────
 
@@ -277,6 +278,10 @@ export const sessionToRow = (
   duration_seconds: session.durationSeconds,
 });
 
+/** `{ note }` when there is a note, `{}` otherwise (key omitted). */
+const withNote = (note: string | undefined): { note?: string } =>
+  note ? { note } : {};
+
 export const weightToRow = (
   weight: ExerciseWeight,
   sessionId: string,
@@ -285,10 +290,9 @@ export const weightToRow = (
   exercise_name: weight.exerciseName,
   uniform: weight.uniform,
   weights: weight.weights,
-  // Omitted (column stays null) when there is no note at all.
-  ...(weight.notes?.some(n => n.trim().length > 0)
-    ? { notes: weight.notes }
-    : {}),
+  // Omitted (column stays null) when there is no note. The deprecated
+  // `notes` column is never written.
+  ...withNote(normalizeNote(weight.note)),
 });
 
 export const exerciseTimeToRow = (
@@ -337,7 +341,9 @@ export const rowToSession = (
       exerciseName: w.exercise_name,
       uniform: w.uniform,
       weights: w.weights,
-      notes: w.notes ?? undefined,
+      // Falls back to the deprecated per-set notes (sessions saved
+      // between migrations 009 and 010).
+      ...withNote(normalizeNote(w.note) ?? legacyNotesToNote(w.notes)),
     })),
     feedback: feedbackRow ? rowToFeedback(feedbackRow) : null,
     exerciseDurations: row.workout_session_exercise_times?.map(t => ({

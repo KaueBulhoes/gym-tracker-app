@@ -56,9 +56,9 @@
 ### `startLastWorkout(): void`
 - **O que faz:** Marca o primeiro dia do último plano como `lastCompleted`
 
-### `setActiveExerciseWeight(exerciseId, exerciseName, uniform, weights, notes?): void`
+### `setActiveExerciseWeight(exerciseId, exerciseName, uniform, weights, note?): void`
 - Grava a carga do exercício no `activeWorkout.exerciseWeights` e no AsyncStorage.
-- Desde 2026-12-23 aceita `notes?: string[]` (uma observação por série, `''` = sem observação). Sem `notes` (ou `undefined`), o campo não é gravado. Chamada pelo "Salvar" do modal de carga e pelo pré-preenchimento a partir da última sessão do mesmo plano + dia.
+- Desde 2026-12-23 aceita `note?: string` (observação do exercício, texto único). É gravada com trim; vazia ou `undefined` = o campo não é gravado. (A primeira versão do mesmo dia usava `notes?: string[]` por série.) Chamada pelo "Salvar" do modal de carga e pelo pré-preenchimento a partir da última sessão do mesmo plano + dia.
 
 ### `updateExerciseTiming(updater): void`
 - **O que faz:** Atualiza `activeWorkout.exerciseTimers` e/ou `activeWorkout.exerciseDurations` a partir do estado atual e persiste no AsyncStorage. Não faz nada sem treino ativo
@@ -71,7 +71,7 @@
 - **Usada em:** `useBottomActions` ("Finalizar exercício" no rodapé da ActiveWorkoutScreen).
 
 ### `resetActiveExercise(group): void` (2026-12-23, F4)
-- **O que faz:** só se `group.id === activeGroupId`: desmarca as séries dos exercícios do grupo (`completedSets[id] = []`), remove o cronômetro, apaga o tempo registrado e zera `activeGroupId`. **Não** mexe em `exerciseWeights` (cargas e observações) nem nos outros exercícios. Função pura: `resetExerciseProgress`.
+- **O que faz:** só se `group.id === activeGroupId`: desmarca as séries dos exercícios do grupo (`completedSets[id] = []`), remove o cronômetro, apaga o tempo registrado e zera `activeGroupId`. **Não** mexe em `exerciseWeights` (cargas e observação) nem nos outros exercícios. Função pura: `resetExerciseProgress`.
 - **Usada em:** `useBottomActions` ("Zerar exercício").
 
 ### `toggleActiveExercise` — removida em 2026-12-23
@@ -107,7 +107,7 @@
 | `rest` | `{ endsAt: string; totalSeconds: number; minimized: boolean } \| null` | Descanso em andamento. `minimized` (F2) indica o descanso recolhido no header; payloads antigos sem o campo carregam como `false` |
 | `isPaused` | `boolean` | Treino pausado |
 | `completedSets` | `Record<string, number[]>` | Séries concluídas por exercício |
-| `exerciseWeights` | `Record<string, ExerciseWeight>` | Cargas por exercício. Desde 2026-12-23 cada `ExerciseWeight` pode ter `notes?: string[]` (observação por série). Payloads antigos sem `notes` carregam sem observações |
+| `exerciseWeights` | `Record<string, ExerciseWeight>` | Cargas por exercício. Desde 2026-12-23 cada `ExerciseWeight` pode ter `note?: string` (observação do exercício). Payloads com o formato antigo `notes: string[]` são convertidos na hidratação (`migrateStoredWeights`) |
 | `activeGroupId` | `string \| null` | Desde 2026-12-23 (F3): id do grupo (accordion) cujo play foi apertado; `null` = nenhum. Payloads antigos sem o campo (ou com valor que não é string) carregam como `null` |
 
 O campo `elapsedSeconds` (contador `+1/s`) foi removido. O store **não roda mais ticker**: o tempo é derivado pelas funções puras de `src/utils/workoutTimer.ts` (`computeElapsedSeconds`, `computeRestRemainingSeconds`), e os hooks `useElapsedSeconds`/`useRestTimer` re-renderizam a cada 1s e no `AppState` `active` (via `useClockTick`).

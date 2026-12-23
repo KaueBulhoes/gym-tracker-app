@@ -45,8 +45,8 @@ Executa um treino em tempo real. Vê o cronômetro total do treino (hh:mm:ss) no
 ## Componentes usados
 
 - `ActiveWorkoutHeader` (`src/screens/Workout/components/`) — header com voltar, cronômetro geral e caixinha do descanso minimizado (extraído em 2026-12-23)
-- `ExerciseAccordionItem` (`src/screens/Workout/components/`) — card accordion com play/✓, nome, séries/reps, mini-cronômetro, botão "Carga" e chevron; corpo com as séries e as observações (extraído em 2026-12-23)
-- `ExerciseSetRow` (`src/screens/Workout/components/`) — linha de série individual com checkbox, reps, descanso, ⓘ e carga
+- `ExerciseAccordionItem` (`src/screens/Workout/components/`) — card accordion com play/✓, nome, séries/reps, mini-cronômetro, botão "Carga" e chevron; corpo com as séries e a observação (extraído em 2026-12-23)
+- `ExerciseSetRow` (`src/screens/Workout/components/`) — linha de série individual com checkbox, reps, descanso e carga (o ⓘ por série saiu em 2026-12-23)
 - `WorkoutBottomControls` (`src/screens/Workout/components/`) — rodapé Pause / Finalizar / Zerar com subtítulo do alvo (F4)
 - `RestTimerModal` (`src/screens/Workout/components/`) — modal com contagem regressiva mm:ss, botão "Pular" e ícone de minimizar no canto superior direito; overlay cobre a status bar (`statusBarTranslucent`)
 - `RestHeaderBadge` (`src/screens/Workout/components/`) — caixinha com borda `primary` ao lado do cronômetro geral com o descanso minimizado
@@ -126,7 +126,7 @@ Executa um treino em tempo real. Vê o cronômetro total do treino (hh:mm:ss) no
 
 ## Atualização 2026-12-23 — teclado (B1)
 
-- O [modal de carga](../../src/screens/Workout/components/WeightModal/WeightModal.tsx) usa o `KeyboardAwareModal` (`KeyboardAvoidingView behavior="padding"` dentro do `Modal`). O `ModalCard` encolhe acima do teclado (`max-height: 100%` + `flex-shrink`) e o conteúdo fica num `CardScroll` (`ScrollView`, `keyboardShouldPersistTaps="handled"`): com "Cargas diferentes por série" dá para rolar até a última série e até "Salvar". O `CardScroll` aceita conteúdo extra (observações da série, F2).
+- O [modal de carga](../../src/screens/Workout/components/WeightModal/WeightModal.tsx) usa o `KeyboardAwareModal` (`KeyboardAvoidingView behavior="padding"` dentro do `Modal`). O `ModalCard` encolhe acima do teclado (`max-height: 100%` + `flex-shrink`) e o conteúdo fica num `CardScroll` (`ScrollView`, `keyboardShouldPersistTaps="handled"`): com "Cargas diferentes por série" dá para rolar até a última série e até "Salvar". O `CardScroll` aceita conteúdo extra (campo de observação, F2).
 
 ## Atualização 2026-12-23 — aviso de descanso com a tela bloqueada (B2)
 
@@ -135,22 +135,24 @@ Executa um treino em tempo real. Vê o cronômetro total do treino (hh:mm:ss) no
 
 ## Atualizações de 2026-12-23 (Lote A)
 
-### Observação por série (F2)
-- O modal de carga (`WeightModal`) ganhou, abaixo dos inputs de carga, a seção **"Observações"** com um campo de texto por série ("Série 1", "Série 2"…), opcional, até 120 caracteres (`SetNotesFields`, `accessibilityLabel` "Observação da série N").
-- Os campos aparecem com "Cargas diferentes por série" ligado ou desligado: a observação é sempre por série. Num conjugado, seguem a aba do exercício selecionado.
-- "Cancelar", X, toque fora e voltar do Android descartam as edições (cópia local, como a carga). "Salvar" grava carga e observações juntas via `setActiveExerciseWeight(..., notes)`.
-- Com o accordion **aberto**:
-  - a linha da série com observação mostra o ícone `information-outline` (ⓘ, cor primária) antes da carga, dentro do `SetWeight`. O `accessibilityLabel` do `SetRow` ganha ", com observação". Num conjugado, o ícone aparece se qualquer um dos dois exercícios tiver observação naquela série;
-  - no fim do accordion, o bloco `SetNotesList` (separado por uma linha) lista "ⓘ **Série 2:** próximo treino aumentar pra 25kg". Num conjugado, o rótulo vira "**Supino · Série 2:** …". Só aparecem séries que ainda existem no plano: se a ficha passou de 4 para 3 séries, a observação da série 4 fica guardada mas não é exibida (e é descartada ao salvar o modal, já que a série não existe mais).
+### Observação do exercício (F2)
+
+> Ajuste de 2026-12-23: a primeira versão tinha um campo por série (`SetNotesFields`, `SetNotesList`, ⓘ na linha da série). A pedido do usuário virou **um texto único por exercício**.
+
+- O modal de carga (`WeightModal`) tem, abaixo dos inputs de carga, o campo **"Observação"** (`ExerciseNoteField`): texto livre multilinha, opcional, até 300 caracteres, com contador "N/300", placeholder "Opcional. Ex.: próximo treino aumentar pra 25kg", `accessibilityLabel` "Observação do exercício".
+- O campo aparece com "Cargas diferentes por série" ligado ou desligado. Num conjugado, segue a aba do exercício selecionado (cada exercício tem a sua, como a carga).
+- Fica dentro do `CardScroll` do `KeyboardAwareModal`: com o teclado aberto, o card encolhe e rola até o campo e até "Salvar".
+- "Cancelar", X, toque fora e voltar do Android descartam as edições (cópia local, como a carga). "Salvar" grava carga e observação juntas via `setActiveExerciseWeight(..., note)`.
+- Com o accordion **aberto** e observação preenchida, o bloco `ExerciseNoteBlock` no fim do accordion (separado por uma linha) mostra "ⓘ próximo treino aumentar pra 25kg" (`information-outline`, cor primária). Num conjugado, uma linha por exercício com observação, prefixada com o nome: "ⓘ **Supino:** …". As linhas das séries não têm mais ícone.
 - Com o accordion fechado, nada aparece.
-- No próximo treino do mesmo plano + dia, as observações vêm pré-preenchidas junto com a carga (`buildInitialWeights`).
+- No próximo treino do mesmo plano + dia, a observação vem pré-preenchida junto com a carga (`buildInitialWeights`).
 
 | Recurso | Tipo | Descrição |
 |---------|------|-----------|
-| `SetNotesFields` | Componente | Campos de observação por série no modal de carga (`src/screens/Workout/components/SetNotesFields/`) |
-| `SetNotesList` | Componente | Bloco de observações no fim do accordion (`src/screens/Workout/components/SetNotesList/`) |
-| `utils/setNotes.ts` | Util | `groupSetHasNote`, `buildSetNoteItems` |
-| `utils/weightInputs.ts` | Util | Estado do modal com `notes`, `updateSetNote`, `MAX_SET_NOTE_LENGTH` |
+| `ExerciseNoteField` | Componente | Campo de observação no modal de carga (`src/screens/Workout/components/ExerciseNoteField/`) |
+| `ExerciseNoteBlock` | Componente | Bloco da observação no fim do accordion (`src/screens/Workout/components/ExerciseNoteBlock/`) |
+| `utils/exerciseNote.ts` | Util | `MAX_EXERCISE_NOTE_LENGTH`, `normalizeNote`, `legacyNotesToNote`, `migrateStoredWeights`, `buildExerciseNoteItems` |
+| `utils/weightInputs.ts` | Util | Estado do modal com `notes: Record<exerciseId, string>`, `updateExerciseNote` |
 
 ## Atualizações de 2026-12-23 (Lote B)
 
@@ -177,7 +179,7 @@ Split antes da feature (sem mudança de comportamento): a tela caiu de ~750 para
 |-------|---------------------|---------------------|
 | **Pause** (subtítulo "tudo") | Pausa/retoma tudo | Pausa/retoma tudo (não muda) |
 | **Finalizar** | Subtítulo "treino". Finaliza o dia e vai para a avaliação | Subtítulo "exercício". Marca as séries que faltam do ativo, grava o tempo e tira de ativo |
-| **Zerar** | Subtítulo "treino". Zera o dia inteiro | Subtítulo "exercício". Desmarca as séries do ativo, descarta o tempo e tira de ativo. Cargas, observações e outros exercícios ficam intactos |
+| **Zerar** | Subtítulo "treino". Zera o dia inteiro | Subtítulo "exercício". Desmarca as séries do ativo, descarta o tempo e tira de ativo. Cargas, observação e outros exercícios ficam intactos |
 
 - Finalizar e Zerar **sempre** pedem confirmação num único `ConfirmModal` parametrizado (`buildBottomActionConfirm`):
   - "Finalizar {exercício}?" / "As séries que faltam serão marcadas como feitas." [Finalizar exercício];

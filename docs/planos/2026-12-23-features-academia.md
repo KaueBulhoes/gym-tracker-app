@@ -46,6 +46,8 @@
 
 ## F2 — Observação por série
 
+> **Ajuste de 2026-12-23:** o usuário pediu um texto único por exercício em vez de um campo por série. Implementado em `fix/observacao-unica` (`ExerciseWeight.note`, coluna `note text`, migration 010). O texto abaixo descreve a primeira versão.
+
 **Objetivo:** anotar algo pontual sobre uma série (ex.: "próximo treino aumentar pra 25kg") e ver isso no próximo treino.
 
 **Regras:**

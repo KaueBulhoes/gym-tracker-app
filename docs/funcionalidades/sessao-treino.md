@@ -40,7 +40,7 @@ A finalização é um fluxo de duas telas: o botão Finalizar pausa o cronômetr
 
 - `id`, `planId`, `dayName`
 - `startedAt`, `finishedAt`, `durationSeconds`
-- `exerciseWeights[]` — carga por exercício (uniforme ou por série) e, desde 2026-12-23, `notes?: string[]` com a observação por série
+- `exerciseWeights[]` — carga por exercício (uniforme ou por série) e, desde 2026-12-23, `note?: string` com a observação do exercício
 - `lastCompleted` é atualizado automaticamente ao finalizar e, ao abrir o app, vem da sessão mais recente salva no Supabase (`loadSessions`). Antes de 2026-12-21 ele só existia em memória: depois de reiniciar o app (ou em outro aparelho) o "próximo treino" voltava para o primeiro dia e o "Último treino" mostrava "-"
 
 ## Persistência local
@@ -60,7 +60,7 @@ A finalização é um fluxo de duas telas: o botão Finalizar pausa o cronômetr
 - Salvar (desde 2026-12-23, B4): no máximo 2 idas e voltas (sessão → filhos em paralelo), timeout de 15s com mensagem amigável; rollback só em erro de banco num filho. Depois de 3s salvando, a tela de feedback mostra "Salvando… a conexão está lenta, aguarde.". Em erro, o treino continua no aparelho e o retry não duplica a sessão.
 - ~~Desmarcar um exercício concluído pede confirmação e descarta o tempo (F7).~~ Removido em 2026-12-23 junto com o checkbox do exercício; o equivalente é "Zerar exercício" (F4). O modal de carga fecha sem salvar (F5).
 - Desmarcar **uma série** de um exercício concluído pede confirmação ("Desmarcar série?") e reabre o exercício: o tempo registrado volta a contar a partir do valor gravado (B3, 2026-12-23). Ver [ActiveWorkoutScreen](../telas/active-workout.md#desmarcar-série-de-exercício-concluído-b3-2026-12-23). Com o play (F3): o reaberto vira o ativo se nenhum outro estiver ativo; senão fica com o tempo pausado.
-- Rodapé (F4, 2026-12-23): com exercício ativo, "Finalizar" marca as séries que faltam e grava o tempo; "Zerar" desmarca as séries e descarta o tempo dele (mantém cargas e observações). Sem ativo, agem no dia. Os dois sempre confirmam; "Pause" é global.
+- Rodapé (F4, 2026-12-23): com exercício ativo, "Finalizar" marca as séries que faltam e grava o tempo; "Zerar" desmarca as séries e descarta o tempo dele (mantém cargas e observação). Sem ativo, agem no dia. Os dois sempre confirmam; "Pause" é global.
 
 | Camada | Arquivo | Descrição |
 |--------|---------|-----------|
@@ -85,20 +85,22 @@ A finalização é um fluxo de duas telas: o botão Finalizar pausa o cronômetr
 - Decisão da lib: [ADR-003](../decisoes/adr-003-notificacoes.md). Service: [notificationService](../api/notification-service.md).
 - **Tela bloqueada (B2, 2026-12-23):** alarme exato garantido no Android 13+ (`USE_EXACT_ALARM`, [ADR-004](../decisoes/adr-004-alarme-exato.md)); a notificação é da categoria alarme e acende a tela. No primeiro descanso de cada treino, se notificação, canal, alarme exato ou bateria impedirem o aviso, o modal de descanso mostra um aviso com "Ajustar" (dispensável por treino).
 
-## Observação por série (2026-12-23, Lote A — F2)
+## Observação do exercício (2026-12-23, Lote A — F2)
 
-- O usuário anota algo pontual sobre uma série (ex.: "próximo treino aumentar pra 25kg") no modal de carga, na seção "Observações" (um campo por série, até 120 caracteres). Num conjugado, cada exercício tem as suas, como a carga.
-- Na tela de treino, com o accordion aberto, a série com observação mostra ⓘ e o fim do accordion lista as observações. Ver [ActiveWorkoutScreen](../telas/active-workout.md#observação-por-série-f2).
-- **Durante o treino:** `ExerciseWeight.notes` fica no `activeWorkout.exerciseWeights` (AsyncStorage). Fechar e reabrir o app mantém as observações.
-- **Ao finalizar:** vai para a coluna `notes text[]` de [workout_session_weights](../banco/workout-session-weights.md) (migration 009). Todas vazias = `null`.
+> Ajuste de 2026-12-23: começou como uma observação por série (`notes: string[]`, migration 009) e virou **um texto único por exercício** (`note`, migration 010).
+
+- O usuário anota algo sobre o exercício (ex.: "próximo treino aumentar pra 25kg") no modal de carga, no campo "Observação" (multilinha, até 300 caracteres). Num conjugado, cada exercício tem a sua, como a carga.
+- Na tela de treino, com o accordion aberto, o fim do accordion mostra ⓘ + a observação. Ver [ActiveWorkoutScreen](../telas/active-workout.md#observação-do-exercício-f2).
+- **Durante o treino:** `ExerciseWeight.note` fica no `activeWorkout.exerciseWeights` (AsyncStorage). Fechar e reabrir o app mantém a observação. Treino ativo salvo no formato antigo (`notes: string[]`) é convertido ao carregar (observações não vazias, uma por linha).
+- **Ao finalizar:** vai para a coluna `note text` de [workout_session_weights](../banco/workout-session-weights.md) (migration 010). Vazia = `null`. A coluna `notes` (009) está depreciada e não é mais gravada.
 - **Observação sem carga:** o "Salvar" do modal grava uma entrada para cada exercício do grupo, mesmo com a carga vazia (`weights = [""]`). Essa entrada vira linha em `workout_session_weights`, então a observação não se perde.
-- **Próximo treino do mesmo plano + dia:** carga e observações vêm pré-preenchidas da última sessão (`buildInitialWeights`). O usuário edita ou apaga no modal.
-- Sessões antigas, sem `notes`, carregam normalmente.
+- **Próximo treino do mesmo plano + dia:** carga e observação vêm pré-preenchidas da última sessão (`buildInitialWeights`). O usuário edita ou apaga no modal.
+- Sessões salvas com `notes` (entre a 009 e a 010) carregam com as observações unidas em `note`. Sessões antigas, sem nenhuma das colunas, carregam normalmente.
 
 | Camada | Arquivo | Descrição |
 |--------|---------|-----------|
-| Util | `src/utils/weightInputs.ts` | Estado editável do modal (cargas + observações) e conversão para `ExerciseWeight` |
-| Util | `src/utils/setNotes.ts` | Quais séries têm observação e lista para o accordion |
-| Componente | `src/screens/Workout/components/SetNotesFields/` | Campos no modal de carga |
-| Componente | `src/screens/Workout/components/SetNotesList/` | Bloco no fim do accordion |
-| Mapper | `src/utils/caseMapper.ts` | `weightToRow` / `rowToSession` com `notes` |
+| Util | `src/utils/weightInputs.ts` | Estado editável do modal (cargas + observação) e conversão para `ExerciseWeight` |
+| Util | `src/utils/exerciseNote.ts` | Normalização, conversão do formato antigo e itens do bloco do accordion |
+| Componente | `src/screens/Workout/components/ExerciseNoteField/` | Campo no modal de carga |
+| Componente | `src/screens/Workout/components/ExerciseNoteBlock/` | Bloco no fim do accordion |
+| Mapper | `src/utils/caseMapper.ts` | `weightToRow` / `rowToSession` com `note` (fallback para `notes`) |
