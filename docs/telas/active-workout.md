@@ -128,4 +128,4 @@ Executa um treino em tempo real. Vê o cronômetro total do treino (hh:mm:ss) no
 ## Atualização 2026-12-23 — aviso de descanso com a tela bloqueada (B2)
 
 - No primeiro descanso de cada treino, o `RestTimerModal` pode mostrar o `RestAlertNotice` (abaixo de "Pular"): uma mensagem curta, por exemplo "Para vibrar com a tela bloqueada, permita notificações.", um botão "Ajustar" (`accessibilityLabel="Ajustar configurações do aviso de descanso"`) que abre a tela certa do Android e um "X" (`accessibilityLabel="Dispensar aviso neste treino"`).
-- Não bloqueia: o descanso, "Pular" e minimizar continuam iguais. Dispensado, só volta no próximo treino. Lógica em `useRestAlertHealth` / [notificationService](../api/notification-service.md#atualização-2026-12-23--vibrar-com-a-tela-bloqueada-b2).
+- Não bloqueia: o descanso, "Pular" e minimizar continuam iguais. Dispensado ("X") ou ajustado ("Ajustar"), só volta no próximo treino. O "X" no aviso de bateria vale para sempre (até reinstalar). Lógica em `useRestAlertHealth` / [notificationService](../api/notification-service.md#atualização-2026-12-23--vibrar-com-a-tela-bloqueada-b2).

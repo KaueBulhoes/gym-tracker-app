@@ -1,21 +1,24 @@
 import { useCallback, useEffect, useState } from 'react';
 import { checkRestAlertHealth, openRestAlertSettings } from '../services/restAlertHealth';
+import { dismissBatteryNotice } from '../services/restAlertNoticeStorage';
 import {
   REST_ALERT_ISSUE_MESSAGES,
   shouldCheckRestAlertHealth,
   type RestAlertIssue,
 } from '../utils/restAlertHealth';
 
-// Workout (startedAt) whose notice was dismissed or found healthy. In memory:
-// the notice comes back on the next workout, not for good (B2).
+// Workout (startedAt) whose notice was dismissed, adjusted or found healthy.
+// In memory: notifications / channel / exact-alarm notices come back on the
+// next workout. The battery notice, once closed with "X", is stored for good
+// (restAlertNoticeStorage) because the optimization is on by default (B2).
 let settledWorkoutKey: string | null = null;
 
 interface RestAlertHealth {
   /** Notice text, or null when nothing should be shown. */
   message: string | null;
-  /** Opens the right settings screen; checks again on the next rest. */
+  /** Opens the right settings screen; checks again only on the next workout. */
   fix: () => void;
-  /** Hides the notice for the rest of this workout. */
+  /** Hides the notice for this workout (battery: for good). */
   dismiss: () => void;
 }
 
@@ -52,13 +55,17 @@ export const useRestAlertHealth = (
     if (issue) {
       openRestAlertSettings(issue);
     }
-    setIssue(null);
-  }, [issue]);
-
-  const dismiss = useCallback(() => {
     settledWorkoutKey = workoutKey;
     setIssue(null);
-  }, [workoutKey]);
+  }, [issue, workoutKey]);
+
+  const dismiss = useCallback(() => {
+    if (issue === 'battery') {
+      dismissBatteryNotice();
+    }
+    settledWorkoutKey = workoutKey;
+    setIssue(null);
+  }, [issue, workoutKey]);
 
   return {
     message: isRestActive && issue ? REST_ALERT_ISSUE_MESSAGES[issue] : null,

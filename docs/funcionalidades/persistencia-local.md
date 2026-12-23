@@ -16,6 +16,7 @@ O app usa persistência local no dispositivo para manter sessão de autenticaç�
 | Store   | `src/stores/themeStore.ts`   | Persiste modo de tema (`@gymtracker:theme-mode`)                                                             |
 | Store   | `src/stores/keepAwakeStore.ts` | Persiste preferência "manter tela ativa" (`@gymtracker:keep-awake`)                                        |
 | Service | `src/services/exactAlarmPrompt.ts` | Marca que o aviso de alarme exato já foi mostrado (`@gymtracker:exact-alarm-prompted`) |
+| Service | `src/services/restAlertNoticeStorage.ts` | Marca que o aviso de otimização de bateria do descanso foi dispensado (`@gymtracker:rest-battery-notice-dismissed`, 2026-12-23) |
 | Hook    | `src/hooks/useHomeStats.ts`  | Persiste seleção de cards de estatísticas da Home (`@gym_tracker/home_stats`)                                |
 | Hook    | `src/hooks/useWorkloadChartPrefs.ts` | Persiste exercício e período do gráfico de Evolução de Carga (`@gym_tracker/workload_chart`)         |
 
@@ -24,6 +25,7 @@ O app usa persistência local no dispositivo para manter sessão de autenticaç�
 - `@gymtracker:active-workout` — estado do treino ativo (timestamps de tempo, descanso, séries concluídas e cargas)
 - `@gymtracker:theme-mode` — preferência de tema (`dark` ou `light`)
 - `@gymtracker:keep-awake` — preferência de manter a tela ativa (`'1'` ou `'0'`)
+- `@gymtracker:rest-battery-notice-dismissed` — `'1'` depois que o usuário fechou com "X" o aviso "deixe o uso de bateria do app Sem restrições" no modal de descanso (2026-12-23, B2). Vale até reinstalar o app. Leitura e escrita com try/catch: falha de storage só faz o aviso voltar
 - `@gymtracker:exact-alarm-prompted` — `'1'` depois que o aviso de "Alarmes e lembretes" foi mostrado uma vez (2026-12-21, ver [notificationService](../api/notification-service.md#aviso-alarmes-e-lembretes-2026-12-21))
 - `@gym_tracker/home_stats` — cards de métricas escolhidos na Home
 - `@gym_tracker/workload_chart` — exercício e período (30/60/90d) do gráfico de Evolução de Carga

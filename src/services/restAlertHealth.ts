@@ -10,6 +10,7 @@ import {
   REST_END_CHANNEL,
   toExactAlarmSetting,
 } from './notificationSetup';
+import { isBatteryNoticeDismissed } from './restAlertNoticeStorage';
 
 /**
  * Reads the device state that decides if the rest alert can vibrate with the
@@ -24,16 +25,19 @@ export const checkRestAlertHealth = async (): Promise<RestAlertIssue | null> => 
       return notificationsAllowed ? null : 'notifications';
     }
     await ensureChannels();
-    const [settings, channelBlocked, batteryOptimized] = await Promise.all([
-      notifee.getNotificationSettings(),
-      notifee.isChannelBlocked(REST_END_CHANNEL),
-      notifee.isBatteryOptimizationEnabled(),
-    ]);
+    const [settings, channelBlocked, batteryOptimized, batteryNoticeDismissed] =
+      await Promise.all([
+        notifee.getNotificationSettings(),
+        notifee.isChannelBlocked(REST_END_CHANNEL),
+        notifee.isBatteryOptimizationEnabled(),
+        isBatteryNoticeDismissed(),
+      ]);
     return resolveRestAlertIssue({
       notificationsAllowed,
       channelBlocked,
       exactAlarm: toExactAlarmSetting(settings.android.alarm),
       batteryOptimized,
+      batteryNoticeDismissed,
     });
   } catch {
     return null;

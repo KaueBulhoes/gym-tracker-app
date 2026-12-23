@@ -29,7 +29,7 @@ Declarar `android.permission.USE_EXACT_ALARM` no `AndroidManifest.xml`, mantendo
 
 ## Ressalva: Play Store
 
-A política do Google Play restringe o `USE_EXACT_ALARM` a apps cuja função principal é alarme, timer ou calendário. Um timer de descanso entre séries é defensável, mas pode ser recusado na revisão. **Hoje o app é distribuído por APK próprio** (atualização in-app, [atualizacao-app](../funcionalidades/atualizacao-app.md)), então não há bloqueio. Se o app for publicado na Play Store:
+A política do Google Play restringe o `USE_EXACT_ALARM` a apps cuja função principal é alarme, timer ou calendário. Um timer de descanso entre séries é defensável, mas pode ser recusado na revisão. **Em 2026-12-23, o app é distribuído por APK próprio** (atualização in-app, [atualizacao-app](../funcionalidades/atualizacao-app.md)), então não há bloqueio. Se o app for publicado na Play Store:
 1. declarar o uso no formulário de permissões da Play Console, ou
 2. remover o `USE_EXACT_ALARM` e voltar a depender do `SCHEDULE_EXACT_ALARM` + aviso de saúde (que já leva o usuário para "Alarmes e lembretes").
 

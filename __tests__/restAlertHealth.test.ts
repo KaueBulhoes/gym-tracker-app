@@ -10,6 +10,7 @@ const healthy: RestAlertHealthInput = {
   channelBlocked: false,
   exactAlarm: 'enabled',
   batteryOptimized: false,
+  batteryNoticeDismissed: false,
 };
 
 describe('resolveRestAlertIssue (B2)', () => {
@@ -26,6 +27,7 @@ describe('resolveRestAlertIssue (B2)', () => {
         channelBlocked: true,
         exactAlarm: 'disabled',
         batteryOptimized: true,
+        batteryNoticeDismissed: false,
       }),
     ).toBe('notifications');
   });
@@ -34,6 +36,21 @@ describe('resolveRestAlertIssue (B2)', () => {
     expect(resolveRestAlertIssue({ ...healthy, channelBlocked: true, exactAlarm: 'disabled' })).toBe('channel');
     expect(resolveRestAlertIssue({ ...healthy, exactAlarm: 'disabled', batteryOptimized: true })).toBe('exactAlarm');
     expect(resolveRestAlertIssue({ ...healthy, batteryOptimized: true })).toBe('battery');
+  });
+
+  it('skips the battery notice for good once it was dismissed', () => {
+    expect(
+      resolveRestAlertIssue({ ...healthy, batteryOptimized: true, batteryNoticeDismissed: true }),
+    ).toBeNull();
+    // Other issues still show even after the battery notice was dismissed.
+    expect(
+      resolveRestAlertIssue({
+        ...healthy,
+        exactAlarm: 'disabled',
+        batteryOptimized: true,
+        batteryNoticeDismissed: true,
+      }),
+    ).toBe('exactAlarm');
   });
 
   it('has a PT-BR message for every issue', () => {

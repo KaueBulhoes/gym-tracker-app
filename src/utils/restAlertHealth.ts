@@ -12,6 +12,12 @@ export type RestAlertHealthInput = {
   exactAlarm: ExactAlarmSetting;
   /** App is subject to battery optimization (Android). */
   batteryOptimized: boolean;
+  /**
+   * The user closed the battery notice with "X" once. Battery optimization is
+   * on by default on most phones, so this one is not nagged again (stored
+   * until the app is reinstalled).
+   */
+  batteryNoticeDismissed: boolean;
 };
 
 export type RestAlertIssue = 'notifications' | 'channel' | 'exactAlarm' | 'battery';
@@ -27,7 +33,7 @@ export const resolveRestAlertIssue = (health: RestAlertHealthInput): RestAlertIs
   if (health.exactAlarm === 'disabled') {
     return 'exactAlarm';
   }
-  if (health.batteryOptimized) {
+  if (health.batteryOptimized && !health.batteryNoticeDismissed) {
     return 'battery';
   }
   return null;
