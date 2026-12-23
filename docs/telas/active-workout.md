@@ -114,3 +114,22 @@ Executa um treino em tempo real. Vê o cronômetro total do treino (hh:mm:ss) no
 | `useWorkoutStore.setActiveRestMinimized` | Store | Persiste `rest.minimized` |
 | `RestHeaderBadge` | Componente | Caixinha do descanso minimizado |
 | `src/utils/restDisplay.ts` | Utils | `formatRestClock`, `computeMinimizeOffset` (testados) |
+
+## Atualizações de 2026-12-23 (Lote A)
+
+### Observação por série (F2)
+- O modal de carga (`WeightModal`) ganhou, abaixo dos inputs de carga, a seção **"Observações"** com um campo de texto por série ("Série 1", "Série 2"…), opcional, até 120 caracteres (`SetNotesFields`, `accessibilityLabel` "Observação da série N").
+- Os campos aparecem com "Cargas diferentes por série" ligado ou desligado: a observação é sempre por série. Num conjugado, seguem a aba do exercício selecionado.
+- "Cancelar", X, toque fora e voltar do Android descartam as edições (cópia local, como a carga). "Salvar" grava carga e observações juntas via `setActiveExerciseWeight(..., notes)`.
+- Com o accordion **aberto**:
+  - a linha da série com observação mostra o ícone `information-outline` (ⓘ, cor primária) antes da carga, dentro do `SetWeight`. O `accessibilityLabel` do `SetRow` ganha ", com observação". Num conjugado, o ícone aparece se qualquer um dos dois exercícios tiver observação naquela série;
+  - no fim do accordion, o bloco `SetNotesList` (separado por uma linha) lista "ⓘ **Série 2:** próximo treino aumentar pra 25kg". Num conjugado, o rótulo vira "**Supino · Série 2:** …".
+- Com o accordion fechado, nada aparece.
+- No próximo treino do mesmo plano + dia, as observações vêm pré-preenchidas junto com a carga (`buildInitialWeights`).
+
+| Recurso | Tipo | Descrição |
+|---------|------|-----------|
+| `SetNotesFields` | Componente | Campos de observação por série no modal de carga (`src/screens/Workout/components/SetNotesFields/`) |
+| `SetNotesList` | Componente | Bloco de observações no fim do accordion (`src/screens/Workout/components/SetNotesList/`) |
+| `utils/setNotes.ts` | Util | `groupSetHasNote`, `buildSetNoteItems` |
+| `utils/weightInputs.ts` | Util | Estado do modal com `notes`, `updateSetNote`, `MAX_SET_NOTE_LENGTH` |

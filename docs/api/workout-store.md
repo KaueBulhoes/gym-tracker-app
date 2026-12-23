@@ -56,6 +56,10 @@
 ### `startLastWorkout(): void`
 - **O que faz:** Marca o primeiro dia do último plano como `lastCompleted`
 
+### `setActiveExerciseWeight(exerciseId, exerciseName, uniform, weights, notes?): void`
+- Grava a carga do exercício no `activeWorkout.exerciseWeights` e no AsyncStorage.
+- Desde 2026-12-23 aceita `notes?: string[]` (uma observação por série, `''` = sem observação). Sem `notes` (ou `undefined`), o campo não é gravado. Chamada pelo "Salvar" do modal de carga e pelo pré-preenchimento a partir da última sessão do mesmo plano + dia.
+
 ### `updateExerciseTiming(updater): void`
 - **O que faz:** Atualiza `activeWorkout.exerciseTimers` e/ou `activeWorkout.exerciseDurations` a partir do estado atual e persiste no AsyncStorage. Não faz nada sem treino ativo
 - **Usada em:** hook `useExerciseTimer` (cronômetro por exercício da [ActiveWorkoutScreen](../telas/active-workout.md)) — adicionada em 2026-12-21
@@ -90,7 +94,7 @@
 | `rest` | `{ endsAt: string; totalSeconds: number; minimized: boolean } \| null` | Descanso em andamento. `minimized` (F2) indica o descanso recolhido no header; payloads antigos sem o campo carregam como `false` |
 | `isPaused` | `boolean` | Treino pausado |
 | `completedSets` | `Record<string, number[]>` | Séries concluídas por exercício |
-| `exerciseWeights` | `Record<string, ExerciseWeight>` | Cargas por exercício |
+| `exerciseWeights` | `Record<string, ExerciseWeight>` | Cargas por exercício. Desde 2026-12-23 cada `ExerciseWeight` pode ter `notes?: string[]` (observação por série). Payloads antigos sem `notes` carregam sem observações |
 
 O campo `elapsedSeconds` (contador `+1/s`) foi removido. O store **não roda mais ticker**: o tempo é derivado pelas funções puras de `src/utils/workoutTimer.ts` (`computeElapsedSeconds`, `computeRestRemainingSeconds`), e os hooks `useElapsedSeconds`/`useRestTimer` re-renderizam a cada 1s e no `AppState` `active` (via `useClockTick`).
 

@@ -7,6 +7,7 @@ import {
     buildWeightInputs,
     numericOnly,
     toExerciseWeights,
+    updateSetNote,
     type WeightInputsState,
     type WeightModalExercise,
 } from '../../../../utils/weightInputs';
@@ -30,6 +31,7 @@ import {
     WeightSetRow,
     WeightUnit,
 } from './WeightModal.styles';
+import SetNotesFields from '../SetNotesFields';
 
 interface WeightModalProps {
     /** Group being edited. null hides the modal. */
@@ -41,7 +43,7 @@ interface WeightModalProps {
     onClose: () => void;
 }
 
-const EMPTY_STATE: WeightInputsState = { inputs: {}, different: {} };
+const EMPTY_STATE: WeightInputsState = { inputs: {}, different: {}, notes: {} };
 
 const WeightModal: React.FC<WeightModalProps> = ({
     groupKey,
@@ -72,6 +74,7 @@ const WeightModal: React.FC<WeightModalProps> = ({
         setState(prev => {
             const current = prev.inputs[active.id] ?? [];
             return {
+                ...prev,
                 different: { ...prev.different, [active.id]: value },
                 inputs: value
                     ? prev.inputs
@@ -161,6 +164,8 @@ const WeightModal: React.FC<WeightModalProps> = ({
                               renderInput(i, `Série ${i + 1}`, `Carga série ${i + 1}`),
                           )
                         : renderInput(0, 'Carga', 'Carga')}
+
+                    {active && <SetNotesFields notes={state.notes[active.id] ?? []} onChange={(i, text) => setState(prev => updateSetNote(prev, active.id, i, text))} />}
 
                     <ActionsRow>
                         <CancelButton onPress={onClose} accessibilityLabel="Cancelar sem salvar">

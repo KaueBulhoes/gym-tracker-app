@@ -75,6 +75,8 @@ export type WeightRow = {
   exercise_name: string;
   uniform: boolean;
   weights: string[];
+  /** Per-set notes (migration 009). Null/absent when there is no note. */
+  notes?: string[] | null;
   created_at: string;
 };
 

@@ -285,6 +285,10 @@ export const weightToRow = (
   exercise_name: weight.exerciseName,
   uniform: weight.uniform,
   weights: weight.weights,
+  // Omitted (column stays null) when there is no note at all.
+  ...(weight.notes?.some(n => n.trim().length > 0)
+    ? { notes: weight.notes }
+    : {}),
 });
 
 export const exerciseTimeToRow = (
@@ -333,6 +337,7 @@ export const rowToSession = (
       exerciseName: w.exercise_name,
       uniform: w.uniform,
       weights: w.weights,
+      notes: w.notes ?? undefined,
     })),
     feedback: feedbackRow ? rowToFeedback(feedbackRow) : null,
     exerciseDurations: row.workout_session_exercise_times?.map(t => ({
