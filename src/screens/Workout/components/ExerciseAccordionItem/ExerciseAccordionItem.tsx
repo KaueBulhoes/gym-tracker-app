@@ -10,13 +10,12 @@ import {
     buildGroupWeightLabel,
     getGroupName,
     isGroupSetCompleted,
-    toSetCountExercises,
     type ExerciseGroup,
 } from '../../../../utils/exerciseGroups';
-import { buildSetNoteItems, groupSetHasNote } from '../../../../utils/setNotes';
+import { buildExerciseNoteItems } from '../../../../utils/exerciseNote';
 import ExerciseSetRow from '../ExerciseSetRow';
 import ExerciseTimerBadge from '../ExerciseTimerBadge';
-import SetNotesList from '../SetNotesList';
+import ExerciseNoteBlock from '../ExerciseNoteBlock';
 import {
     ActiveLabel,
     DoneMark,
@@ -132,11 +131,10 @@ const ExerciseAccordionItem: React.FC<ExerciseAccordionItemProps> = ({
                             checked={isGroupSetCompleted(group, completedSets, set.index)}
                             weightLabel={buildGroupWeightLabel(group, exerciseWeights, set.index)}
                             restSeconds={setIdx === setList.length - 1 ? 0 : restSeconds}
-                            hasNote={groupSetHasNote(group.exercises, exerciseWeights, set.index)}
                             onPress={() => onToggleSet(set.index, setList.length)}
                         />
                     ))}
-                    <SetNotesList items={buildSetNoteItems(toSetCountExercises(group), exerciseWeights)} />
+                    <ExerciseNoteBlock items={buildExerciseNoteItems(group.exercises, exerciseWeights)} />
                 </ExerciseBody>
             )}
         </ExerciseAccordion>

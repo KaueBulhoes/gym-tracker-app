@@ -85,7 +85,7 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
 
     const groups = useMemo(() => buildGroups(exercises), [exercises]);
 
-    // Pre-fill weights (and notes) from the last session of this plan+day.
+    // Pre-fill weights (and note) from the last session of this plan+day.
     useEffect(() => {
         if (!activeWorkout || Object.keys(activeWorkout.exerciseWeights).length > 0) {
             return;
@@ -99,7 +99,7 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
                 weight.exerciseName,
                 weight.uniform,
                 weight.weights,
-                weight.notes,
+                weight.note,
             );
         });
     }, [
@@ -147,7 +147,7 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
 
     const saveWeight = (weights: ExerciseWeight[]) => {
         weights.forEach(w => {
-            setActiveExerciseWeight(w.exerciseId, w.exerciseName, w.uniform, w.weights, w.notes);
+            setActiveExerciseWeight(w.exerciseId, w.exerciseName, w.uniform, w.weights, w.note);
         });
         closeWeightModal();
     };

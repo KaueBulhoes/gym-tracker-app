@@ -148,7 +148,7 @@ export const buildGroupWeightLabel = (
   return `${values.map(v => v ?? '-').join(' + ')} kg`;
 };
 
-/** Exercises with their set counts, as the weight modal and notes list expect. */
+/** Exercises with their set counts, as the weight modal and bottom actions expect. */
 export const toSetCountExercises = (
   group: ExerciseGroup,
 ): { id: string; name: string; totalSets: number }[] =>
