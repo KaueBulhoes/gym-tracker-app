@@ -1,5 +1,5 @@
 import type { ActiveWorkout, ExerciseTimer, TimedGroup } from '../types/workout';
-import { getRecordedDuration, recordDuration } from './exerciseDurations';
+import { clearDuration, getRecordedDuration, recordDuration } from './exerciseDurations';
 import {
   computeExerciseSeconds,
   pauseExerciseTimer,
@@ -26,6 +26,12 @@ export type ActiveTimingPatch = Partial<
     'activeGroupId' | 'exerciseTimer' | 'exerciseTimers' | 'exerciseDurations' | 'completedSets'
   >
 >;
+
+/** Group with the set count of each exercise (needed to mark every set). */
+export type ProgressGroup = {
+  id: string;
+  exercises: { id: string; totalSets: number }[];
+};
 
 export type PlayState = 'idle' | 'active' | 'done';
 
@@ -141,6 +147,45 @@ export const reopenAfterUncheck = (
     now,
   );
   return { ...timersPatch(reopened.timers), exerciseDurations: reopened.durations };
+};
+
+const toTimed = (group: ProgressGroup): TimedGroup => ({
+  id: group.id,
+  exerciseIds: group.exercises.map(ex => ex.id),
+});
+
+/** F4 "Finalizar exercício": marks the missing sets and records the time. */
+export const finishExerciseProgress = (
+  workout: TimingSource & Pick<ActiveWorkout, 'completedSets'>,
+  group: ProgressGroup,
+  now: number,
+): ActiveTimingPatch => {
+  const completedSets = { ...workout.completedSets };
+  group.exercises.forEach(ex => {
+    completedSets[ex.id] = Array.from({ length: ex.totalSets }, (_, i) => i);
+  });
+  return { ...completeExerciseTiming(workout, toTimed(group), now), completedSets };
+};
+
+/**
+ * F4 "Zerar exercício": unchecks the group's sets and discards its time.
+ * Weights and notes are user data and stay untouched.
+ */
+export const resetExerciseProgress = (
+  workout: TimingSource & Pick<ActiveWorkout, 'completedSets'>,
+  group: ProgressGroup,
+): ActiveTimingPatch => {
+  const completedSets = { ...workout.completedSets };
+  const exerciseIds = group.exercises.map(ex => ex.id);
+  exerciseIds.forEach(id => {
+    completedSets[id] = [];
+  });
+  return {
+    completedSets,
+    activeGroupId: workout.activeGroupId === group.id ? null : workout.activeGroupId,
+    ...timersPatch(withoutTimer(readExerciseTimers(workout), group.id)),
+    exerciseDurations: clearDuration(workout.exerciseDurations ?? {}, exerciseIds),
+  };
 };
 
 export const getPlayState = (

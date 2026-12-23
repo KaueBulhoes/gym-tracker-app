@@ -9,7 +9,12 @@ import type {
 } from '../types/workout';
 import { AppError } from '../types/errors';
 import { workoutService } from '../services/workoutService';
-import type { ActiveTimingPatch } from '../utils/activeExercise';
+import {
+  finishExerciseProgress,
+  resetExerciseProgress,
+  type ActiveTimingPatch,
+  type ProgressGroup,
+} from '../utils/activeExercise';
 import {
   accumulateRunningSegment,
   buildRest,
@@ -65,6 +70,10 @@ interface WorkoutState {
     setIndex: number,
     totalSets: number,
   ) => boolean;
+  /** F4: marks the missing sets of the active group and records its time. No-op if not active. */
+  finishActiveExercise: (group: ProgressGroup) => void;
+  /** F4: unchecks the active group's sets and discards its time (keeps weights/notes). */
+  resetActiveExercise: (group: ProgressGroup) => void;
   setActiveExerciseWeight: (
     exerciseId: string,
     exerciseName: string,
@@ -383,6 +392,20 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => {
       });
 
       return completed;
+    },
+
+    finishActiveExercise: group => {
+      get().updateExerciseTiming(current =>
+        current.activeGroupId === group.id
+          ? finishExerciseProgress(current, group, Date.now())
+          : {},
+      );
+    },
+
+    resetActiveExercise: group => {
+      get().updateExerciseTiming(current =>
+        current.activeGroupId === group.id ? resetExerciseProgress(current, group) : {},
+      );
     },
 
     setActiveExerciseWeight: (exerciseId, exerciseName, uniform, weights, notes) => {

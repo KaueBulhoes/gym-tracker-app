@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from 'styled-components/native';
 import ConfirmModal from '../../../components/ConfirmModal';
 import { useActiveExercise } from '../../../hooks/useActiveExercise';
+import { useBottomActions } from '../../../hooks/useBottomActions';
 import { useElapsedSeconds } from '../../../hooks/useElapsedSeconds';
 import { useRestMinimizeTarget } from '../../../hooks/useRestMinimizeTarget';
 import { useRestTimer } from '../../../hooks/useRestTimer';
@@ -180,6 +181,14 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
         navigation.navigate('Home');
     };
 
+    const bottomActions = useBottomActions({
+        groups,
+        activeGroup: accordion.activeGroup,
+        dayName: currentDayName,
+        onFinishDay: handleFinish,
+        onResetDay: handleCancelWorkout,
+    });
+
     const weightModalGroup = groups.find(g => g.id === weightModalGroupId);
     const switchFromName = accordion.activeGroup ? getGroupName(accordion.activeGroup) : '';
     const switchToName = accordion.switchTarget ? getGroupName(accordion.switchTarget) : '';
@@ -230,9 +239,10 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
             <WorkoutBottomControls
                 bottomInset={insets.bottom}
                 isPaused={activeWorkout?.isPaused ?? false}
+                labels={bottomActions.labels}
                 onPauseResume={handlePauseResume}
-                onFinish={handleFinish}
-                onReset={handleCancelWorkout}
+                onFinish={bottomActions.requestFinish}
+                onReset={bottomActions.requestReset}
             />
 
             <RestTimerModal
@@ -268,6 +278,16 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
                 destructive
                 onConfirm={accordion.confirmUncheckSet}
                 onCancel={accordion.cancelUncheckSet}
+            />
+
+            <ConfirmModal
+                visible={bottomActions.confirmTexts !== null}
+                title={bottomActions.confirmTexts?.title ?? ''}
+                message={bottomActions.confirmTexts?.message}
+                confirmLabel={bottomActions.confirmTexts?.confirmLabel ?? ''}
+                destructive={bottomActions.confirmTexts?.destructive}
+                onConfirm={bottomActions.confirm}
+                onCancel={bottomActions.cancel}
             />
         </Container>
     );
