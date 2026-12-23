@@ -140,5 +140,7 @@ export const normalizeStoredActiveWorkout = (
     exerciseWeights: isRecord(raw.exerciseWeights)
       ? (raw.exerciseWeights as ActiveWorkout['exerciseWeights'])
       : {},
+    // Payloads saved before F3 (2026-12-23) have no active exercise.
+    activeGroupId: typeof raw.activeGroupId === 'string' ? raw.activeGroupId : null,
   };
 };

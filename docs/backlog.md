@@ -29,7 +29,7 @@
 - [x] F1 — Mini-cronômetro por exercício com persistência no banco (migration 007 pendente de execução no Supabase)
 - [x] F5 — Botão de fechar sem salvar no modal de carga
 - [x] F6 — Loaders e bloqueio de duplo envio nas ações assíncronas
-- [x] F7 — Confirmação ao desmarcar exercício concluído
+- [x] F7 — Confirmação ao desmarcar exercício concluído (substituído em 2026-12-23 pelo play + "Zerar exercício")
 - [x] F8 — Logo / ícone do app (Android adaptive icon + PNGs legados; iOS AppIcon)
 
 ## Melhorias do teste na academia (2026-12-21) — Lote B
@@ -42,3 +42,8 @@
 
 - [x] F1 — Calendário mensal de check-ins no card "Treinos no mês" da Home, com o nome do treino ao tocar/segurar no dia (2026-12-23)
 - [x] F2 — Observação por série no modal de carga, ícone ⓘ e bloco de observações no accordion, salva no Supabase e pré-preenchida no próximo treino do mesmo dia (2026-12-23; migration 009 pendente de execução no Supabase)
+
+## Melhorias do teste na academia (2026-12-23) — Lote B
+
+- [x] F3 — Botão de play no exercício no lugar do checkbox: accordion só consulta, um exercício ativo por vez (`activeGroupId` persistido), troca com confirmação, só o ativo conta tempo (2026-12-23)
+- [x] F4 — Rodapé Finalizar/Zerar age no exercício ativo ou no dia, sempre com confirmação; "Zerar" do dia agora confirma (2026-12-23)

@@ -71,3 +71,11 @@ O `rest` salvo em `@gymtracker:active-workout` ganhou o campo `minimized: boolea
 Cada `ExerciseWeight` salvo em `@gymtracker:active-workout` (`exerciseWeights[exerciseId]`) ganhou o campo **opcional** `notes?: string[]`: uma observação por série (`''` = sem observação).
 - Gravado pela action `setActiveExerciseWeight(..., notes)` a cada "Salvar" do modal de carga, e no pré-preenchimento a partir da última sessão do mesmo plano + dia.
 - Payloads antigos, sem `notes`, carregam normalmente (sem observações). Não há migração: o `normalizeStoredActiveWorkout` mantém o `exerciseWeights` como está e a UI trata `notes` ausente como vazio.
+
+## Atualização 2026-12-23 — exercício ativo (F3/F4)
+
+O objeto salvo em `@gymtracker:active-workout` ganhou o campo `activeGroupId: string | null`: o grupo (accordion) cujo play foi apertado.
+- Gravado pela action `updateExerciseTiming` (play, troca de exercício, conclusão, B3) e por `finishActiveExercise` / `resetActiveExercise` (rodapé, F4). Treino novo começa com `null`.
+- **Migração:** na hidratação, `normalizeStoredActiveWorkout` grava `activeGroupId = null` quando o campo falta ou não é string. Nenhum dado é perdido: os cronômetros antigos (que podiam correr vários ao mesmo tempo) são pausados com o tempo acumulado assim que a tela de treino abre (`useExerciseTimer` sincroniza "só o ativo corre") e o usuário retoma com o play.
+- `exerciseTimers` continua igual no formato, mas desde 2026-12-23 só o cronômetro do `activeGroupId` tem `resumedAt` preenchido; os outros ficam pausados.
+- "Zerar exercício" (F4) apaga `completedSets` do grupo, o cronômetro e o tempo registrado dele, mas **mantém** `exerciseWeights` (cargas e observações), que são dados inseridos pelo usuário.

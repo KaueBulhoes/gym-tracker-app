@@ -63,6 +63,19 @@
 ### `updateExerciseTiming(updater): void`
 - **O que faz:** Atualiza `activeWorkout.exerciseTimers` e/ou `activeWorkout.exerciseDurations` a partir do estado atual e persiste no AsyncStorage. Não faz nada sem treino ativo
 - **Usada em:** hook `useExerciseTimer` (cronômetro por exercício da [ActiveWorkoutScreen](../telas/active-workout.md)) — adicionada em 2026-12-21
+- **Desde 2026-12-23 (F3/F4):** o patch (`ActiveTimingPatch`, em `src/utils/activeExercise.ts`) também pode trazer `activeGroupId` e `completedSets`. Um patch vazio (`{}`) não altera o estado nem regrava o AsyncStorage.
+
+### `finishActiveExercise(group): void` (2026-12-23, F4)
+- **Parâmetro:** `ProgressGroup = { id, exercises: { id, totalSets }[] }` (o accordion; num conjugado, os dois exercícios).
+- **O que faz:** só se `group.id === activeGroupId`: marca todas as séries dos exercícios do grupo, grava o tempo do cronômetro em `exerciseDurations`, remove o cronômetro e zera `activeGroupId`. O descanso não é tocado. Persiste no AsyncStorage. Função pura: `finishExerciseProgress`.
+- **Usada em:** `useBottomActions` ("Finalizar exercício" no rodapé da ActiveWorkoutScreen).
+
+### `resetActiveExercise(group): void` (2026-12-23, F4)
+- **O que faz:** só se `group.id === activeGroupId`: desmarca as séries dos exercícios do grupo (`completedSets[id] = []`), remove o cronômetro, apaga o tempo registrado e zera `activeGroupId`. **Não** mexe em `exerciseWeights` (cargas e observações) nem nos outros exercícios. Função pura: `resetExerciseProgress`.
+- **Usada em:** `useBottomActions` ("Zerar exercício").
+
+### `toggleActiveExercise` — removida em 2026-12-23
+- Marcava/desmarcava todas as séries de um exercício pelo checkbox do header, que foi substituído pelo play (F3).
 
 ### `reset(): void`
 - **O que faz:** Limpa todo o estado (usado no sign out)
@@ -95,6 +108,7 @@
 | `isPaused` | `boolean` | Treino pausado |
 | `completedSets` | `Record<string, number[]>` | Séries concluídas por exercício |
 | `exerciseWeights` | `Record<string, ExerciseWeight>` | Cargas por exercício. Desde 2026-12-23 cada `ExerciseWeight` pode ter `notes?: string[]` (observação por série). Payloads antigos sem `notes` carregam sem observações |
+| `activeGroupId` | `string \| null` | Desde 2026-12-23 (F3): id do grupo (accordion) cujo play foi apertado; `null` = nenhum. Payloads antigos sem o campo (ou com valor que não é string) carregam como `null` |
 
 O campo `elapsedSeconds` (contador `+1/s`) foi removido. O store **não roda mais ticker**: o tempo é derivado pelas funções puras de `src/utils/workoutTimer.ts` (`computeElapsedSeconds`, `computeRestRemainingSeconds`), e os hooks `useElapsedSeconds`/`useRestTimer` re-renderizam a cada 1s e no `AppState` `active` (via `useClockTick`).
 
@@ -110,8 +124,8 @@ Campos opcionais no `ActiveWorkout` (opcionais para que treinos salvos antes con
 
 | Campo | Tipo | Descrição |
 |-------|------|-----------|
-| `exerciseTimers` | `Record<groupId, { groupId, accumulatedSeconds, resumedAt }>` | Cronômetros dos exercícios em andamento (vários ao mesmo tempo). Tempo = `accumulatedSeconds + (agora - resumedAt)`; `resumedAt = null` quando pausado |
+| `exerciseTimers` | `Record<groupId, { groupId, accumulatedSeconds, resumedAt }>` | Cronômetros dos exercícios em andamento. Desde 2026-12-23 (F3) **só o do `activeGroupId` corre**; os outros ficam pausados com o tempo acumulado (antes, vários corriam ao mesmo tempo). Tempo = `accumulatedSeconds + (agora - resumedAt)`; `resumedAt = null` quando pausado |
 | `exerciseTimer` | `{ groupId, accumulatedSeconds, resumedAt } \| null` | **Legado** (um cronômetro só). Lido por `readExerciseTimers` e convertido para `exerciseTimers`; zerado na próxima escrita |
 | `exerciseDurations` | `Record<exerciseId, number>` | Tempos registrados (segundos). Num par conjugado, os dois exercícios recebem o mesmo valor |
 
-Lógica pura em `src/utils/exerciseTimer.ts` (testes em `__tests__/exerciseTimer.test.ts`); regras no hook `src/hooks/useExerciseTimer.ts`. As actions `pauseActiveWorkout`/`resumeActiveWorkout` não mexem nesses campos: quem pausa/retoma o cronômetro do exercício é o hook.
+Lógica pura em `src/utils/exerciseTimer.ts` e `src/utils/exerciseDurations.ts` (testes em `__tests__/exerciseTimer.test.ts`) e, desde 2026-12-23, as regras do exercício ativo em `src/utils/activeExercise.ts` (`__tests__/activeExercise.test.ts`); regras no hook `src/hooks/useExerciseTimer.ts`. As actions `pauseActiveWorkout`/`resumeActiveWorkout` não mexem nesses campos: quem pausa/retoma o cronômetro do exercício é o hook.

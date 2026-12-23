@@ -1,6 +1,7 @@
-import type { ExerciseWeight } from '../src/types/workout';
+import type { ExerciseWeight, WorkoutSession } from '../src/types/workout';
 import {
   MAX_SET_NOTE_LENGTH,
+  buildInitialWeights,
   buildWeightInputs,
   hasAnyNote,
   toExerciseWeights,
@@ -106,5 +107,35 @@ describe('weightToRow notes', () => {
     const row = weightToRow({ ...base, weights: [''], notes: ['anotar'] }, 's1');
     expect(row.weights).toEqual(['']);
     expect(row.notes).toEqual(['anotar']);
+  });
+});
+
+describe('buildInitialWeights', () => {
+  const session: WorkoutSession = {
+    id: 's1',
+    planId: 'p1',
+    dayName: 'Push',
+    startedAt: '2026-12-22T10:00:00.000Z',
+    finishedAt: '2026-12-22T11:00:00.000Z',
+    durationSeconds: 3600,
+    feedback: null,
+    exerciseWeights: [
+      { exerciseId: 'old-id', exerciseName: 'Supino', uniform: true, weights: ['30'], notes: ['', 'subir'] },
+    ],
+  };
+
+  it('returns nothing without a previous session', () => {
+    expect(buildInitialWeights(undefined, [{ id: 'a', name: 'Supino' }])).toEqual([]);
+  });
+
+  it('matches by name and keeps weights and notes under the current id', () => {
+    expect(
+      buildInitialWeights(session, [
+        { id: 'a', name: 'Supino' },
+        { id: 'b', name: 'Crucifixo' },
+      ]),
+    ).toEqual([
+      { exerciseId: 'a', exerciseName: 'Supino', uniform: true, weights: ['30'], notes: ['', 'subir'] },
+    ]);
   });
 });

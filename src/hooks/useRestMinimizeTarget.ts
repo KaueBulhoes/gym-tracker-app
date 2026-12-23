@@ -4,7 +4,7 @@ import type { Point } from '../utils/restDisplay';
 
 /** Approximate half width of the minimized rest box. */
 const BADGE_HALF_WIDTH = 41;
-/** Must match REST_BADGE_GAP in ActiveWorkoutScreen.styles. */
+/** Must match REST_BADGE_GAP in ActiveWorkoutHeader.styles. */
 const BADGE_GAP = 8;
 
 interface RestMinimizeTarget {
