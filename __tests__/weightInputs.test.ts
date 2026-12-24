@@ -1,25 +1,24 @@
-import type { ExerciseWeight } from '../src/types/workout';
+import type { ExerciseWeight, WorkoutSession } from '../src/types/workout';
+import { MAX_EXERCISE_NOTE_LENGTH } from '../src/utils/exerciseNote';
 import {
-  MAX_SET_NOTE_LENGTH,
+  buildInitialWeights,
   buildWeightInputs,
-  hasAnyNote,
   toExerciseWeights,
-  updateSetNote,
+  updateExerciseNote,
   type WeightModalExercise,
 } from '../src/utils/weightInputs';
-import { weightToRow } from '../src/utils/caseMapper';
 
 const bench: WeightModalExercise = { id: 'a', name: 'Supino', totalSets: 3 };
 const fly: WeightModalExercise = { id: 'b', name: 'Crucifixo', totalSets: 2 };
 
 describe('buildWeightInputs', () => {
-  it('starts empty notes, one per set, when nothing is stored', () => {
+  it('starts with an empty note when nothing is stored', () => {
     const state = buildWeightInputs([bench], {});
-    expect(state.notes.a).toEqual(['', '', '']);
+    expect(state.notes.a).toBe('');
     expect(state.inputs.a).toEqual(['', '', '']);
   });
 
-  it('loads weights stored before notes existed (no notes field)', () => {
+  it('loads weights stored without a note', () => {
     const old: ExerciseWeight = {
       exerciseId: 'a',
       exerciseName: 'Supino',
@@ -28,83 +27,91 @@ describe('buildWeightInputs', () => {
     };
     const state = buildWeightInputs([bench], { a: old });
     expect(state.inputs.a).toEqual(['20', '20', '20']);
-    expect(state.notes.a).toEqual(['', '', '']);
+    expect(state.notes.a).toBe('');
   });
 
-  it('pads and cuts stored notes to the number of sets', () => {
+  it('loads each exercise note of a pair', () => {
     const stored: Record<string, ExerciseWeight> = {
-      a: { exerciseId: 'a', exerciseName: 'Supino', uniform: true, weights: ['20'], notes: ['x'] },
-      b: { exerciseId: 'b', exerciseName: 'Crucifixo', uniform: true, weights: [''], notes: ['1', '2', '3'] },
+      a: { exerciseId: 'a', exerciseName: 'Supino', uniform: true, weights: ['20'], note: 'subir' },
+      b: { exerciseId: 'b', exerciseName: 'Crucifixo', uniform: true, weights: [''] },
     };
     const state = buildWeightInputs([bench, fly], stored);
-    expect(state.notes.a).toEqual(['x', '', '']);
-    expect(state.notes.b).toEqual(['1', '2']);
+    expect(state.notes).toEqual({ a: 'subir', b: '' });
   });
 });
 
-describe('updateSetNote', () => {
-  it('changes only the given set and does not mutate the previous state', () => {
-    const state = buildWeightInputs([bench], {});
-    const next = updateSetNote(state, 'a', 1, 'aumentar pra 25');
-    expect(next.notes.a).toEqual(['', 'aumentar pra 25', '']);
-    expect(state.notes.a).toEqual(['', '', '']);
+describe('updateExerciseNote', () => {
+  it('changes only the given exercise and does not mutate the previous state', () => {
+    const state = buildWeightInputs([bench, fly], {});
+    const next = updateExerciseNote(state, 'a', 'aumentar pra 25');
+    expect(next.notes).toEqual({ a: 'aumentar pra 25', b: '' });
+    expect(state.notes.a).toBe('');
   });
 
   it('caps the note length', () => {
     const state = buildWeightInputs([bench], {});
-    const next = updateSetNote(state, 'a', 0, 'x'.repeat(200));
-    expect(next.notes.a[0]).toHaveLength(MAX_SET_NOTE_LENGTH);
+    const next = updateExerciseNote(state, 'a', 'x'.repeat(400));
+    expect(next.notes.a).toHaveLength(MAX_EXERCISE_NOTE_LENGTH);
   });
 });
 
 describe('toExerciseWeights', () => {
-  it('keeps notes per set even with uniform weights', () => {
-    const state = updateSetNote(buildWeightInputs([bench], {}), 'a', 1, ' aumentar pra 25 ');
+  it('saves the trimmed note, even without weight', () => {
+    const state = updateExerciseNote(buildWeightInputs([bench], {}), 'a', ' aumentar pra 25 ');
     const [weight] = toExerciseWeights([bench], state);
-    expect(weight.uniform).toBe(true);
     expect(weight.weights).toEqual(['']);
-    expect(weight.notes).toEqual(['', 'aumentar pra 25', '']);
+    expect(weight.note).toBe('aumentar pra 25');
   });
 
-  it('omits notes when every note is blank', () => {
-    const state = updateSetNote(buildWeightInputs([bench], {}), 'a', 0, '   ');
+  it('keeps line breaks inside the note', () => {
+    const state = updateExerciseNote(buildWeightInputs([bench], {}), 'a', 'linha 1\nlinha 2\n');
+    expect(toExerciseWeights([bench], state)[0].note).toBe('linha 1\nlinha 2');
+  });
+
+  it('omits the note when blank', () => {
+    const state = updateExerciseNote(buildWeightInputs([bench], {}), 'a', '   ');
     const [weight] = toExerciseWeights([bench], state);
-    expect(weight.notes).toBeUndefined();
+    expect('note' in weight).toBe(false);
   });
 
-  it('keeps each paired exercise notes separate', () => {
+  it('keeps each paired exercise note separate', () => {
     let state = buildWeightInputs([bench, fly], {});
-    state = updateSetNote(state, 'b', 0, 'segurar 2s');
+    state = updateExerciseNote(state, 'b', 'segurar 2s');
     const [a, b] = toExerciseWeights([bench, fly], state);
-    expect(a.notes).toBeUndefined();
-    expect(b.notes).toEqual(['segurar 2s', '']);
+    expect(a.note).toBeUndefined();
+    expect(b.note).toBe('segurar 2s');
   });
 });
 
-describe('hasAnyNote', () => {
-  it('detects non-blank notes', () => {
-    expect(hasAnyNote(undefined)).toBe(false);
-    expect(hasAnyNote(['', ' '])).toBe(false);
-    expect(hasAnyNote(['', 'ok'])).toBe(true);
-  });
-});
+describe('buildInitialWeights', () => {
+  const session: WorkoutSession = {
+    id: 's1',
+    planId: 'p1',
+    dayName: 'Push',
+    startedAt: '2026-12-22T10:00:00.000Z',
+    finishedAt: '2026-12-22T11:00:00.000Z',
+    durationSeconds: 3600,
+    feedback: null,
+    exerciseWeights: [
+      { exerciseId: 'old-id', exerciseName: 'Supino', uniform: true, weights: ['30'], note: 'subir' },
+      { exerciseId: 'old-2', exerciseName: 'Crucifixo', uniform: true, weights: ['10'] },
+    ],
+  };
 
-describe('weightToRow notes', () => {
-  const base: ExerciseWeight = { exerciseId: 'a', exerciseName: 'Supino', uniform: true, weights: ['20'] };
-
-  it('sends notes when there is at least one', () => {
-    const row = weightToRow({ ...base, notes: ['', 'aumentar pra 25', ''] }, 's1');
-    expect(row.notes).toEqual(['', 'aumentar pra 25', '']);
-  });
-
-  it('omits notes (column stays null) when there is none', () => {
-    expect('notes' in weightToRow(base, 's1')).toBe(false);
-    expect('notes' in weightToRow({ ...base, notes: ['', ''] }, 's1')).toBe(false);
+  it('returns nothing without a previous session', () => {
+    expect(buildInitialWeights(undefined, [{ id: 'a', name: 'Supino' }])).toEqual([]);
   });
 
-  it('sends a row with notes even without weight', () => {
-    const row = weightToRow({ ...base, weights: [''], notes: ['anotar'] }, 's1');
-    expect(row.weights).toEqual(['']);
-    expect(row.notes).toEqual(['anotar']);
+  it('matches by name and keeps weights and note under the current id', () => {
+    expect(
+      buildInitialWeights(session, [
+        { id: 'a', name: 'Supino' },
+        { id: 'b', name: 'Crucifixo' },
+        { id: 'c', name: 'Desenvolvimento' },
+      ]),
+    ).toEqual([
+      { exerciseId: 'a', exerciseName: 'Supino', uniform: true, weights: ['30'], note: 'subir' },
+      { exerciseId: 'b', exerciseName: 'Crucifixo', uniform: true, weights: ['10'] },
+    ]);
   });
 });

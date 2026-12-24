@@ -1,4 +1,5 @@
-import type { ExerciseDuration, ExerciseTimer } from '../types/workout';
+import type { ExerciseTimer, TimedGroup } from '../types/workout';
+import { clearDuration, getRecordedDuration } from './exerciseDurations';
 
 /**
  * Pure helpers for the per-exercise stopwatch.
@@ -102,56 +103,6 @@ export const withoutTimer = (
 };
 
 /**
- * A timer is kept when its accordion closes only if the exercise is in
- * progress (at least one set done). Otherwise closing it resets the time.
- */
-export const shouldKeepTimerOnClose = (completedSetCount: number): boolean =>
-  completedSetCount > 0;
-
-export const recordDuration = (
-  durations: Record<string, number>,
-  exerciseIds: string[],
-  seconds: number,
-): Record<string, number> => {
-  const next = { ...durations };
-  exerciseIds.forEach(id => {
-    next[id] = seconds;
-  });
-  return next;
-};
-
-export const clearDuration = (
-  durations: Record<string, number>,
-  exerciseIds: string[],
-): Record<string, number> => {
-  const next = { ...durations };
-  exerciseIds.forEach(id => {
-    delete next[id];
-  });
-  return next;
-};
-
-/**
- * Returns the recorded duration shared by a group, or null when none of the
- * group's exercises has a recorded time.
- */
-export const getRecordedDuration = (
-  durations: Record<string, number> | undefined,
-  exerciseIds: string[],
-): number | null => {
-  if (!durations) {
-    return null;
-  }
-  for (const id of exerciseIds) {
-    const value = durations[id];
-    if (typeof value === 'number') {
-      return value;
-    }
-  }
-  return null;
-};
-
-/**
  * Reopens a completed group (one of its sets was unchecked): the recorded
  * time turns back into a timer that continues from it, so no time is lost.
  * Without a recorded time the timer starts from zero; an existing timer is kept.
@@ -159,7 +110,7 @@ export const getRecordedDuration = (
 export const reopenExerciseTiming = (
   timers: Record<string, ExerciseTimer>,
   durations: Record<string, number>,
-  group: { id: string; exerciseIds: string[] },
+  group: TimedGroup,
   isPaused: boolean,
   now: number,
 ): { timers: Record<string, ExerciseTimer>; durations: Record<string, number> } => {
@@ -172,25 +123,6 @@ export const reopenExerciseTiming = (
     timers: { ...timers, [group.id]: timer },
     durations: clearDuration(durations, group.exerciseIds),
   };
-};
-
-/**
- * Converts the active workout durations (keyed by exercise id) into session
- * rows keyed by exercise name. Exercises without a recorded time are skipped.
- */
-export const buildSessionExerciseDurations = (
-  durations: Record<string, number> | undefined,
-  exercises: { id: string; name: string }[],
-): ExerciseDuration[] => {
-  if (!durations) {
-    return [];
-  }
-  return exercises
-    .filter(ex => typeof durations[ex.id] === 'number')
-    .map(ex => ({
-      exerciseName: ex.name,
-      durationSeconds: Math.max(0, Math.round(durations[ex.id])),
-    }));
 };
 
 export const formatExerciseTime = (totalSeconds: number): string => {

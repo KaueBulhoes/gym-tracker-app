@@ -41,8 +41,8 @@ export type ExerciseWeight = {
   exerciseName: string;
   uniform: boolean;
   weights: string[];
-  /** One note per set ('' = no note). Absent in data saved before 2026-12-23. */
-  notes?: string[];
+  /** Free-text note of the exercise (trimmed). Omitted when there is none. */
+  note?: string;
 };
 
 export type WorkoutIntensity = 'light' | 'moderate' | 'intense';
@@ -59,7 +59,7 @@ export type ExerciseDuration = {
 };
 
 /**
- * Per-exercise stopwatch (one accordion group at a time).
+ * Per-exercise stopwatch (one per accordion group; only the active one runs).
  * Time is derived from timestamps: accumulatedSeconds + (now - resumedAt).
  * resumedAt is null while paused.
  */
@@ -67,6 +67,12 @@ export type ExerciseTimer = {
   groupId: string;
   accumulatedSeconds: number;
   resumedAt: string | null;
+};
+
+/** Accordion group (single exercise or conjugated pair) as the timers see it. */
+export type TimedGroup = {
+  id: string;
+  exerciseIds: string[];
 };
 
 export type WorkoutSession = {
@@ -104,7 +110,9 @@ export type ActiveWorkout = {
   // Optional so active workouts persisted before these fields existed still load.
   /** @deprecated single-timer format (before 2026-12-21 v2); read via readExerciseTimers. */
   exerciseTimer?: ExerciseTimer | null;
-  /** Running/paused per-exercise timers, keyed by group id (one per exercise in progress). */
+  /** Per-exercise timers, keyed by group id. Only the active group's timer runs (F3). */
   exerciseTimers?: Record<string, ExerciseTimer>;
   exerciseDurations?: Record<string, number>;
+  /** Group whose play was pressed (F3, 2026-12-23); null = none. Missing in older payloads = null. */
+  activeGroupId: string | null;
 };

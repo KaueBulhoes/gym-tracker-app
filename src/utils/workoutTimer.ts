@@ -1,4 +1,5 @@
 import type { ActiveRest, ActiveWorkout } from '../types/workout';
+import { migrateStoredWeights } from './exerciseNote';
 
 type ElapsedSource = Pick<ActiveWorkout, 'accumulatedSeconds' | 'resumedAt'>;
 
@@ -137,8 +138,9 @@ export const normalizeStoredActiveWorkout = (
     completedSets: isRecord(raw.completedSets)
       ? (raw.completedSets as ActiveWorkout['completedSets'])
       : {},
-    exerciseWeights: isRecord(raw.exerciseWeights)
-      ? (raw.exerciseWeights as ActiveWorkout['exerciseWeights'])
-      : {},
+    // Converts the legacy per-set `notes` (2026-12-23) into the single `note`.
+    exerciseWeights: migrateStoredWeights(raw.exerciseWeights),
+    // Payloads saved before F3 (2026-12-23) have no active exercise.
+    activeGroupId: typeof raw.activeGroupId === 'string' ? raw.activeGroupId : null,
   };
 };

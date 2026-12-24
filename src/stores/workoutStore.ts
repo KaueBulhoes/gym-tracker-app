@@ -10,10 +10,17 @@ import type {
 import { AppError } from '../types/errors';
 import { workoutService } from '../services/workoutService';
 import {
+  finishExerciseProgress,
+  resetExerciseProgress,
+  type ActiveTimingPatch,
+  type ProgressGroup,
+} from '../utils/activeExercise';
+import {
   accumulateRunningSegment,
   buildRest,
   normalizeStoredActiveWorkout,
 } from '../utils/workoutTimer';
+import { normalizeNote } from '../utils/exerciseNote';
 
 const ACTIVE_WORKOUT_STORAGE_KEY = '@gymtracker:active-workout';
 
@@ -64,14 +71,17 @@ interface WorkoutState {
     setIndex: number,
     totalSets: number,
   ) => boolean;
-  toggleActiveExercise: (exerciseId: string, setIndexes: number[]) => void;
+  /** F4: marks the missing sets of the active group and records its time. No-op if not active. */
+  finishActiveExercise: (group: ProgressGroup) => void;
+  /** F4: unchecks the active group's sets and discards its time (keeps weights/note). */
+  resetActiveExercise: (group: ProgressGroup) => void;
   setActiveExerciseWeight: (
     exerciseId: string,
     exerciseName: string,
     uniform: boolean,
     weights: string[],
-    /** Per-set notes; omitted/undefined = no notes. */
-    notes?: string[],
+    /** Exercise note; blank/undefined = no note (field omitted). */
+    note?: string,
   ) => void;
   pauseActiveWorkout: () => void;
   resumeActiveWorkout: () => void;
@@ -82,7 +92,7 @@ interface WorkoutState {
   setActivePlan: (planId: string) => Promise<void>;
   renewPlan: (planId: string, days: number) => Promise<void>;
   dismissExpiry: (planId: string) => Promise<void>;
-  updateExerciseTiming: (updater: (current: ActiveWorkout) => ExerciseTimingPatch) => void;
+  updateExerciseTiming: (updater: (current: ActiveWorkout) => ActiveTimingPatch) => void;
 
   // Sync (local only)
   startDraft: (
@@ -101,10 +111,6 @@ interface WorkoutState {
   clearError: () => void;
   reset: () => void;
 }
-
-type ExerciseTimingPatch = Partial<
-  Pick<ActiveWorkout, 'exerciseTimer' | 'exerciseTimers' | 'exerciseDurations'>
->;
 
 const createEmptyDay = (name: string): WorkoutDay => ({
   name,
@@ -348,6 +354,7 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => {
         isPaused: false,
         completedSets: {},
         exerciseWeights: {},
+        activeGroupId: null,
       };
 
       set({ activeWorkout: created });
@@ -388,30 +395,21 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => {
       return completed;
     },
 
-    toggleActiveExercise: (exerciseId, setIndexes) => {
-      set(state => {
-        const current = state.activeWorkout;
-        if (!current) {
-          return state;
-        }
-
-        const doneSets = current.completedSets[exerciseId] ?? [];
-        const allDone = doneSets.length >= setIndexes.length;
-        const nextCompleted = {
-          ...current.completedSets,
-          [exerciseId]: allDone ? [] : [...setIndexes],
-        };
-        const next: ActiveWorkout = {
-          ...current,
-          completedSets: nextCompleted,
-        };
-
-        saveActiveWorkout(next).catch(() => undefined);
-        return { activeWorkout: next };
-      });
+    finishActiveExercise: group => {
+      get().updateExerciseTiming(current =>
+        current.activeGroupId === group.id
+          ? finishExerciseProgress(current, group, Date.now())
+          : {},
+      );
     },
 
-    setActiveExerciseWeight: (exerciseId, exerciseName, uniform, weights, notes) => {
+    resetActiveExercise: group => {
+      get().updateExerciseTiming(current =>
+        current.activeGroupId === group.id ? resetExerciseProgress(current, group) : {},
+      );
+    },
+
+    setActiveExerciseWeight: (exerciseId, exerciseName, uniform, weights, note) => {
       set(state => {
         const current = state.activeWorkout;
         if (!current) {
@@ -425,7 +423,7 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => {
             exerciseName,
             uniform,
             weights,
-            ...(notes ? { notes } : {}),
+            ...(normalizeNote(note) ? { note: normalizeNote(note) } : {}),
           },
         };
 
@@ -581,7 +579,11 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => {
           return state;
         }
 
-        const next: ActiveWorkout = { ...current, ...updater(current) };
+        const patch = updater(current);
+        if (Object.keys(patch).length === 0) {
+          return state;
+        }
+        const next: ActiveWorkout = { ...current, ...patch };
         saveActiveWorkout(next).catch(() => undefined);
         return { activeWorkout: next };
       });

@@ -1,16 +1,17 @@
 import {
   buildSessionExerciseDurations,
   clearDuration,
+  getRecordedDuration,
+  recordDuration,
+} from '../src/utils/exerciseDurations';
+import {
   computeExerciseSeconds,
   createExerciseTimer,
   formatExerciseTime,
-  getRecordedDuration,
   mapExerciseTimers,
   pauseExerciseTimer,
   readExerciseTimers,
-  shouldKeepTimerOnClose,
   withoutTimer,
-  recordDuration,
   resumeExerciseTimer,
   reopenExerciseTiming,
 } from '../src/utils/exerciseTimer';
@@ -126,11 +127,6 @@ describe('exerciseTimer', () => {
       const a = createExerciseTimer('a', false, T0);
       const legacy = createExerciseTimer('old', false, T0);
       expect(readExerciseTimers({ exerciseTimers: { a }, exerciseTimer: legacy })).toEqual({ a });
-    });
-
-    it('keeps a closed timer only when a set was done', () => {
-      expect(shouldKeepTimerOnClose(0)).toBe(false);
-      expect(shouldKeepTimerOnClose(1)).toBe(true);
     });
 
     it('pauses every timer and removes one without touching the others', () => {

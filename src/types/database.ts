@@ -75,7 +75,12 @@ export type WeightRow = {
   exercise_name: string;
   uniform: boolean;
   weights: string[];
-  /** Per-set notes (migration 009). Null/absent when there is no note. */
+  /** Exercise note (migration 010). Null/absent when there is no note. */
+  note?: string | null;
+  /**
+   * DEPRECATED per-set notes (migration 009). Only read as a fallback when
+   * `note` is null; never written. Will be dropped by a future migration.
+   */
   notes?: string[] | null;
   created_at: string;
 };

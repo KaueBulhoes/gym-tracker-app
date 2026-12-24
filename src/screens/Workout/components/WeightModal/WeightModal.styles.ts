@@ -4,7 +4,7 @@ import { spacing, typography } from '../../../../constants';
 /**
  * Card of the weight modal. It shrinks to the space left above the keyboard
  * (KeyboardAwareModal) and its content scrolls inside CardScroll, so long
- * content (one input per set, notes) never ends up behind the keyboard.
+ * content (one input per set, the note) never ends up behind the keyboard.
  */
 export const ModalCard = styled.View`
   width: 300px;
