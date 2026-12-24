@@ -200,3 +200,9 @@ Split antes da feature (sem mudança de comportamento): a tela caiu de ~750 para
 | `utils/bottomActions.ts` | Util | `getBottomActionMode`, `getBottomButtonLabels`, `buildBottomActionConfirm` (testados) |
 | `utils/exerciseGroups.ts` | Util | `buildGroups`, `buildSetList`, `buildGroupSetList`, labels de esquema e carga (testados) |
 | `useWorkoutStore.finishActiveExercise` / `resetActiveExercise` | Store | Ações do rodapé no modo exercício |
+
+## Atualização 2026-12-23: navegação sem duplicar a tela
+
+- O "Zerar" do dia volta para a Home com `navigation.popTo('Home')`. Com `navigate`, o React Navigation 7 empilhava uma Home nova e deixava esta tela montada embaixo.
+- O `RestTimerModal` só aparece na instância em foco (`useIsFocused`). Modais nativos aparecem por cima de qualquer tela.
+- A notificação de descanso abre a tela com `navigate(..., { pop: true })` ([useRestNotificationNavigation](../../src/hooks/useRestNotificationNavigation.ts)).

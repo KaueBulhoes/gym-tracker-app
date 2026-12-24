@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Platform, StatusBar, UIManager } from 'react-native';
+import { useIsFocused } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from 'styled-components/native';
 import ConfirmModal from '../../../components/ConfirmModal';
@@ -61,6 +62,7 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
     const { colors } = useTheme();
     const { planId, dayName } = route.params;
     const insets = useSafeAreaInsets();
+    const isFocused = useIsFocused();
 
     const plans = useWorkoutStore(state => state.plans);
     const sessions = useWorkoutStore(state => state.sessions);
@@ -178,7 +180,10 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
 
     const handleCancelWorkout = () => {
         cancelActiveWorkout();
-        navigation.navigate('Home');
+        // popTo goes back to the Home already in the stack. `navigate` would
+        // push a new Home (React Navigation 7) and keep this screen mounted
+        // underneath, duplicating it (and its rest modal) on the next workout.
+        navigation.popTo('Home');
     };
 
     const bottomActions = useBottomActions({
@@ -246,7 +251,9 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
             />
 
             <RestTimerModal
-                remainingSeconds={restSeconds}
+                // Native modals render above every screen: only the focused
+                // instance may show it.
+                remainingSeconds={isFocused ? restSeconds : 0}
                 isMinimized={isRestMinimized}
                 minimizeTarget={restTarget.target}
                 onSkip={skipRest}
