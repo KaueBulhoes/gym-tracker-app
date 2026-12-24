@@ -36,15 +36,21 @@ export const ActionsRow = styled.View`
   margin-top: ${spacing.xs}px;
 `;
 
+// Both buttons center their label on both axes: long labels (e.g.
+// "Finalizar exercício", "Começar Supino + Crucifixo") wrap to 2+ lines.
 export const CancelButton = styled.Pressable`
   flex: 1;
+  min-height: 48px;
   padding-vertical: ${spacing.sm}px;
+  padding-horizontal: ${spacing.sm}px;
   border-radius: ${spacing.buttonRadius}px;
   background-color: ${({ theme }) => theme.colors.backgroundHighlight};
   align-items: center;
+  justify-content: center;
 `;
 
 export const CancelButtonText = styled.Text`
+  text-align: center;
   font-size: ${typography.bodyBold.fontSize}px;
   font-weight: ${typography.bodyBold.fontWeight};
   color: ${({ theme }) => theme.colors.neutral300};
@@ -52,14 +58,18 @@ export const CancelButtonText = styled.Text`
 
 export const ConfirmButton = styled.Pressable<{ $destructive: boolean }>`
   flex: 1;
+  min-height: 48px;
   padding-vertical: ${spacing.sm}px;
+  padding-horizontal: ${spacing.sm}px;
   border-radius: ${spacing.buttonRadius}px;
   background-color: ${({ $destructive, theme }) =>
     $destructive ? theme.colors.error : theme.colors.primary};
   align-items: center;
+  justify-content: center;
 `;
 
 export const ConfirmButtonText = styled.Text<{ $destructive: boolean }>`
+  text-align: center;
   font-size: ${typography.bodyBold.fontSize}px;
   font-weight: ${typography.bodyBold.fontWeight};
   color: ${({ $destructive, theme }) =>
