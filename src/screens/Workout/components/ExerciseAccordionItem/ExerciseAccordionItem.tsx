@@ -17,7 +17,6 @@ import ExerciseSetRow from '../ExerciseSetRow';
 import ExerciseTimerBadge from '../ExerciseTimerBadge';
 import ExerciseNoteBlock from '../ExerciseNoteBlock';
 import {
-    ActiveLabel,
     DoneMark,
     ExerciseAccordion,
     ExerciseBody,
@@ -99,7 +98,6 @@ const ExerciseAccordionItem: React.FC<ExerciseAccordionItemProps> = ({
                 <ExerciseInfo>
                     <ExerciseName $done={done}>{groupName}</ExerciseName>
                     <ExerciseMetaRow>
-                        {active && <ActiveLabel>Em andamento</ActiveLabel>}
                         <ExerciseMeta>{buildGroupSchemeLabel(group)}</ExerciseMeta>
                         <ExerciseTimerBadge timer={timer} recordedSeconds={recordedSeconds} />
                     </ExerciseMetaRow>

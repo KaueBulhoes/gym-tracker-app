@@ -68,7 +68,7 @@ Enquanto a primeira carga dos planos não terminou (`useWorkoutStore.isPlansLoad
   - hoje: contorno de 2px (primário; em dia treinado, contorno na cor do texto);
   - dias futuros esmaecidos (opacidade 0,35);
   - rodapé "N dias treinados".
-- **Nome do treino** (`CheckInDay`, `src/screens/Home/components/CheckInDay/`): tocar num dia treinado mostra um balão acima do dia com o nome ("Push") por 2s; segurar (long press) mostra enquanto o dedo estiver no dia e some ao soltar. Mais de um treino no dia: "Push · Pull". Dia sem treino não faz nada. Nas colunas de domingo e sábado o balão alinha à borda para não sair do card.
+- **Nome do treino** (`CheckInDay`, `src/screens/Home/components/CheckInDay/`): tocar num dia treinado mostra um balão acima do dia com o nome ("Push") por 2s; segurar (long press) mostra enquanto o dedo estiver no dia e some ao soltar. Mais de um treino no dia: "Push · Pull". O mesmo treino repetido no dia aparece uma vez só. Dia sem treino não faz nada. Nas colunas de domingo e sábado o balão alinha à borda para não sair do card.
 - Acessibilidade: cada dia tem `accessibilityLabel` "23 de dezembro, treino Push" / "22 de dezembro, sem treino" (+ ", hoje").
 - **Regra do dia:** um dia é "treinado" se tem pelo menos uma sessão com `finishedAt` naquele dia, no **fuso local**. O contador do card usa a mesma função (`countSessionsInMonth`), então os dois batem quando há no máximo um treino por dia.
 - **Dados:** só `useWorkoutStore(s => s.sessions)`, já carregado na Home. Nenhuma query nova. Um treino finalizado agora entra no `sessions` pelo `finishWorkout` e aparece marcado ao voltar para a Home.

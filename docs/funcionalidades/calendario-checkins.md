@@ -25,7 +25,7 @@ O usuário acompanha a consistência no mês, no estilo dos apps de check-in de 
 - O contador do card usa `countSessionsInMonth` com a mesma regra. Antes de 2026-12-23 ele comparava strings ISO com o início do mês local convertido para UTC (`toISOString`). Na prática dava o mesmo resultado, mas agora as duas contas usam a mesma função.
 - Grade de semanas começando no domingo, com `null` nos dias fora do mês.
 - Navegação ‹ › opcional: volta para meses anteriores, não passa do mês atual. O balão fecha ao trocar de mês.
-- Balão: toque → 2s; long press → enquanto segura. Vários treinos no dia: nomes na ordem em que foram finalizados, separados por " · ".
+- Balão: toque → 2s; long press → enquanto segura. Vários treinos no dia: nomes na ordem em que foram finalizados, separados por " · ". O mesmo treino feito mais de uma vez no dia aparece uma vez só (desde 2026-12-23).
 - Hoje com contorno, futuro esmaecido, treinado com círculo na cor primária. Funciona nos temas claro e escuro (cores do tema: `primary`, `textInverse`, `text`, `background`).
 
 ## Persistência

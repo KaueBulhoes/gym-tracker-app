@@ -71,6 +71,16 @@ describe('groupSessionsByDay', () => {
     });
   });
 
+  it('shows each workout name once per day', () => {
+    const sessions = [
+      session('Pull', local(2026, 11, 23, 7)),
+      session('Pull', local(2026, 11, 23, 12)),
+      session('Push', local(2026, 11, 23, 15)),
+      session('Pull', local(2026, 11, 23, 19)),
+    ];
+    expect(groupSessionsByDay(sessions, 2026, 11)).toEqual({ 23: ['Pull', 'Push'] });
+  });
+
   it('uses the local day near midnight and at the month boundary', () => {
     const sessions = [
       session('Late', local(2026, 10, 30, 23, 59)),

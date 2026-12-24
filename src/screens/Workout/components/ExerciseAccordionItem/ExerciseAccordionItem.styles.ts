@@ -37,12 +37,6 @@ export const DoneMark = styled.View`
   margin-right: ${spacing.sm}px;
 `;
 
-export const ActiveLabel = styled.Text`
-  font-size: ${typography.caption.fontSize}px;
-  font-weight: ${typography.bodyBold.fontWeight};
-  color: ${({ theme }) => theme.colors.primary};
-`;
-
 export const ExerciseInfo = styled.View`
   flex: 1;
 `;

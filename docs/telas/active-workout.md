@@ -161,7 +161,7 @@ Split antes da feature (sem mudança de comportamento): a tela caiu de ~750 para
 ### Play no exercício (F3)
 - O checkbox do header do accordion virou um botão de play (`PlayButton`, 32×32, `hitSlop` 8):
   - **parado:** `play-circle-outline` (primária), `accessibilityLabel` "Iniciar {nome}";
-  - **ativo:** `play-circle` preenchido, rótulo "Em andamento" antes do esquema de séries e borda do card na cor primária (2px). `accessibilityLabel` "{nome} em andamento". Tocar só abre o accordion;
+  - **ativo:** `play-circle` preenchido e borda do card na cor primária (2px). `accessibilityLabel` "{nome} em andamento". Tocar só abre o accordion;
   - **concluído:** `check-circle` verde, não interativo (`DoneMark`), `accessibilityLabel` "{nome} concluído". O estado concluído continua vindo das séries.
 - **Abrir/fechar o accordion não mexe em cronômetro.** O usuário consulta qualquer accordion à vontade.
 - **Play sem nenhum ativo:** o exercício vira o ativo (`activeGroupId`), o cronômetro dele começa (ou continua do tempo que tinha) e o accordion abre. Não bloqueia: dá para abrir e fechar outros.
