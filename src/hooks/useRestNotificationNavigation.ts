@@ -38,9 +38,12 @@ export const useRestNotificationNavigation = (enabled: boolean): void => {
     if (navigationRef.getCurrentRoute()?.name === 'ActiveWorkout') {
       return;
     }
-    navigationRef.navigate('ActiveWorkout', {
-      planId: activeWorkout.planId,
-      dayName: activeWorkout.dayName,
-    });
+    // pop: go back to an ActiveWorkout already in the stack (e.g. under the
+    // feedback screen) instead of pushing a second one.
+    navigationRef.navigate(
+      'ActiveWorkout',
+      { planId: activeWorkout.planId, dayName: activeWorkout.dayName },
+      { pop: true },
+    );
   }, [activeWorkout, enabled, isHydrated, isNavReady, isPending]);
 };
