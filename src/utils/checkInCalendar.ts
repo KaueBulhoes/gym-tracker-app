@@ -70,7 +70,9 @@ export const groupSessionsByDay = (
   const byDay: Record<number, string[]> = {};
   inMonth.forEach(({ session, date }) => {
     const day = date.getDate();
-    byDay[day] = [...(byDay[day] ?? []), session.dayName];
+    const names = byDay[day] ?? [];
+    // The same workout done twice on one day shows its name once.
+    byDay[day] = names.includes(session.dayName) ? names : [...names, session.dayName];
   });
   return byDay;
 };
