@@ -21,19 +21,19 @@ import {
 } from '../../../utils/exerciseGroups';
 import { applySetOverride, getSetRest, toWeightModalExercises } from '../../../utils/setOverrides';
 import { formatClock } from '../../../utils/workoutTimer';
+import { computeWorkoutProgress, formatVolume } from '../../../utils/workoutProgress';
 import { buildInitialWeights } from '../../../utils/weightInputs';
 import ActiveWorkoutHeader from '../components/ActiveWorkoutHeader';
 import ExerciseAccordionItem from '../components/ExerciseAccordionItem';
 import RestTimerModal from '../components/RestTimerModal';
 import WeightModal from '../components/WeightModal';
 import WorkoutBottomControls from '../components/WorkoutBottomControls';
+import WorkoutStatsBar from '../components/WorkoutStatsBar';
 import {
     Container,
     Content,
-    DaySubtitle,
-    DayTitle,
+    ProgressSection,
     ScrollContent,
-    WorkoutMetaSection,
 } from './ActiveWorkoutScreen.styles';
 
 if (
@@ -94,6 +94,14 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
         [exercises, exerciseWeights],
     );
     const groups = useMemo(() => buildGroups(sessionExercises), [sessionExercises]);
+    const completedSets = useMemo(
+        () => activeWorkout?.completedSets ?? {},
+        [activeWorkout?.completedSets],
+    );
+    const progress = useMemo(
+        () => computeWorkoutProgress(sessionExercises, completedSets, exerciseWeights),
+        [completedSets, exerciseWeights, sessionExercises],
+    );
 
     // Pre-fill weights (and note) from the last session of this plan+day.
     useEffect(() => {
@@ -209,6 +217,8 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
 
             <ActiveWorkoutHeader
                 topInset={insets.top}
+                title={currentDayName}
+                description={workoutDescription}
                 elapsedLabel={formatClock(elapsedSeconds)}
                 showRestBadge={showRestBadge}
                 restSeconds={restSeconds}
@@ -217,12 +227,15 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
                 onClockLayout={restTarget.onLayout}
             />
 
-            <WorkoutMetaSection>
-                <DayTitle numberOfLines={1}>{currentDayName}</DayTitle>
-                {workoutDescription ? (
-                    <DaySubtitle>{workoutDescription}</DaySubtitle>
-                ) : null}
-            </WorkoutMetaSection>
+            <ProgressSection>
+                <WorkoutStatsBar
+                    compact
+                    items={[
+                        { label: 'Volume', value: formatVolume(progress.volumeKg) },
+                        { label: 'Séries', value: `${progress.completedSets}/${progress.totalSets}` },
+                    ]}
+                />
+            </ProgressSection>
 
             <ScrollContent showsVerticalScrollIndicator={false}>
                 <Content>
@@ -232,7 +245,7 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
                             group={group}
                             isExpanded={accordion.expandedGroup === group.id}
                             playState={accordion.playStateOf(group)}
-                            completedSets={activeWorkout?.completedSets ?? {}}
+                            completedSets={completedSets}
                             exerciseWeights={exerciseWeights}
                             restForSet={setIndex => restForSet(group, setIndex)}
                             timer={exerciseTimer.getTimer(group.id)}

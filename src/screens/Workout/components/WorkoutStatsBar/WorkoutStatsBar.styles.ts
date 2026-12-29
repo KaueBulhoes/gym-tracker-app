@@ -1,13 +1,13 @@
 import styled from 'styled-components/native';
 import { spacing, typography } from '../../../../constants';
 
-export const Bar = styled.View`
+export const Bar = styled.View<{ $compact: boolean }>`
   flex-direction: row;
   background-color: ${({ theme }) => theme.colors.backgroundElevated};
   border-radius: ${spacing.cardRadius}px;
   border-width: 1px;
   border-color: ${({ theme }) => theme.colors.neutral600};
-  padding-vertical: ${spacing.base}px;
+  padding-vertical: ${({ $compact }) => ($compact ? spacing.sm : spacing.base)}px;
 `;
 
 export const Item = styled.View<{ $divider: boolean }>`

@@ -5,6 +5,7 @@ import { useTheme } from 'styled-components/native';
 import RestHeaderBadge from '../RestHeaderBadge';
 import {
     BackButton,
+    ClockRow,
     Header,
     HeaderCenter,
     HeaderLeft,
@@ -13,10 +14,16 @@ import {
     RestBadgeGhost,
     RestBadgeSlot,
     TimerText,
+    WorkoutDescription,
+    WorkoutTitle,
 } from './ActiveWorkoutHeader.styles';
 
 interface ActiveWorkoutHeaderProps {
     topInset: number;
+    /** Workout day name. */
+    title: string;
+    /** Workout day description ('' = hidden). */
+    description: string;
     /** Formatted workout clock (hh:mm:ss). */
     elapsedLabel: string;
     /** Shows the minimized rest box next to the clock. */
@@ -30,6 +37,8 @@ interface ActiveWorkoutHeaderProps {
 
 const ActiveWorkoutHeader: React.FC<ActiveWorkoutHeaderProps> = ({
     topInset,
+    title,
+    description,
     elapsedLabel,
     showRestBadge,
     restSeconds,
@@ -49,26 +58,34 @@ const ActiveWorkoutHeader: React.FC<ActiveWorkoutHeaderProps> = ({
                 </HeaderLeft>
 
                 <HeaderCenter>
-                    {showRestBadge && (
-                        // Invisible twin of the rest box: keeps the workout
-                        // clock centered while the box sits on its right.
-                        <RestBadgeGhost pointerEvents="none" importantForAccessibility="no-hide-descendants">
-                            <RestHeaderBadge remainingSeconds={restSeconds} onPress={onExpandRest} />
-                        </RestBadgeGhost>
-                    )}
-                    <TimerText
-                        numberOfLines={1}
-                        adjustsFontSizeToFit
-                        minimumFontScale={0.6}
-                        onLayout={onClockLayout}
-                    >
-                        {elapsedLabel}
-                    </TimerText>
-                    {showRestBadge && (
-                        <RestBadgeSlot>
-                            <RestHeaderBadge remainingSeconds={restSeconds} onPress={onExpandRest} />
-                        </RestBadgeSlot>
-                    )}
+                    <WorkoutTitle numberOfLines={1} accessibilityRole="header">{title}</WorkoutTitle>
+                    {description ? (
+                        <WorkoutDescription numberOfLines={2}>{description}</WorkoutDescription>
+                    ) : null}
+
+                    <ClockRow>
+                        {showRestBadge && (
+                            // Invisible twin of the rest box: keeps the workout
+                            // clock centered while the box sits on its right.
+                            <RestBadgeGhost pointerEvents="none" importantForAccessibility="no-hide-descendants">
+                                <RestHeaderBadge remainingSeconds={restSeconds} onPress={onExpandRest} />
+                            </RestBadgeGhost>
+                        )}
+                        <TimerText
+                            numberOfLines={1}
+                            adjustsFontSizeToFit
+                            minimumFontScale={0.6}
+                            onLayout={onClockLayout}
+                            accessibilityLabel={`Tempo de treino ${elapsedLabel}`}
+                        >
+                            {elapsedLabel}
+                        </TimerText>
+                        {showRestBadge && (
+                            <RestBadgeSlot>
+                                <RestHeaderBadge remainingSeconds={restSeconds} onPress={onExpandRest} />
+                            </RestBadgeSlot>
+                        )}
+                    </ClockRow>
                 </HeaderCenter>
 
                 <HeaderRight />
