@@ -162,7 +162,8 @@ const TONE_TINT: Record<DayTone, string | null> = {
   running: 'rgba(34, 197, 94, 0.15)',
 };
 
-export const WorkoutAccordion = styled.Pressable<{ $tone: DayTone }>`
+/** Workout day card (no longer expands; the arrow opens WorkoutOverview, 2026-12-29). */
+export const WorkoutAccordion = styled.View<{ $tone: DayTone }>`
   background-color: ${({ theme }) => theme.colors.backgroundElevated};
   border-radius: ${spacing.cardRadius}px;
   border-width: 1px;
@@ -204,21 +205,15 @@ export const WorkoutAccordionTitle = styled.Text<{ $tone: DayTone }>`
   color: ${({ $tone, theme }) => toneColor($tone, theme, theme.colors.text)};
 `;
 
-/** Day description ("Costas, Deltoide Posterior e Bíceps"), below the name. */
-export const WorkoutAccordionDescription = styled.Text`
-  font-size: ${typography.caption.fontSize}px;
-  line-height: ${typography.caption.lineHeight}px;
-  font-weight: 500;
-  color: ${({ theme }) => theme.colors.text};
-  opacity: 0.8;
-  margin-top: ${spacing.xxs}px;
-`;
-
 export const WorkoutAccordionSubtitle = styled.Text`
   font-size: ${typography.small.fontSize}px;
   font-weight: ${typography.small.fontWeight};
   color: ${({ theme }) => theme.colors.textSecondary};
   margin-top: ${spacing.xxs}px;
+`;
+
+export const WorkoutOpenButton = styled.Pressable`
+  margin-right: -${spacing.xs}px;
 `;
 
 export const WorkoutAccordionRight = styled.View`
@@ -238,87 +233,6 @@ export const NextBadgeText = styled.Text`
   font-size: ${typography.small.fontSize}px;
   font-weight: ${typography.bodyBold.fontWeight};
   color: ${({ theme }) => theme.colors.primary};
-`;
-
-export const WorkoutAccordionBody = styled.View`
-  padding-horizontal: ${spacing.cardPadding}px;
-  padding-bottom: ${spacing.cardPadding}px;
-  border-top-width: 1px;
-  border-top-color: ${({ theme }) => theme.colors.neutral600};
-`;
-
-export const WorkoutDetailRow = styled.View`
-  flex-direction: row;
-  align-items: stretch;
-  margin-top: ${spacing.md}px;
-`;
-
-const CONJUGATED_RAIL_WIDTH = 10;
-
-export const WorkoutDetail = styled.View`
-  flex: 1;
-  flex-direction: row;
-  align-items: center;
-  gap: ${spacing.xs}px;
-`;
-
-export const WorkoutDetailColumns = styled.View`
-  flex: 1;
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  gap: ${spacing.sm}px;
-`;
-
-export const WorkoutDetailName = styled.Text`
-  flex-shrink: 1;
-  font-size: ${typography.caption.fontSize}px;
-  font-weight: ${typography.caption.fontWeight};
-  color: ${({ theme }) => theme.colors.textSecondary};
-`;
-
-export const WorkoutDetailScheme = styled.Text`
-  font-size: ${typography.caption.fontSize}px;
-  font-weight: ${typography.caption.fontWeight};
-  color: ${({ theme }) => theme.colors.textSecondary};
-`;
-
-/**
- * Bracket of a conjugated pair. It sits in the card's side padding, so the
- * icons stay aligned with the "Começar Treino" button.
- */
-export const ConjugatedRail = styled.View`
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: ${-(CONJUGATED_RAIL_WIDTH + spacing.xs)}px;
-  width: ${CONJUGATED_RAIL_WIDTH}px;
-`;
-
-export const ConjugatedSpacer = styled.View`
-  flex: 1;
-`;
-
-export const ConjugatedHookTop = styled.View`
-  flex: 1;
-  align-self: stretch;
-  border-style: dashed;
-  border-color: ${({ theme }) => theme.colors.secondary};
-  border-left-width: 2px;
-  border-top-width: 2px;
-  border-right-width: 0px;
-  border-bottom-width: 0px;
-`;
-
-export const ConjugatedHookBottom = styled.View`
-  flex: 1;
-  align-self: stretch;
-  border-style: dashed;
-  border-color: ${({ theme }) => theme.colors.secondary};
-  border-left-width: 2px;
-  border-bottom-width: 2px;
-  border-right-width: 0px;
-  border-top-width: 0px;
 `;
 
 export const WorkoutDetailText = styled.Text`

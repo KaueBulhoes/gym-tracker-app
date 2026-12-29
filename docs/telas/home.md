@@ -99,3 +99,11 @@ Enquanto a primeira carga dos planos não terminou (`useWorkoutStore.isPlansLoad
 - No dia em execução o play vira uma **seta →** (`arrow-right`, "Retomar {dia}"), indicando voltar para o treino.
 - Com cores diferentes, o "Próximo" amarelo volta a aparecer em outro dia enquanto um treino está em execução (antes ficava escondido para não destacar dois cards da mesma cor).
 - `RunningWorkoutBadge` agora verde e sem o ícone de relógio.
+
+## Card do dia sem accordion (2026-12-29)
+
+- O card de cada dia em "Meus Treinos" mostra só o **nome** e a **quantidade de exercícios** (a descrição saiu do card e foi para a [Visão do Treino](workout-overview.md)).
+- O card **não abre mais** como accordion e o meio dele não é clicável. Só dois pontos são tocáveis:
+  - **play / seta verde** à esquerda: começa ou retoma o treino (hook [`useStartWorkout`](../../src/hooks/useStartWorkout.ts), que também cuida do conflito com outro dia em andamento);
+  - **seta →** à direita (no lugar da seta ⌄ do accordion): abre a [Visão do Treino](workout-overview.md).
+- Saíram da Home a lista de exercícios expandida, a chave dos conjugados e os estilos `WorkoutAccordionBody`, `WorkoutDetail*`, `Conjugated*` e `WorkoutAccordionDescription`. `ActiveWorkoutConflictModal` foi para `src/components/`.

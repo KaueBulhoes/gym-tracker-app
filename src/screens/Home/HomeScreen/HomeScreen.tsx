@@ -10,7 +10,8 @@ import Card from '../../../components/Card';
 import Loader from '../../../components/Loader';
 import ProgressBar from '../../../components/ProgressBar';
 import { spacing } from '../../../constants';
-import ActiveWorkoutConflictModal from '../components/ActiveWorkoutConflictModal';
+import ActiveWorkoutConflictModal from '../../../components/ActiveWorkoutConflictModal';
+import { useStartWorkout } from '../../../hooks/useStartWorkout';
 import CheckInCalendar from '../components/CheckInCalendar';
 import MonthlyTotalCard from '../components/MonthlyTotalCard';
 import { countSessionsInMonth } from '../../../utils/checkInCalendar';
@@ -37,24 +38,14 @@ import {
   UserName,
   WelcomeText,
   WorkoutAccordion,
-  WorkoutAccordionBody,
   WorkoutAccordionHeader,
   WorkoutAccordionInfo,
   WorkoutAccordionLeft,
   WorkoutAccordionRight,
-  WorkoutAccordionDescription,
   WorkoutAccordionSubtitle,
   WorkoutAccordionTitle,
-  ConjugatedHookBottom,
-  ConjugatedHookTop,
-  ConjugatedRail,
-  ConjugatedSpacer,
-  WorkoutDetail,
-  WorkoutDetailColumns,
-  WorkoutDetailName,
-  WorkoutDetailRow,
-  WorkoutDetailScheme,
   WorkoutDetailText,
+  WorkoutOpenButton,
   WorkoutPlayButton,
   WorkoutList,
   ProfileMenuOverlay,
@@ -106,8 +97,6 @@ const HomeScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const plans = useWorkoutStore(state => state.plans);
   const lastCompleted = useWorkoutStore(state => state.lastCompleted);
-  const activeWorkout = useWorkoutStore(state => state.activeWorkout);
-  const cancelActiveWorkout = useWorkoutStore(state => state.cancelActiveWorkout);
   const profile = useProfileStore(state => state.profile);
   const sessions = useWorkoutStore(state => state.sessions);
   const isThemeLoaded = useThemeStore(state => state.isLoaded);
@@ -201,7 +190,6 @@ const HomeScreen: React.FC = () => {
     }
   };
 
-  const [expandedWorkout, setExpandedWorkout] = useState<string | null>(null);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
 
   const activePlan = plans.find(p => p.isActive) ?? null;
@@ -235,55 +223,7 @@ const HomeScreen: React.FC = () => {
     return allDays[(currentIndex + 1) % allDays.length];
   })();
 
-  const toggleWorkout = (key: string) => {
-    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-    setExpandedWorkout(prev => (prev === key ? null : key));
-  };
-
-  const openWorkout = (fallbackPlanId: string, fallbackDayName: string) => {
-    if (activeWorkout) {
-      navigation.navigate('ActiveWorkout', {
-        planId: activeWorkout.planId,
-        dayName: activeWorkout.dayName,
-      });
-      return;
-    }
-
-    navigation.navigate('ActiveWorkout', {
-      planId: fallbackPlanId,
-      dayName: fallbackDayName,
-    });
-  };
-
-  const [conflictDay, setConflictDay] = useState<{ planId: string; dayName: string } | null>(null);
-
-  const isActiveDay = (planId: string, dayName: string) =>
-    activeWorkout?.planId === planId && activeWorkout?.dayName === dayName;
-
-  const handleAccordionStart = (planId: string, dayName: string) => {
-    if (activeWorkout && !isActiveDay(planId, dayName)) {
-      setConflictDay({ planId, dayName });
-      return;
-    }
-    openWorkout(planId, dayName);
-  };
-
-  const handleConflictResume = () => {
-    setConflictDay(null);
-    if (activeWorkout) {
-      openWorkout(activeWorkout.planId, activeWorkout.dayName);
-    }
-  };
-
-  const handleConflictRestart = () => {
-    const target = conflictDay;
-    setConflictDay(null);
-    if (!target) {
-      return;
-    }
-    cancelActiveWorkout();
-    navigation.navigate('ActiveWorkout', target);
-  };
+  const { start: startWorkout, isActiveDay, conflictModal } = useStartWorkout();
 
   return (
     <Container>
@@ -392,21 +332,15 @@ const HomeScreen: React.FC = () => {
                     tone = 'next';
                   }
                   const toneIconColor = { default: colors.secondary, next: colors.primary, running: colors.success }[tone];
-                  const isExpanded = expandedWorkout === key;
                   const exerciseCount = day.exercises.length;
 
                   return (
-                    <WorkoutAccordion
-                      key={key}
-                      $tone={tone}
-                      onPress={() => toggleWorkout(key)}
-                      accessibilityLabel={day.name}
-                    >
+                    <WorkoutAccordion key={key} $tone={tone}>
                       <WorkoutAccordionHeader>
                         <WorkoutAccordionLeft>
                           <WorkoutPlayButton
                             $tone={tone}
-                            onPress={() => handleAccordionStart(day.planId, day.name)}
+                            onPress={() => startWorkout(day.planId, day.name)}
                             hitSlop={4}
                             accessibilityRole="button"
                             accessibilityLabel={isRunning ? `Retomar ${day.name}` : `Começar ${day.name}`}
@@ -422,9 +356,6 @@ const HomeScreen: React.FC = () => {
                             <WorkoutAccordionTitle $tone={tone}>
                               {day.name}
                             </WorkoutAccordionTitle>
-                            {day.description ? (
-                              <WorkoutAccordionDescription>{day.description}</WorkoutAccordionDescription>
-                            ) : null}
                             <WorkoutAccordionSubtitle>
                               {exerciseCount} {exerciseCount === 1 ? 'exercício' : 'exercícios'}
                             </WorkoutAccordionSubtitle>
@@ -433,57 +364,22 @@ const HomeScreen: React.FC = () => {
                         <WorkoutAccordionRight>
                           {isRunning && <RunningWorkoutBadge />}
                           {isNext && <NextBadge><NextBadgeText>Próximo</NextBadgeText></NextBadge>}
-                          <MaterialCommunityIcons
-                            name={isExpanded ? 'chevron-up' : 'chevron-down'}
-                            size={spacing.iconSize.md}
-                            color={colors.neutral400}
-                          />
+                          <WorkoutOpenButton
+                            onPress={() =>
+                              navigation.navigate('WorkoutOverview', { planId: day.planId, dayName: day.name })
+                            }
+                            hitSlop={8}
+                            accessibilityRole="button"
+                            accessibilityLabel={`Ver detalhes de ${day.name}`}
+                          >
+                            <MaterialCommunityIcons
+                              name="chevron-right"
+                              size={spacing.iconSize.lg}
+                              color={colors.neutral400}
+                            />
+                          </WorkoutOpenButton>
                         </WorkoutAccordionRight>
                       </WorkoutAccordionHeader>
-
-                      {isExpanded && (
-                        <WorkoutAccordionBody>
-                          {day.exercises.map((exercise, exIdx) => {
-                            const schemeLabel = exercise.fixedReps
-                              ? `${exercise.sets} x ${exercise.reps}`
-                              : (exercise.repSchemes ?? []).map(s => `${s.sets} x ${s.reps}`).join(' + ');
-                            const isConjugatedFirst = Boolean(exercise.conjugatedId);
-                            const isConjugatedSecond =
-                              exIdx > 0 && day.exercises[exIdx - 1]?.conjugatedId === exercise.id;
-                            return (
-                              <WorkoutDetailRow key={exercise.id}>
-                                <ConjugatedRail>
-                                  {isConjugatedFirst ? (
-                                    <>
-                                      <ConjugatedSpacer />
-                                      <ConjugatedHookTop />
-                                    </>
-                                  ) : null}
-                                  {isConjugatedSecond ? (
-                                    <>
-                                      <ConjugatedHookBottom />
-                                      <ConjugatedSpacer />
-                                    </>
-                                  ) : null}
-                                </ConjugatedRail>
-                                <WorkoutDetail>
-                                  <MaterialCommunityIcons
-                                    name="dumbbell"
-                                    size={16}
-                                    color={colors.textSecondary}
-                                  />
-                                  <WorkoutDetailColumns>
-                                    <WorkoutDetailName numberOfLines={1}>
-                                      {exercise.name}
-                                    </WorkoutDetailName>
-                                    <WorkoutDetailScheme>Séries: {schemeLabel}</WorkoutDetailScheme>
-                                  </WorkoutDetailColumns>
-                                </WorkoutDetail>
-                              </WorkoutDetailRow>
-                            );
-                          })}
-                        </WorkoutAccordionBody>
-                      )}
                     </WorkoutAccordion>
                   );
                 })}
@@ -594,13 +490,7 @@ const HomeScreen: React.FC = () => {
         </ProfileMenuOverlay>
       </Modal>
 
-      <ActiveWorkoutConflictModal
-        visible={conflictDay !== null}
-        activeDayName={activeWorkout?.dayName ?? ''}
-        onResume={handleConflictResume}
-        onRestart={handleConflictRestart}
-        onClose={() => setConflictDay(null)}
-      />
+      <ActiveWorkoutConflictModal {...conflictModal} />
     </Container>
   );
 };

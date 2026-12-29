@@ -1,5 +1,5 @@
 import styled from 'styled-components/native';
-import { spacing, typography } from '../../../../constants';
+import { spacing, typography } from '../../constants';
 
 export const Overlay = styled.Pressable`
   flex: 1;

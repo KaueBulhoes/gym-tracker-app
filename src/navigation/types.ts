@@ -16,6 +16,7 @@ export type AppStackParamList = {
   AddWorkoutExercises: { days: string[] };
   WorkoutDay: { day: string };
   ActiveWorkout: { planId: string; dayName: string };
+  WorkoutOverview: { planId: string; dayName: string };
   WorkoutFeedback: undefined;
   Statistics: undefined;
   Exercises: undefined;
@@ -54,6 +55,10 @@ export type WorkoutDayScreenProps = NativeStackScreenProps<
 export type ActiveWorkoutScreenProps = NativeStackScreenProps<
   AppStackParamList,
   'ActiveWorkout'
+>;
+export type WorkoutOverviewScreenProps = NativeStackScreenProps<
+  AppStackParamList,
+  'WorkoutOverview'
 >;
 export type WorkoutFeedbackScreenProps = NativeStackScreenProps<
   AppStackParamList,

@@ -14,7 +14,8 @@ App
 └── App (Stack)
     ├── Onboarding (rota inicial se perfil incompleto) → Home
     ├── Home
-    │   ├── Play do dia (accordion) → ActiveWorkout
+    │   ├── Play do dia (card) → ActiveWorkout
+    │   ├── Seta → do dia (card) → WorkoutOverview
     │   ├── Menu perfil → Settings (Configurações)
     │   ├── Menu perfil → WorkoutPlans (Fichas)
     │   ├── Menu perfil → Statistics (Estatísticas)
@@ -24,6 +25,7 @@ App
     ├── AddWorkoutPlan → AddWorkoutExercises
     ├── AddWorkoutExercises → WorkoutDay
     ├── WorkoutDay
+    ├── WorkoutOverview → ActiveWorkout (Iniciar Treino)
     ├── ActiveWorkout → WorkoutFeedback (ao finalizar)
     ├── WorkoutFeedback → Home (após salvar feedback)
     ├── Statistics
@@ -44,6 +46,7 @@ App
 | [Adicionar Exercícios](add-workout-exercises.md) | `src/screens/Workout/AddWorkoutExercisesScreen/` | workoutStore.saveDraft | workout_plans, workout_plan_days, workout_plan_exercises |
 | [Dia do Treino](workout-day.md) | `src/screens/Workout/WorkoutDayScreen/` | workoutStore.updateDraftDay | — |
 | [Treino Ativo](active-workout.md) | `src/screens/Workout/ActiveWorkoutScreen/` | workoutStore.pauseActiveWorkout | workout_sessions, workout_session_weights |
+| [Visão do Treino](workout-overview.md) | `src/screens/Workout/WorkoutOverviewScreen/` | useStartWorkout, workoutStore.sessions | workout_sessions (via store) |
 | [Feedback do Treino](workout-feedback.md) | `src/screens/Workout/WorkoutFeedbackScreen/` | workoutStore.finishWorkout | workout_sessions, workout_session_weights, workout_session_feedback |
 | [Onboarding](onboarding.md) | `src/screens/Onboarding/OnboardingScreen/` | profileStore.saveProfile | profiles |
 | [Configurações](settings.md) | `src/screens/Settings/SettingsScreen/` | profileStore, authStore | profiles, auth.users |
