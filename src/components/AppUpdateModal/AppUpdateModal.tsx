@@ -5,6 +5,7 @@ import { useAppUpdateCheck } from '../../hooks/useAppUpdateCheck';
 import { useAppUpdateStore } from '../../stores/appUpdateStore';
 import {
     ActionsRow,
+    Backdrop,
     ErrorText,
     LaterButton,
     LaterButtonText,
@@ -58,11 +59,15 @@ const AppUpdateModal: React.FC = () => {
             statusBarTranslucent
             onRequestClose={handleDismiss}
         >
-            <ModalOverlay
-                onPress={handleDismiss}
-                accessibilityLabel={isRequired ? undefined : 'Fechar aviso de atualização'}
-            >
-                <ModalCard onStartShouldSetResponder={() => true}>
+            <ModalOverlay>
+                {/* Backdrop behind the card (sibling, not parent): nothing in
+                    the card competes for touches, so the notes can scroll. */}
+                <Backdrop
+                    onPress={handleDismiss}
+                    disabled={isRequired}
+                    accessibilityLabel={isRequired ? undefined : 'Fechar aviso de atualização'}
+                />
+                <ModalCard>
                     <ModalTitle>
                         {isRequired ? 'Atualização obrigatória' : 'Nova versão disponível'}
                     </ModalTitle>
@@ -71,7 +76,11 @@ const AppUpdateModal: React.FC = () => {
                         {APP_RELEASE_CHANNEL === 'dev' ? ' (dev)' : ''}
                     </VersionText>
                     {release.notes ? (
-                        <NotesScroll>
+                        <NotesScroll
+                            nestedScrollEnabled
+                            persistentScrollbar
+                            showsVerticalScrollIndicator
+                        >
                             <ModalMessage>{release.notes}</ModalMessage>
                         </NotesScroll>
                     ) : null}

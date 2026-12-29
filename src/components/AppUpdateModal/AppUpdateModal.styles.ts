@@ -1,7 +1,7 @@
 import styled from 'styled-components/native';
 import { spacing, typography } from '../../constants';
 
-export const ModalOverlay = styled.Pressable`
+export const ModalOverlay = styled.View`
   flex: 1;
   justify-content: center;
   align-items: center;
@@ -9,9 +9,20 @@ export const ModalOverlay = styled.Pressable`
   background-color: ${({ theme }) => theme.colors.overlay};
 `;
 
+/** Tappable dim area behind the card ("Agora não" by tapping outside). */
+export const Backdrop = styled.Pressable`
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+`;
+
+/** Fits the screen; when the notes are long only they scroll. */
 export const ModalCard = styled.View`
   width: 100%;
   max-width: 340px;
+  max-height: 100%;
   background-color: ${({ theme }) => theme.colors.backgroundElevated};
   border-radius: ${spacing.cardRadius}px;
   padding: ${spacing.xl}px;
@@ -39,7 +50,9 @@ export const ModalMessage = styled.Text`
 `;
 
 export const NotesScroll = styled.ScrollView`
-  max-height: 180px;
+  max-height: 220px;
+  flex-grow: 0;
+  flex-shrink: 1;
 `;
 
 export const ErrorText = styled.Text`

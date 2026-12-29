@@ -5,7 +5,7 @@
 
 ## O que faz
 
-O app suporta dois temas (escuro e claro) com toggle persistente. O usuário troca pelo menu do perfil na Home (item "Light Mode" / "Dark Mode"). A escolha fica salva em AsyncStorage e é recarregada no startup. O tema escolhido também propaga para a UI nativa do sistema (StatusBar, `Appearance.setColorScheme`).
+O app suporta dois temas (escuro e claro) com toggle persistente. O usuário troca em Configurações → aba Preferências, no switch "Modo claro" (desde 2026-12-29; antes era o item "Light Mode" / "Dark Mode" do menu do perfil na Home). A escolha fica salva em AsyncStorage e é recarregada no startup. O tema escolhido também propaga para a UI nativa do sistema (StatusBar, `Appearance.setColorScheme`).
 
 ## Composição
 

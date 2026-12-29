@@ -14,10 +14,10 @@ App
 └── App (Stack)
     ├── Onboarding (rota inicial se perfil incompleto) → Home
     ├── Home
-    │   ├── BottomBar (Planos) → WorkoutPlans
-    │   ├── BottomBar (Começar) → ActiveWorkout
-    │   ├── BottomBar (Estatísticas) → Statistics
-    │   ├── Menu perfil → Settings
+    │   ├── Play do dia (accordion) → ActiveWorkout
+    │   ├── Menu perfil → Settings (Configurações)
+    │   ├── Menu perfil → WorkoutPlans (Fichas)
+    │   ├── Menu perfil → Statistics (Estatísticas)
     │   └── Menu perfil → Exercises
     ├── Settings
     ├── WorkoutPlans → AddWorkoutPlan (criar novo)
