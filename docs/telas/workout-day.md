@@ -31,8 +31,8 @@ Configura os exercícios de um dia específico do plano de treino. Todas as alte
 - `ToggleSection` — seção de descanso padrão com Switch e input de segundos
 - `ExerciseCard` — card de exercício com nome, meta (séries x reps + carga), tags e notas
 - Ações do card — botões de editar (lápis) e excluir (lixeira vermelha)
-- `ConjugatedRail/HookTop/HookBottom` — conector visual bracket entre exercícios conjugados
-- `ExerciseTag` — badges "drop set" (amarelo) e "conjugado" (roxo)
+- ~~`ConjugatedRail/HookTop/HookBottom` — conector visual bracket entre exercícios conjugados~~ (removido em 2026-12-29)
+- `PlanExerciseCard` / `ConjugatedPair` — card do exercício e par conjugado lado a lado (desde 2026-12-29; antes os cards e badges "drop set" / "conjugado" ficavam inline na tela)
 - Dialog modal — form completo para adicionar exercício ou conjugado
 
 ## Navegação
@@ -44,3 +44,16 @@ Configura os exercícios de um dia específico do plano de treino. Todas as alte
 
 - A tela (`Container`) virou um `KeyboardAvoidingView` com `behavior="padding"`: os inputs da tela (descrição, descanso padrão) ficam acima do teclado.
 - O diálogo de exercício ("Nova Serie" / "Exercicio Conjugado") passou a usar o [`KeyboardAwareModal`](../../src/components/KeyboardAwareModal/KeyboardAwareModal.tsx). Antes era `behavior='height'` no Android, o mesmo padrão que quebrava o login, e tinha `style` inline (`flex: 1`, paddings). O card (`Dialog`, `max-height: 80%` + `flex-shrink`) encolhe acima do teclado e o conteúdo rola no `DialogScroll`.
+
+## Atualização 2026-12-29 — conjugados lado a lado
+
+- Saiu a linha tracejada à esquerda dos cards que ligava os exercícios conjugados. Ela reservava 18px + gap em **todos** os cards, mesmo sem conjugado.
+- Um par conjugado (bi-set) agora aparece **lado a lado na mesma linha**: dois cards compactos (quase quadrados, `min-height` 140px) com **borda tracejada roxa**, ligados no meio por um traço tracejado. Não há scroll horizontal: cada card ocupa metade da largura.
+- No card compacto o conteúdo fica empilhado: halter + editar/excluir no topo, nome (até 3 linhas), esquema, carga e descanso em linhas separadas, tag "drop set" e observação (até 2 linhas).
+- A tag "conjugado" saiu (uma versão intermediária do mesmo dia punha a tag nos dois exercícios): o layout já mostra o par.
+- O agrupamento usa `buildGroups` (`src/utils/exerciseGroups.ts`), a mesma regra do treino ativo.
+
+| Componente | Descrição |
+|------------|-----------|
+| [`PlanExerciseCard`](../../src/screens/Workout/components/PlanExerciseCard/PlanExerciseCard.tsx) | Card do exercício no editor; `variant` `full` (linha inteira) ou `compact` (metade de um par) |
+| [`ConjugatedPair`](../../src/screens/Workout/components/ConjugatedPair/ConjugatedPair.tsx) | Linha com os dois cards e o conector tracejado (traços como `View`s; borda tracejada de um lado só não desenha direito no Android) |

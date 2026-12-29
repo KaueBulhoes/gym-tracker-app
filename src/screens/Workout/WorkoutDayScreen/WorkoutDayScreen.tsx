@@ -8,21 +8,19 @@ import { spacing } from '../../../constants';
 import type { WorkoutDayScreenProps } from '../../../navigation/types';
 import { useWorkoutStore } from '../../../stores/workoutStore';
 import type { Exercise } from '../../../types/workout';
+import { buildGroups } from '../../../utils/exerciseGroups';
+import ConjugatedPair from '../components/ConjugatedPair';
+import PlanExerciseCard from '../components/PlanExerciseCard';
 import {
     AddExerciseButton,
     AddExerciseButtonText,
     BackButton,
     CancelButton,
     CancelButtonText,
-    ConjugatedHookBottom,
-    ConjugatedHookTop,
-    ConjugatedRail,
-    ConjugatedSpacer,
     ConfirmButton,
     ConfirmButtonText,
     Container,
     Content,
-    DeleteButton,
     Dialog,
     DialogContent,
     DialogHalfRow,
@@ -33,17 +31,6 @@ import {
     DialogRow,
     DialogScroll,
     DialogTitle,
-    ExerciseCard,
-    ExerciseCardContainer,
-    ExerciseCardRow,
-    ExerciseItemRow,
-    ExerciseMeta,
-    ExerciseMetaRow,
-    ExerciseName,
-    ExerciseNotesText,
-    ExerciseTag,
-    ExerciseTagsRow,
-    ExerciseTagText,
     Header,
     HeaderTitle,
     RestInput,
@@ -96,6 +83,8 @@ const WorkoutDayScreen: React.FC<WorkoutDayScreenProps> = ({ route, navigation }
         updateDraftDay(day, d => ({ ...d, defaultRest: value }));
     const setDefaultRestSeconds = (value: string) =>
         updateDraftDay(day, d => ({ ...d, defaultRestSeconds: value }));
+    // Conjugated pairs render side by side (same grouping as the active workout).
+    const groups = buildGroups(exercises);
     const addExercises = (items: Exercise[]) =>
         updateDraftDay(day, d => ({ ...d, exercises: [...d.exercises, ...items] }));
 
@@ -354,86 +343,26 @@ const WorkoutDayScreen: React.FC<WorkoutDayScreenProps> = ({ route, navigation }
                         )}
                     </ToggleSection>
 
-                    {exercises.map((exercise, idx) => {
-                        const isConjugatedFirst = Boolean(exercise.conjugatedId);
-                        const isConjugatedSecond = idx > 0 && exercises[idx - 1]?.conjugatedId === exercise.id;
-                        const schemeLabel = exercise.fixedReps
-                            ? `${exercise.sets}x${exercise.reps || '?'}`
-                            : (exercise.repSchemes ?? []).map(item => `${item.sets}x${item.reps}`).join(' + ');
-
-                        return (
-                            <ExerciseItemRow key={exercise.id}>
-                                <ConjugatedRail>
-                                    {isConjugatedFirst ? (
-                                        <>
-                                            <ConjugatedSpacer />
-                                            <ConjugatedHookTop />
-                                        </>
-                                    ) : null}
-                                    {isConjugatedSecond ? (
-                                        <>
-                                            <ConjugatedHookBottom />
-                                            <ConjugatedSpacer />
-                                        </>
-                                    ) : null}
-                                </ConjugatedRail>
-
-                                <ExerciseCardContainer>
-                                    <ExerciseCard>
-                                        <ExerciseCardRow>
-                                            <MaterialCommunityIcons
-                                                name="dumbbell"
-                                                size={spacing.iconSize.sm}
-                                                color={colors.secondary}
-                                            />
-                                            <ExerciseName>{exercise.name}</ExerciseName>
-                                            <DeleteButton
-                                                onPress={() => openEditDialog(exercise)}
-                                                accessibilityLabel={`Editar ${exercise.name}`}
-                                            >
-                                                <MaterialCommunityIcons
-                                                    name="pencil-outline"
-                                                    size={spacing.iconSize.sm}
-                                                    color={colors.secondary}
-                                                />
-                                            </DeleteButton>
-                                            <DeleteButton
-                                                onPress={() => removeExercise(exercise.id)}
-                                                accessibilityLabel={`Remover ${exercise.name}`}
-                                            >
-                                                <MaterialCommunityIcons
-                                                    name="trash-can-outline"
-                                                    size={spacing.iconSize.sm}
-                                                    color={colors.error}
-                                                />
-                                            </DeleteButton>
-                                        </ExerciseCardRow>
-
-                                        <ExerciseMetaRow>
-                                            <ExerciseMeta>
-                                                {schemeLabel}
-                                                {exercise.loadKg ? ` · ${exercise.loadKg}kg` : ''}
-                                                {exercise.restSeconds ? ` · ${exercise.restSeconds}s descanso` : ''}
-                                            </ExerciseMeta>
-                                            <ExerciseTagsRow>
-                                                {!exercise.fixedReps ? (
-                                                    <ExerciseTag $variant="dropset">
-                                                        <ExerciseTagText $variant="dropset">drop set</ExerciseTagText>
-                                                    </ExerciseTag>
-                                                ) : null}
-                                                {isConjugatedFirst ? (
-                                                    <ExerciseTag $variant="conjugated">
-                                                        <ExerciseTagText $variant="conjugated">conjugado</ExerciseTagText>
-                                                    </ExerciseTag>
-                                                ) : null}
-                                            </ExerciseTagsRow>
-                                        </ExerciseMetaRow>
-
-                                        {exercise.notes ? <ExerciseNotesText>{exercise.notes}</ExerciseNotesText> : null}
-                                    </ExerciseCard>
-                                </ExerciseCardContainer>
-                            </ExerciseItemRow>
+                    {groups.map(group => {
+                        const renderCard = (exercise: Exercise, variant: 'full' | 'compact') => (
+                            <PlanExerciseCard
+                                key={exercise.id}
+                                exercise={exercise}
+                                variant={variant}
+                                onEdit={() => openEditDialog(exercise)}
+                                onRemove={() => removeExercise(exercise.id)}
+                            />
                         );
+                        if (group.isPair) {
+                            const [first, second] = group.exercises;
+                            return (
+                                <ConjugatedPair key={group.id}>
+                                    {renderCard(first, 'compact')}
+                                    {renderCard(second, 'compact')}
+                                </ConjugatedPair>
+                            );
+                        }
+                        return renderCard(group.exercises[0], 'full');
                     })}
 
                     <AddExerciseButton onPress={openMainDialog} accessibilityLabel="Adicionar serie">

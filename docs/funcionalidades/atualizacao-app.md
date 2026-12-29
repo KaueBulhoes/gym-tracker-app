@@ -58,3 +58,10 @@ Ver [Gerar APK Android → Publicar atualização](../gerar-apk-android.md#publi
 - A primeira versão com este recurso precisa ser instalada manualmente uma última vez. Versões antigas não sabem checar.
 - Na primeira instalação via navegador, o Android pede para permitir "instalar apps desconhecidos" para o navegador.
 - Todos os builds precisam ser assinados com a mesma chave (hoje `android/app/debug.keystore`, versionada no repo). Se a chave mudar, o Android recusa instalar por cima e o usuário precisa desinstalar.
+
+## Correção 2026-12-29 — rolar as novidades
+
+- Bug: com notas longas, não dava para rolar a lista de novidades do modal.
+- Causa provável: o card tinha `onStartShouldSetResponder={() => true}` dentro de um overlay `Pressable` (para o toque no card não fechar o modal), disputando o toque com o `ScrollView` das notas.
+- Correção: o overlay virou `View` e o toque fora do card é um `Backdrop` (`Pressable` absoluto) **irmão** do card, atrás dele. Nada no card intercepta o toque. O `NotesScroll` tem `nestedScrollEnabled`, `persistentScrollbar` (barra visível no Android) e `max-height: 220px`; o card tem `max-height: 100%`.
+- Atualização obrigatória: o `Backdrop` fica desabilitado (não fecha).

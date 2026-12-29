@@ -5,7 +5,7 @@
 
 ## O que faz
 
-Permite que o usuário desabilite o auto-bloqueio da tela enquanto o app estiver em primeiro plano. Útil durante uma sessão de treino para que o cronômetro/séries fiquem visíveis sem precisar tocar a tela. A preferência é persistida em AsyncStorage e é controlada por um toggle no menu do perfil (Home).
+Permite que o usuário desabilite o auto-bloqueio da tela enquanto o app estiver em primeiro plano. Útil durante uma sessão de treino para que o cronômetro/séries fiquem visíveis sem precisar tocar a tela. A preferência é persistida em AsyncStorage e é controlada por um switch em Configurações → aba Preferências (até 2026-12-29 ficava no menu do perfil da Home).
 
 O efeito **só vale enquanto o app está em foreground** — quando o usuário sai do app, manda para background ou bloqueia a tela manualmente, o sistema volta ao comportamento normal. Quando o app volta ao foreground, o efeito é reaplicado automaticamente se o toggle estiver ligado.
 
@@ -25,7 +25,7 @@ O efeito **só vale enquanto o app está em foreground** — quando o usuário s
 2. **Hook global:** `useKeepAwake` (montado em `App.tsx`) escuta o store e o `AppState`:
    - Se `enabled = true` e app está `active` → chama `activateKeepAwake()`.
    - Se `enabled = false` ou app saiu para background → chama `deactivateKeepAwake()`.
-3. **Toggle:** `Switch` no menu do perfil chama `setEnabled(value)` que atualiza o store e persiste.
+3. **Toggle:** `Switch` em Configurações → Preferências (`PreferencesTab`, desde 2026-12-29) chama `setEnabled(value)` que atualiza o store e persiste.
 4. **Cleanup:** ao desmontar, o hook chama `deactivateKeepAwake()` para garantir que não fica preso.
 
 ## Persistência
