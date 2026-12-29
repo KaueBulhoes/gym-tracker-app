@@ -41,8 +41,10 @@ import {
     SaveButton,
     SaveButtonText,
     Title,
+    ToggleHint,
     ToggleLabel,
     ToggleRow,
+    ToggleTexts,
 } from './WeightModal.styles';
 
 interface WeightModalProps {
@@ -118,7 +120,14 @@ const WeightModal: React.FC<WeightModalProps> = ({
                     )}
 
                     <ToggleRow>
-                        <ToggleLabel>Cargas diferentes por série</ToggleLabel>
+                        <ToggleTexts>
+                            <ToggleLabel>Séries diferentes</ToggleLabel>
+                            <ToggleHint>
+                                {isDifferent
+                                    ? 'Carga e descanso editados em cada série.'
+                                    : 'A série 1 vale para todas.'}
+                            </ToggleHint>
+                        </ToggleTexts>
                         <Switch
                             value={isDifferent}
                             onValueChange={value =>
@@ -126,7 +135,7 @@ const WeightModal: React.FC<WeightModalProps> = ({
                             }
                             trackColor={{ false: colors.neutral500, true: colors.secondaryLight }}
                             thumbColor={isDifferent ? colors.secondary : colors.neutral300}
-                            accessibilityLabel="Cargas diferentes por série"
+                            accessibilityLabel="Séries diferentes"
                         />
                     </ToggleRow>
 
@@ -151,10 +160,11 @@ const WeightModal: React.FC<WeightModalProps> = ({
                                 weight={row.weight}
                                 rest={row.rest}
                                 canDelete={rows.length > 1}
+                                locked={!isDifferent && index > 0}
                                 onChangeWeight={text =>
                                     setState(prev => updateRowWeight(prev, active.id, index, text))
                                 }
-                                onChangeRest={text => setState(prev => updateRowRest(prev, index, text))}
+                                onChangeRest={text => setState(prev => updateRowRest(prev, active.id, index, text))}
                                 onDelete={() => setState(prev => removeSetRow(prev, active.id, index))}
                             />
                         ))}

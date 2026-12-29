@@ -10,6 +10,8 @@ interface SetGridRowProps {
     rest: string;
     /** The last remaining set cannot be removed. */
     canDelete: boolean;
+    /** Copies set 1 ("Séries diferentes" off): shown dimmed, not editable. */
+    locked?: boolean;
     onChangeWeight: (text: string) => void;
     onChangeRest: (text: string) => void;
     onDelete: () => void;
@@ -20,6 +22,7 @@ const SetGridRow: React.FC<SetGridRowProps> = ({
     weight,
     rest,
     canDelete,
+    locked = false,
     onChangeWeight,
     onChangeRest,
     onDelete,
@@ -32,6 +35,8 @@ const SetGridRow: React.FC<SetGridRowProps> = ({
             <SetNumber accessibilityLabel={`Série ${index + 1}`}>{index + 1}</SetNumber>
             <Cell>
                 <CellInput
+                    $locked={locked}
+                    editable={!locked}
                     value={weight}
                     onChangeText={onChangeWeight}
                     placeholder="0"
@@ -40,11 +45,14 @@ const SetGridRow: React.FC<SetGridRowProps> = ({
                     maxLength={6}
                     selectTextOnFocus
                     accessibilityLabel={`Carga da ${setLabel} em quilos`}
+                    accessibilityState={{ disabled: locked }}
                 />
                 <Unit>kg</Unit>
             </Cell>
             <Cell>
                 <CellInput
+                    $locked={locked}
+                    editable={!locked}
                     value={rest}
                     onChangeText={onChangeRest}
                     placeholder="0"
@@ -53,6 +61,7 @@ const SetGridRow: React.FC<SetGridRowProps> = ({
                     maxLength={4}
                     selectTextOnFocus
                     accessibilityLabel={`Descanso após a ${setLabel} em segundos`}
+                    accessibilityState={{ disabled: locked }}
                 />
                 <Unit>s</Unit>
             </Cell>

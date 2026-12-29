@@ -56,11 +56,21 @@ export const ToggleRow = styled.View`
   justify-content: space-between;
 `;
 
+export const ToggleTexts = styled.View`
+  flex: 1;
+  gap: ${spacing.xxs}px;
+`;
+
 export const ToggleLabel = styled.Text`
   font-size: ${typography.caption.fontSize}px;
-  font-weight: ${typography.caption.fontWeight};
+  font-weight: ${typography.bodyBold.fontWeight};
+  color: ${({ theme }) => theme.colors.text};
+`;
+
+export const ToggleHint = styled.Text`
+  font-size: ${typography.small.fontSize}px;
+  font-weight: ${typography.small.fontWeight};
   color: ${({ theme }) => theme.colors.textSecondary};
-  flex: 1;
 `;
 
 export const ExerciseTabsRow = styled.View`

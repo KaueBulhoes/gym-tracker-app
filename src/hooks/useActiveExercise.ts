@@ -5,6 +5,7 @@ import type { Exercise } from '../types/workout';
 import { getPlayState, type PlayState } from '../utils/activeExercise';
 import {
   buildSetList,
+  countGroupSets,
   exercisesWithSet,
   isGroupCompleted,
   isGroupSetCompleted,
@@ -93,6 +94,14 @@ export const useActiveExercise = (
     });
   };
 
+  /** Unchecks `setIndex` and every later set (mirror of checking the earlier ones). */
+  const uncheckFrom = (group: ExerciseGroup, setIndex: number) => {
+    const total = countGroupSets(group);
+    for (let i = setIndex; i < total; i++) {
+      applyGroupSet(exercisesWithSet(group, i), i, false);
+    }
+  };
+
   /** True when checking every set up to `setIndex` completes the group. */
   const completesGroupUpTo = (group: ExerciseGroup, setIndex: number) =>
     group.exercises.every(ex =>
@@ -112,7 +121,7 @@ export const useActiveExercise = (
         setUncheckSet({ groupId: group.id, setIndex });
         return;
       }
-      applyGroupSet(targets, setIndex, false);
+      uncheckFrom(group, setIndex);
       return;
     }
 
@@ -138,9 +147,9 @@ export const useActiveExercise = (
     if (!pending || !group) {
       return;
     }
-    // Only this set is unchecked (in both exercises of a pair); the
-    // recorded time turns back into a timer instead of being lost.
-    applyGroupSet(exercisesWithSet(group, pending.setIndex), pending.setIndex, false);
+    // This set and the later ones are unchecked (in both exercises of a
+    // pair); the recorded time turns back into a timer instead of being lost.
+    uncheckFrom(group, pending.setIndex);
     exerciseTimer.reopenGroup(toTimedGroup(group));
   };
 

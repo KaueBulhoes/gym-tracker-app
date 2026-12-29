@@ -47,3 +47,11 @@
 
 - [x] F3 — Botão de play no exercício no lugar do checkbox: accordion só consulta, um exercício ativo por vez (`activeGroupId` persistido), troca com confirmação, só o ativo conta tempo (2026-12-23)
 - [x] F4 — Rodapé Finalizar/Zerar age no exercício ativo ou no dia, sempre com confirmação; "Zerar" do dia agora confirma (2026-12-23)
+
+## Decisões em aberto
+
+- [ ] **Carga global por exercício ou por dia?** (anotado em 2026-12-29, decisão do usuário pendente)
+  - Hoje: ao começar um treino, carga e observação vêm da **última sessão do mesmo plano + dia**, casando pelo nome do exercício (`buildInitialWeights`, chamado em `ActiveWorkoutScreen`). Um exercício que aparece em dois dias (ex.: Elevação Lateral no Push e no Upper) tem carga separada em cada dia; no dia em que nunca foi preenchido, vem vazio.
+  - Alternativa: carga **global** — para cada exercício, a sessão mais recente de qualquer dia/plano em que ele teve carga.
+  - Pontos a decidir: a observação acompanha a carga (hoje estão no mesmo registro, `workout_session_weights`)? Séries e descansos alterados no modal (`setReps` / `rests`) continuam por dia? Existe caso em que o mesmo exercício usa cargas diferentes por dia (ex.: dia pesado × dia leve) e o global atrapalharia?
+  - Não muda o banco em nenhuma das opções: é só a regra de pré-preenchimento.
