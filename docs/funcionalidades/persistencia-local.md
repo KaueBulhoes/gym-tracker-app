@@ -80,3 +80,7 @@ O objeto salvo em `@gymtracker:active-workout` ganhou o campo `activeGroupId: st
 - **Migração:** na hidratação, `normalizeStoredActiveWorkout` grava `activeGroupId = null` quando o campo falta ou não é string. Nenhum dado é perdido: os cronômetros antigos (que podiam correr vários ao mesmo tempo) são pausados com o tempo acumulado assim que a tela de treino abre (`useExerciseTimer` sincroniza "só o ativo corre") e o usuário retoma com o play.
 - `exerciseTimers` continua igual no formato, mas desde 2026-12-23 só o cronômetro do `activeGroupId` tem `resumedAt` preenchido; os outros ficam pausados.
 - "Zerar exercício" (F4) apaga `completedSets` do grupo, o cronômetro e o tempo registrado dele, mas **mantém** `exerciseWeights` (cargas e observação), que são dados inseridos pelo usuário.
+
+## 2026-12-29 — séries e descanso da sessão
+
+- `activeWorkout.exerciseWeights[id]` pode trazer `setReps?: string[]` (séries adicionadas/excluídas) e `rests?: string[]` (descanso por série), gravados pelo modal de edição. Payloads antigos sem esses campos carregam normalmente (o exercício segue o plano). `completedSets` é remapeado ao salvar o modal quando séries são excluídas.

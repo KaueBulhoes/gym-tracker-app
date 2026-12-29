@@ -104,3 +104,19 @@ A finalização é um fluxo de duas telas: o botão Finalizar pausa o cronômetr
 | Componente | `src/screens/Workout/components/ExerciseNoteField/` | Campo no modal de carga |
 | Componente | `src/screens/Workout/components/ExerciseNoteBlock/` | Bloco no fim do accordion |
 | Mapper | `src/utils/caseMapper.ts` | `weightToRow` / `rowToSession` com `note` (fallback para `notes`) |
+
+## Séries e descanso editáveis na sessão (2026-12-29)
+
+- O modal de edição do exercício (botão "Editar") é uma grade Série / Carga / Descanso com "+ Adicionar Série" e excluir por série.
+- Séries adicionadas/excluídas e descansos alterados valem só para esta sessão: ficam no `activeWorkout.exerciseWeights` (AsyncStorage) como `setReps` / `rests` e vão para `workout_session_weights.set_reps` / `rests` ao finalizar (migration 011 — **precisa rodar no Supabase antes de usar**; sem alteração, as chaves não são enviadas).
+- A tela monta o exercício da sessão com `applySetOverride` (plano + séries da sessão); séries, conclusão, rodapé e descanso usam essa versão.
+- O próximo treino do mesmo plano + dia vem com séries e descansos da última sessão (`buildInitialWeights`), como carga e observação.
+- Descanso também depois da última série; marcar uma série marca as anteriores; marcar sem play inicia o cronômetro do exercício; exercício concluído fecha o accordion. Ver [Treino Ativo](../telas/active-workout.md#atualizações-de-2026-12-29-ajustes-do-treino).
+
+| Camada | Arquivo | Descrição |
+|--------|---------|-----------|
+| Util | `src/utils/setOverrides.ts` | Exercício da sessão, descanso por série, remapeamento de séries marcadas |
+| Util | `src/utils/weightInputs.ts` | Estado em linhas do modal |
+| Componente | `src/screens/Workout/components/SetGridRow/` | Linha da grade |
+| Store | `src/stores/workoutStore.ts` | `setActiveExerciseWeight(weight, setSources?)` |
+| Mapper | `src/utils/caseMapper.ts` | `set_reps` / `rests` |

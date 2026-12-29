@@ -11,14 +11,15 @@ import { useRestMinimizeTarget } from '../../../hooks/useRestMinimizeTarget';
 import { useRestTimer } from '../../../hooks/useRestTimer';
 import type { ActiveWorkoutScreenProps } from '../../../navigation/types';
 import { useWorkoutStore } from '../../../stores/workoutStore';
-import type { ExerciseWeight } from '../../../types/workout';
+import type { Exercise, ExerciseWeight } from '../../../types/workout';
 import {
     buildGroups,
     getGroupName,
-    toSetCountExercises,
     toTimedGroup,
     type ExerciseGroup,
 } from '../../../utils/exerciseGroups';
+import { applySetOverride, getSetRest, toWeightModalExercises } from '../../../utils/setOverrides';
+import { formatClock } from '../../../utils/workoutTimer';
 import { buildInitialWeights } from '../../../utils/weightInputs';
 import ActiveWorkoutHeader from '../components/ActiveWorkoutHeader';
 import ExerciseAccordionItem from '../components/ExerciseAccordionItem';
@@ -40,13 +41,6 @@ if (
 ) {
     UIManager.setLayoutAnimationEnabledExperimental(true);
 }
-
-const formatTime = (totalSeconds: number): string => {
-    const h = Math.floor(totalSeconds / 3600);
-    const m = Math.floor((totalSeconds % 3600) / 60);
-    const s = totalSeconds % 60;
-    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-};
 
 const buildUncheckSetMessage = (
     group: ExerciseGroup | undefined,
@@ -85,7 +79,16 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
     const exercises = useMemo(() => realDay?.exercises ?? [], [realDay]);
     const workoutDescription = realDay?.description?.trim() ?? '';
 
-    const groups = useMemo(() => buildGroups(exercises), [exercises]);
+    const exerciseWeights = useMemo(
+        () => activeWorkout?.exerciseWeights ?? {},
+        [activeWorkout?.exerciseWeights],
+    );
+    // Sets added/removed in the weight modal apply to this session only.
+    const sessionExercises = useMemo(
+        () => exercises.map(ex => applySetOverride(ex, exerciseWeights[ex.id])),
+        [exercises, exerciseWeights],
+    );
+    const groups = useMemo(() => buildGroups(sessionExercises), [sessionExercises]);
 
     // Pre-fill weights (and note) from the last session of this plan+day.
     useEffect(() => {
@@ -96,13 +99,7 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
             s => s.planId === currentPlanId && s.dayName === currentDayName,
         );
         buildInitialWeights(lastSession, exercises).forEach(weight => {
-            setActiveExerciseWeight(
-                weight.exerciseId,
-                weight.exerciseName,
-                weight.uniform,
-                weight.weights,
-                weight.note,
-            );
+            setActiveExerciseWeight(weight);
         });
     }, [
         activeWorkout,
@@ -125,19 +122,19 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
     const restTarget = useRestMinimizeTarget();
     const showRestBadge = isRestMinimized && restSeconds > 0;
 
-    const getRestForGroup = (group: ExerciseGroup): number => {
-        const exercise = group.exercises[0];
-        if (exercise?.restSeconds) {
-            return parseInt(exercise.restSeconds, 10) || 0;
+    /** Rest the plan gives every set of the exercise ('' = none). */
+    const defaultRestOf = (exercise: Exercise): string => {
+        if (exercise.restSeconds) {
+            return exercise.restSeconds;
         }
-        if (realDay?.defaultRest && realDay.defaultRestSeconds) {
-            return parseInt(realDay.defaultRestSeconds, 10) || 0;
-        }
-        return 0;
+        return realDay?.defaultRest ? realDay.defaultRestSeconds : '';
     };
 
-    const accordion = useActiveExercise(groups, group => {
-        const rest = getRestForGroup(group);
+    const restForSet = (group: ExerciseGroup, setIndex: number): number =>
+        getSetRest(group, exerciseWeights, setIndex, defaultRestOf);
+
+    const accordion = useActiveExercise(groups, (group, setIndex) => {
+        const rest = restForSet(group, setIndex);
         if (rest > 0) {
             startRest(rest);
         }
@@ -147,9 +144,12 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
     const [weightModalGroupId, setWeightModalGroupId] = useState<string | null>(null);
     const closeWeightModal = () => setWeightModalGroupId(null);
 
-    const saveWeight = (weights: ExerciseWeight[]) => {
+    const saveWeight = (
+        weights: ExerciseWeight[],
+        setSources: Record<string, (number | null)[]>,
+    ) => {
         weights.forEach(w => {
-            setActiveExerciseWeight(w.exerciseId, w.exerciseName, w.uniform, w.weights, w.note);
+            setActiveExerciseWeight(w, setSources[w.exerciseId]);
         });
         closeWeightModal();
     };
@@ -204,7 +204,7 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
 
             <ActiveWorkoutHeader
                 topInset={insets.top}
-                elapsedLabel={formatTime(elapsedSeconds)}
+                elapsedLabel={formatClock(elapsedSeconds)}
                 showRestBadge={showRestBadge}
                 restSeconds={restSeconds}
                 onExpandRest={expandRest}
@@ -228,13 +228,13 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
                             isExpanded={accordion.expandedGroup === group.id}
                             playState={accordion.playStateOf(group)}
                             completedSets={activeWorkout?.completedSets ?? {}}
-                            exerciseWeights={activeWorkout?.exerciseWeights ?? {}}
-                            restSeconds={getRestForGroup(group)}
+                            exerciseWeights={exerciseWeights}
+                            restForSet={setIndex => restForSet(group, setIndex)}
                             timer={exerciseTimer.getTimer(group.id)}
                             recordedSeconds={exerciseTimer.getRecorded(toTimedGroup(group))}
                             onToggleExpanded={() => accordion.toggleExpanded(group.id)}
                             onPlay={() => accordion.play(group)}
-                            onToggleSet={(setIndex, totalSets) => accordion.toggleGroupSet(group, setIndex, totalSets)}
+                            onToggleSet={setIndex => accordion.toggleGroupSet(group, setIndex)}
                             onOpenWeight={() => setWeightModalGroupId(group.id)}
                         />
                     ))}
@@ -262,8 +262,12 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
 
             <WeightModal
                 groupKey={weightModalGroup ? weightModalGroup.id : null}
-                exercises={weightModalGroup ? toSetCountExercises(weightModalGroup) : []}
-                existingWeights={activeWorkout?.exerciseWeights ?? {}}
+                exercises={
+                    weightModalGroup
+                        ? toWeightModalExercises(weightModalGroup, exercises, defaultRestOf)
+                        : []
+                }
+                existingWeights={exerciseWeights}
                 onSave={saveWeight}
                 onClose={closeWeightModal}
             />

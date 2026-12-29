@@ -31,7 +31,7 @@ const ExerciseSetRow: React.FC<ExerciseSetRowProps> = ({
     return (
         <SetRow
             onPress={onPress}
-            accessibilityLabel={`Série ${setIndex + 1} x ${repsLabel}${restA11y}`}
+            accessibilityLabel={`Série ${setIndex + 1}, ${repsLabel} repetições${restA11y}`}
         >
             <SetCheckbox $checked={checked}>
                 {checked && (
@@ -39,7 +39,7 @@ const ExerciseSetRow: React.FC<ExerciseSetRowProps> = ({
                 )}
             </SetCheckbox>
             <SetText $checked={checked}>
-                Série {setIndex + 1} x {repsLabel}
+                Série {setIndex + 1}  •  Repetições: {repsLabel}
                 {showRest ? '  •  ' : ''}
                 {showRest && (
                     <MaterialCommunityIcons

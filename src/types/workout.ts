@@ -43,6 +43,16 @@ export type ExerciseWeight = {
   weights: string[];
   /** Free-text note of the exercise (trimmed). Omitted when there is none. */
   note?: string;
+  /**
+   * Reps of each set when the session's set list differs from the plan
+   * (sets added/removed in the weight modal, 2026-12-29). Omitted = plan.
+   */
+  setReps?: string[];
+  /**
+   * Rest in seconds after each set when some value differs from the
+   * exercise default ('' = no rest after that set). Omitted = default.
+   */
+  rests?: string[];
 };
 
 export type WorkoutIntensity = 'light' | 'moderate' | 'intense';

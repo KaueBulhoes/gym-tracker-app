@@ -21,6 +21,7 @@ import {
   normalizeStoredActiveWorkout,
 } from '../utils/workoutTimer';
 import { normalizeNote } from '../utils/exerciseNote';
+import { remapCompletedSets } from '../utils/setOverrides';
 
 const ACTIVE_WORKOUT_STORAGE_KEY = '@gymtracker:active-workout';
 
@@ -75,13 +76,14 @@ interface WorkoutState {
   finishActiveExercise: (group: ProgressGroup) => void;
   /** F4: unchecks the active group's sets and discards its time (keeps weights/note). */
   resetActiveExercise: (group: ProgressGroup) => void;
+  /**
+   * Saves weights, note, sets and rests of one exercise (weight modal).
+   * `setSources[i]` is the old index of set i (null = added); when given,
+   * the checked sets follow their set after sets are added/removed.
+   */
   setActiveExerciseWeight: (
-    exerciseId: string,
-    exerciseName: string,
-    uniform: boolean,
-    weights: string[],
-    /** Exercise note; blank/undefined = no note (field omitted). */
-    note?: string,
+    weight: ExerciseWeight,
+    setSources?: (number | null)[],
   ) => void;
   pauseActiveWorkout: () => void;
   resumeActiveWorkout: () => void;
@@ -409,26 +411,33 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => {
       );
     },
 
-    setActiveExerciseWeight: (exerciseId, exerciseName, uniform, weights, note) => {
+    setActiveExerciseWeight: (weight, setSources) => {
       set(state => {
         const current = state.activeWorkout;
         if (!current) {
           return state;
         }
 
+        const { note, ...rest } = weight;
+        const normalized = normalizeNote(note);
         const nextWeights: Record<string, ExerciseWeight> = {
           ...current.exerciseWeights,
-          [exerciseId]: {
-            exerciseId,
-            exerciseName,
-            uniform,
-            weights,
-            ...(normalizeNote(note) ? { note: normalizeNote(note) } : {}),
-          },
+          [weight.exerciseId]: { ...rest, ...(normalized ? { note: normalized } : {}) },
         };
+
+        const completedSets = setSources
+          ? {
+              ...current.completedSets,
+              [weight.exerciseId]: remapCompletedSets(
+                current.completedSets[weight.exerciseId] ?? [],
+                setSources,
+              ),
+            }
+          : current.completedSets;
 
         const next: ActiveWorkout = {
           ...current,
+          completedSets,
           exerciseWeights: nextWeights,
         };
 

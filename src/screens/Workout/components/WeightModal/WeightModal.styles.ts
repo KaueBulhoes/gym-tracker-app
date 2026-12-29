@@ -1,13 +1,15 @@
-import styled from 'styled-components/native';
+import styled, { css } from 'styled-components/native';
 import { spacing, typography } from '../../../../constants';
+import { GRID } from '../SetGridRow/SetGridRow.styles';
 
 /**
  * Card of the weight modal. It shrinks to the space left above the keyboard
  * (KeyboardAwareModal) and its content scrolls inside CardScroll, so long
- * content (one input per set, the note) never ends up behind the keyboard.
+ * content (one row per set, the note) never ends up behind the keyboard.
  */
 export const ModalCard = styled.View`
-  width: 300px;
+  width: 100%;
+  max-width: 340px;
   max-height: 100%;
   flex-shrink: 1;
   background-color: ${({ theme }) => theme.colors.backgroundElevated};
@@ -87,35 +89,67 @@ export const ExerciseTabText = styled.Text<{ $active: boolean }>`
     $active ? theme.colors.textInverse : theme.colors.textSecondary};
 `;
 
-export const WeightSetRow = styled.View`
+/** Column titles, laid out with the same widths as SetGridRow. */
+export const GridHeader = styled.View`
   flex-direction: row;
   align-items: center;
-  gap: ${spacing.sm}px;
+  gap: ${GRID.gap}px;
+  margin-top: ${spacing.xs}px;
 `;
 
-export const WeightSetLabel = styled.Text`
+const headerText = css`
   font-size: ${typography.caption.fontSize}px;
-  font-weight: ${typography.caption.fontWeight};
+  font-weight: ${typography.bodyBold.fontWeight};
   color: ${({ theme }) => theme.colors.textSecondary};
-  width: 55px;
-`;
-
-export const WeightInput = styled.TextInput`
-  flex: 1;
-  background-color: ${({ theme }) => theme.colors.backgroundInput};
-  border-radius: ${spacing.buttonRadius}px;
-  padding-horizontal: ${spacing.md}px;
-  padding-vertical: ${spacing.sm}px;
-  color: ${({ theme }) => theme.colors.text};
-  font-size: ${typography.bodyBold.fontSize}px;
   text-align: center;
 `;
 
-export const WeightUnit = styled.Text`
+export const GridHeaderSet = styled.Text`
+  ${headerText};
+  width: ${GRID.setWidth}px;
+`;
+
+export const GridHeaderCell = styled.View`
+  flex: 1;
+  flex-direction: row;
+  align-items: center;
+  gap: ${spacing.xs}px;
+`;
+
+export const GridHeaderText = styled.Text`
+  ${headerText};
+  flex: 1;
+`;
+
+/** Keeps the title centered over the box, not over box + unit. */
+export const GridHeaderUnit = styled.View`
+  width: ${GRID.unitWidth}px;
+`;
+
+export const GridHeaderAction = styled.View`
+  width: ${GRID.actionWidth}px;
+`;
+
+export const GridRows = styled.View`
+  gap: ${spacing.sm}px;
+`;
+
+export const AddSetButton = styled.Pressable`
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: ${spacing.xs}px;
+  height: 40px;
+  border-radius: ${spacing.buttonRadius}px;
+  border-width: 1px;
+  border-style: dashed;
+  border-color: ${({ theme }) => theme.colors.primary};
+`;
+
+export const AddSetText = styled.Text`
   font-size: ${typography.caption.fontSize}px;
   font-weight: ${typography.bodyBold.fontWeight};
-  color: ${({ theme }) => theme.colors.neutral400};
-  width: 24px;
+  color: ${({ theme }) => theme.colors.primary};
 `;
 
 export const ActionsRow = styled.View`
