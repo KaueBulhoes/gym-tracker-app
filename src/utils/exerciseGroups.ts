@@ -107,6 +107,10 @@ export const buildGroupSetList = (group: ExerciseGroup): GroupSetRow[] => {
   return rows;
 };
 
+/** Number of set rows of the group (the longest exercise of a pair). */
+export const countGroupSets = (group: ExerciseGroup): number =>
+  Math.max(0, ...group.exercises.map(ex => buildSetList(ex).length));
+
 export const buildGroupSchemeLabel = (group: ExerciseGroup): string => {
   if (!group.isPair) {
     return buildSchemeLabel(group.exercises[0]);

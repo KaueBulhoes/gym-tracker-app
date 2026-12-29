@@ -35,7 +35,7 @@ export const Cell = styled.View`
  * Editable box: darker than the card so it reads as an input
  * (`background` sits below `backgroundElevated` in both themes).
  */
-export const CellInput = styled.TextInput`
+export const CellInput = styled.TextInput<{ $locked: boolean }>`
   flex: 1;
   min-width: 0;
   height: 40px;
@@ -48,6 +48,7 @@ export const CellInput = styled.TextInput`
   font-size: ${typography.bodyBold.fontSize}px;
   font-weight: ${typography.bodyBold.fontWeight};
   text-align: center;
+  opacity: ${({ $locked }) => ($locked ? 0.45 : 1)};
 `;
 
 export const Unit = styled.Text`

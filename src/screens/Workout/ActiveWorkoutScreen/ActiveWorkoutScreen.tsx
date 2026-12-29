@@ -14,6 +14,7 @@ import { useWorkoutStore } from '../../../stores/workoutStore';
 import type { Exercise, ExerciseWeight } from '../../../types/workout';
 import {
     buildGroups,
+    countGroupSets,
     getGroupName,
     toTimedGroup,
     type ExerciseGroup,
@@ -49,7 +50,11 @@ const buildUncheckSetMessage = (
     if (!group || setIndex === undefined) {
         return '';
     }
-    return `A série ${setIndex + 1} de ${getGroupName(group)} será desmarcada e o exercício volta a ficar em andamento.`;
+    const last = countGroupSets(group);
+    const sets = setIndex + 1 >= last
+        ? `A série ${setIndex + 1} de ${getGroupName(group)} será desmarcada`
+        : `As séries ${setIndex + 1} a ${last} de ${getGroupName(group)} serão desmarcadas`;
+    return `${sets} e o exercício volta a ficar em andamento.`;
 };
 
 const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, navigation }) => {
@@ -283,7 +288,13 @@ const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ route, naviga
 
             <ConfirmModal
                 visible={accordion.uncheckSet !== null && accordion.uncheckSetGroup !== undefined}
-                title="Desmarcar série?"
+                title={
+                    accordion.uncheckSetGroup &&
+                    accordion.uncheckSet &&
+                    accordion.uncheckSet.setIndex + 1 < countGroupSets(accordion.uncheckSetGroup)
+                        ? 'Desmarcar séries?'
+                        : 'Desmarcar série?'
+                }
                 message={buildUncheckSetMessage(accordion.uncheckSetGroup, accordion.uncheckSet?.setIndex)}
                 confirmLabel="Desmarcar"
                 destructive

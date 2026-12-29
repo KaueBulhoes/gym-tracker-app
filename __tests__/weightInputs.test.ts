@@ -157,6 +157,34 @@ describe('set grid (2026-12-29)', () => {
     expect(state.rows.a.map(r => r.rest)).toEqual(['60', '60', '60']);
   });
 
+  it('with equal sets, set 1 rest applies to every set', () => {
+    const state = updateRowRest(buildWeightInputs([bench], {}), 'a', 0, '90');
+    expect(state.rows.a.map(r => r.rest)).toEqual(['90', '90', '90']);
+    expect(toExerciseWeights([bench], state)[0].rests).toEqual(['90', '90', '90']);
+  });
+
+  it('turning "Séries diferentes" off copies weight and rest of set 1', () => {
+    let state = setDifferentWeights(buildWeightInputs([bench], {}), 'a', true);
+    state = updateRowWeight(state, 'a', 0, '20');
+    state = updateRowWeight(state, 'a', 2, '30');
+    state = updateRowRest(state, 'a', 2, '45');
+    state = setDifferentWeights(state, 'a', false);
+    expect(weightsOf(state, 'a')).toEqual(['20', '20', '20']);
+    expect(state.rows.a.map(r => r.rest)).toEqual(['60', '60', '60']);
+  });
+
+  it('opens with "Séries diferentes" on when stored rests differ', () => {
+    const stored: ExerciseWeight = {
+      exerciseId: 'a',
+      exerciseName: 'Supino',
+      uniform: true,
+      weights: ['20'],
+      rests: ['90', '60', '60'],
+    };
+    expect(buildWeightInputs([bench], { a: stored }).different.a).toBe(true);
+    expect(buildWeightInputs([bench], {}).different.a).toBe(false);
+  });
+
   it('loads stored rests and per-set weights', () => {
     const stored: ExerciseWeight = {
       exerciseId: 'a',
@@ -179,7 +207,8 @@ describe('set grid (2026-12-29)', () => {
   });
 
   it('keeps the rest of the same set in sync in a pair', () => {
-    const state = updateRowRest(buildWeightInputs([bench, fly], {}), 1, '45s');
+    let state = setDifferentWeights(buildWeightInputs([bench, fly], {}), 'a', true);
+    state = updateRowRest(state, 'a', 1, '45s');
     expect(state.rows.a[1].rest).toBe('45');
     expect(state.rows.b[1].rest).toBe('45');
     expect(state.rows.a[0].rest).toBe('60');
@@ -211,7 +240,8 @@ describe('set grid (2026-12-29)', () => {
   });
 
   it('saves every rest when one of them changes', () => {
-    const state = updateRowRest(buildWeightInputs([bench], {}), 2, '');
+    const different = setDifferentWeights(buildWeightInputs([bench], {}), 'a', true);
+    const state = updateRowRest(different, 'a', 2, '');
     expect(toExerciseWeights([bench], state)[0].rests).toEqual(['60', '60', '']);
   });
 });

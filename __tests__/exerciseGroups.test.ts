@@ -1,5 +1,6 @@
 import type { Exercise, ExerciseWeight } from '../src/types/workout';
 import {
+  countGroupSets,
   buildGroupSchemeLabel,
   buildGroupSetList,
   buildGroupWeightLabel,
@@ -95,5 +96,15 @@ describe('exerciseGroups', () => {
       { id: 'a', name: 'A', totalSets: 3 },
       { id: 'b', name: 'B', totalSets: 2 },
     ]);
+  });
+});
+
+describe('countGroupSets (2026-12-29)', () => {
+  it('counts the longest exercise of a pair', () => {
+    const [pair] = buildGroups([
+      { id: 'x', name: 'A', sets: '3', reps: '10', fixedReps: true, conjugatedId: 'y' },
+      { id: 'y', name: 'B', sets: '4', reps: '10', fixedReps: true },
+    ]);
+    expect(countGroupSets(pair)).toBe(4);
   });
 });
