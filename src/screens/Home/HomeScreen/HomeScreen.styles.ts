@@ -238,9 +238,19 @@ export const WorkoutAccordionTitle = styled.Text<{ $isNext: boolean }>`
     $isNext ? theme.colors.primary : theme.colors.text};
 `;
 
-export const WorkoutAccordionSubtitle = styled.Text`
+/** Day description ("Costas, Deltoide Posterior e Bíceps"), below the name. */
+export const WorkoutAccordionDescription = styled.Text`
   font-size: ${typography.caption.fontSize}px;
-  font-weight: ${typography.caption.fontWeight};
+  line-height: ${typography.caption.lineHeight}px;
+  font-weight: 500;
+  color: ${({ theme }) => theme.colors.text};
+  opacity: 0.8;
+  margin-top: ${spacing.xxs}px;
+`;
+
+export const WorkoutAccordionSubtitle = styled.Text`
+  font-size: ${typography.small.fontSize}px;
+  font-weight: ${typography.small.fontWeight};
   color: ${({ theme }) => theme.colors.textSecondary};
   margin-top: ${spacing.xxs}px;
 `;
@@ -277,6 +287,8 @@ export const WorkoutDetailRow = styled.View`
   margin-top: ${spacing.md}px;
 `;
 
+const CONJUGATED_RAIL_WIDTH = 10;
+
 export const WorkoutDetail = styled.View`
   flex: 1;
   flex-direction: row;
@@ -305,9 +317,16 @@ export const WorkoutDetailScheme = styled.Text`
   color: ${({ theme }) => theme.colors.textSecondary};
 `;
 
+/**
+ * Bracket of a conjugated pair. It sits in the card's side padding, so the
+ * icons stay aligned with the "Começar Treino" button.
+ */
 export const ConjugatedRail = styled.View`
-  width: 14px;
-  margin-right: ${spacing.xs}px;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: ${-(CONJUGATED_RAIL_WIDTH + spacing.xs)}px;
+  width: ${CONJUGATED_RAIL_WIDTH}px;
 `;
 
 export const ConjugatedSpacer = styled.View`

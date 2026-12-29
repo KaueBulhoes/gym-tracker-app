@@ -71,12 +71,13 @@ export const ExerciseHeaderRight = styled.View`
 export const WeightButton = styled.Pressable`
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  margin-right: 10px;
+  padding-vertical: ${spacing.xs}px;
+  padding-horizontal: ${spacing.sm}px;
+  margin-right: ${spacing.xs}px;
 `;
 
 export const WeightButtonLabel = styled.Text`
-  font-size: 10px;
+  font-size: ${typography.caption.fontSize}px;
   font-weight: ${typography.bodyBold.fontWeight};
   color: ${({ theme }) => theme.colors.primary};
 `;

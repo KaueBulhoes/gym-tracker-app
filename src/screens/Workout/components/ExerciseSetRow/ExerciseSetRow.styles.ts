@@ -1,6 +1,10 @@
 import styled from 'styled-components/native';
 import { spacing, typography } from '../../../../constants';
 
+const PLAY_SLOT = 32;
+const CHECKBOX_SIZE = 20;
+const CHECKBOX_OFFSET = (PLAY_SLOT - CHECKBOX_SIZE) / 2;
+
 export const SetRow = styled.Pressable`
   flex-direction: row;
   align-items: center;
@@ -8,8 +12,8 @@ export const SetRow = styled.Pressable`
 `;
 
 export const SetCheckbox = styled.View<{ $checked: boolean }>`
-  width: 20px;
-  height: 20px;
+  width: ${CHECKBOX_SIZE}px;
+  height: ${CHECKBOX_SIZE}px;
   border-radius: 4px;
   border-width: 2px;
   border-color: ${({ $checked, theme }) =>
@@ -18,7 +22,9 @@ export const SetCheckbox = styled.View<{ $checked: boolean }>`
     $checked ? theme.colors.success : 'transparent'};
   align-items: center;
   justify-content: center;
-  margin-right: ${spacing.md}px;
+  /* Centered under the 32px play button; text starts under the exercise name. */
+  margin-left: ${CHECKBOX_OFFSET}px;
+  margin-right: ${CHECKBOX_OFFSET + spacing.sm}px;
 `;
 
 export const SetText = styled.Text<{ $checked: boolean }>`

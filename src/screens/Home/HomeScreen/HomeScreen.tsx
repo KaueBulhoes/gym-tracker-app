@@ -47,6 +47,7 @@ import {
   WorkoutAccordionInfo,
   WorkoutAccordionLeft,
   WorkoutAccordionRight,
+  WorkoutAccordionDescription,
   WorkoutAccordionSubtitle,
   WorkoutAccordionTitle,
   ConjugatedHookBottom,
@@ -76,6 +77,7 @@ import { useProfileStore } from '../../../stores/profileStore';
 import { useThemeStore } from '../../../stores/themeStore';
 import { useWorkoutStore } from '../../../stores/workoutStore';
 import type { AppStackParamList } from '../../../navigation/types';
+import RunningWorkoutBadge from '../components/RunningWorkoutBadge';
 
 if (
   Platform.OS === 'android' &&
@@ -384,7 +386,11 @@ const HomeScreen: React.FC = () => {
               <WorkoutList>
                 {allDays.map(day => {
                   const key = `${day.planId}-${day.name}`;
-                  const isNext = nextDay?.planId === day.planId && nextDay?.name === day.name;
+                  const isRunning = isActiveDay(day.planId, day.name);
+                  // With a workout in progress, its day replaces "Próximo".
+                  const isNext = activeWorkout
+                    ? isRunning
+                    : nextDay?.planId === day.planId && nextDay?.name === day.name;
                   const isExpanded = expandedWorkout === key;
                   const exerciseCount = day.exercises.length;
 
@@ -406,15 +412,19 @@ const HomeScreen: React.FC = () => {
                           </WorkoutIconContainer>
                           <WorkoutAccordionInfo>
                             <WorkoutAccordionTitle $isNext={isNext}>
-                              {day.name}{day.description ? ` - ${day.description}` : ''}
+                              {day.name}
                             </WorkoutAccordionTitle>
+                            {day.description ? (
+                              <WorkoutAccordionDescription>{day.description}</WorkoutAccordionDescription>
+                            ) : null}
                             <WorkoutAccordionSubtitle>
                               {exerciseCount} {exerciseCount === 1 ? 'exercício' : 'exercícios'}
                             </WorkoutAccordionSubtitle>
                           </WorkoutAccordionInfo>
                         </WorkoutAccordionLeft>
                         <WorkoutAccordionRight>
-                          {isNext && <NextBadge><NextBadgeText>Próximo</NextBadgeText></NextBadge>}
+                          {isRunning && <RunningWorkoutBadge />}
+                          {isNext && !isRunning && <NextBadge><NextBadgeText>Próximo</NextBadgeText></NextBadge>}
                           <MaterialCommunityIcons
                             name={isExpanded ? 'chevron-up' : 'chevron-down'}
                             size={spacing.iconSize.md}

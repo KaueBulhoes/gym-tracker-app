@@ -5,15 +5,24 @@ import { useTheme } from 'styled-components/native';
 import KeyboardAwareModal from '../../../../components/KeyboardAwareModal';
 import type { ExerciseWeight } from '../../../../types/workout';
 import {
+    addSetRow,
     buildWeightInputs,
-    numericOnly,
+    removeSetRow,
+    setDifferentWeights,
     toExerciseWeights,
+    toSetSources,
     updateExerciseNote,
+    updateRowRest,
+    updateRowWeight,
     type WeightInputsState,
     type WeightModalExercise,
 } from '../../../../utils/weightInputs';
+import ExerciseNoteField from '../ExerciseNoteField';
+import SetGridRow from '../SetGridRow';
 import {
     ActionsRow,
+    AddSetButton,
+    AddSetText,
     CancelButton,
     CancelButtonText,
     CardScroll,
@@ -21,30 +30,33 @@ import {
     ExerciseTabButton,
     ExerciseTabText,
     ExerciseTabsRow,
+    GridHeader,
+    GridHeaderAction,
+    GridHeaderCell,
+    GridHeaderSet,
+    GridHeaderText,
+    GridHeaderUnit,
+    GridRows,
     ModalCard,
     SaveButton,
     SaveButtonText,
     Title,
     ToggleLabel,
     ToggleRow,
-    WeightInput,
-    WeightSetLabel,
-    WeightSetRow,
-    WeightUnit,
 } from './WeightModal.styles';
-import ExerciseNoteField from '../ExerciseNoteField';
 
 interface WeightModalProps {
     /** Group being edited. null hides the modal. */
     groupKey: string | null;
     exercises: WeightModalExercise[];
     existingWeights: Record<string, ExerciseWeight>;
-    onSave: (weights: ExerciseWeight[]) => void;
+    /** `setSources[exerciseId][i]` = old index of set i (null = added). */
+    onSave: (weights: ExerciseWeight[], setSources: Record<string, (number | null)[]>) => void;
     /** Closes without saving (X, Cancelar, overlay, Android back). */
     onClose: () => void;
 }
 
-const EMPTY_STATE: WeightInputsState = { inputs: {}, different: {}, notes: {} };
+const EMPTY_STATE: WeightInputsState = { rows: {}, different: {}, notes: {} };
 
 const WeightModal: React.FC<WeightModalProps> = ({
     groupKey,
@@ -68,59 +80,17 @@ const WeightModal: React.FC<WeightModalProps> = ({
 
     const active = exercises.find(ex => ex.id === activeId);
     const isDifferent = active ? state.different[active.id] ?? false : false;
-    const activeInputs = active ? state.inputs[active.id] ?? [] : [];
-
-    const setDifferent = (value: boolean) => {
-        if (!active) { return; }
-        setState(prev => {
-            const current = prev.inputs[active.id] ?? [];
-            return {
-                ...prev,
-                different: { ...prev.different, [active.id]: value },
-                inputs: value
-                    ? prev.inputs
-                    : { ...prev.inputs, [active.id]: Array(current.length).fill(current[0] ?? '') },
-            };
-        });
-    };
-
-    const setInput = (index: number, text: string) => {
-        if (!active) { return; }
-        const cleaned = numericOnly(text);
-        setState(prev => {
-            const current = prev.inputs[active.id] ?? [];
-            const next = (prev.different[active.id] ?? false)
-                ? current.map((v, i) => (i === index ? cleaned : v))
-                : Array(current.length).fill(cleaned);
-            return { ...prev, inputs: { ...prev.inputs, [active.id]: next } };
-        });
-    };
+    const rows = active ? state.rows[active.id] ?? [] : [];
 
     const handleSave = () => {
-        onSave(toExerciseWeights(exercises, state));
+        onSave(toExerciseWeights(exercises, state), toSetSources(exercises, state));
     };
-
-    const renderInput = (index: number, label: string, a11y: string) => (
-        <WeightSetRow key={index}>
-            <WeightSetLabel>{label}</WeightSetLabel>
-            <WeightInput
-                placeholder="0"
-                placeholderTextColor={colors.neutral400}
-                value={activeInputs[index] ?? ''}
-                onChangeText={text => setInput(index, text)}
-                keyboardType="decimal-pad"
-                maxLength={6}
-                accessibilityLabel={a11y}
-            />
-            <WeightUnit>kg</WeightUnit>
-        </WeightSetRow>
-    );
 
     return (
         <KeyboardAwareModal
             visible={groupKey !== null}
             onClose={onClose}
-            overlayAccessibilityLabel="Fechar modal de carga"
+            overlayAccessibilityLabel="Fechar modal de edição"
         >
             <ModalCard onStartShouldSetResponder={() => true}>
                 <CloseButton onPress={onClose} hitSlop={8} accessibilityLabel="Fechar sem salvar">
@@ -151,18 +121,55 @@ const WeightModal: React.FC<WeightModalProps> = ({
                         <ToggleLabel>Cargas diferentes por série</ToggleLabel>
                         <Switch
                             value={isDifferent}
-                            onValueChange={setDifferent}
+                            onValueChange={value =>
+                                active && setState(prev => setDifferentWeights(prev, active.id, value))
+                            }
                             trackColor={{ false: colors.neutral500, true: colors.secondaryLight }}
                             thumbColor={isDifferent ? colors.secondary : colors.neutral300}
                             accessibilityLabel="Cargas diferentes por série"
                         />
                     </ToggleRow>
 
-                    {isDifferent
-                        ? Array.from({ length: active?.totalSets ?? 0 }).map((_, i) =>
-                              renderInput(i, `Série ${i + 1}`, `Carga série ${i + 1}`),
-                          )
-                        : renderInput(0, 'Carga', 'Carga')}
+                    <GridHeader>
+                        <GridHeaderSet>Série</GridHeaderSet>
+                        <GridHeaderCell>
+                            <GridHeaderText>Carga</GridHeaderText>
+                            <GridHeaderUnit />
+                        </GridHeaderCell>
+                        <GridHeaderCell>
+                            <GridHeaderText>Descanso</GridHeaderText>
+                            <GridHeaderUnit />
+                        </GridHeaderCell>
+                        <GridHeaderAction />
+                    </GridHeader>
+
+                    <GridRows>
+                        {active && rows.map((row, index) => (
+                            <SetGridRow
+                                key={row.key}
+                                index={index}
+                                weight={row.weight}
+                                rest={row.rest}
+                                canDelete={rows.length > 1}
+                                onChangeWeight={text =>
+                                    setState(prev => updateRowWeight(prev, active.id, index, text))
+                                }
+                                onChangeRest={text => setState(prev => updateRowRest(prev, index, text))}
+                                onDelete={() => setState(prev => removeSetRow(prev, active.id, index))}
+                            />
+                        ))}
+                    </GridRows>
+
+                    {active && (
+                        <AddSetButton
+                            onPress={() => setState(prev => addSetRow(prev, active))}
+                            accessibilityRole="button"
+                            accessibilityLabel={`Adicionar série em ${active.name}`}
+                        >
+                            <MaterialCommunityIcons name="plus" size={18} color={colors.primary} />
+                            <AddSetText>Adicionar Série</AddSetText>
+                        </AddSetButton>
+                    )}
 
                     {active && (
                         <ExerciseNoteField
@@ -175,7 +182,7 @@ const WeightModal: React.FC<WeightModalProps> = ({
                         <CancelButton onPress={onClose} accessibilityLabel="Cancelar sem salvar">
                             <CancelButtonText>Cancelar</CancelButtonText>
                         </CancelButton>
-                        <SaveButton onPress={handleSave} accessibilityLabel="Salvar carga">
+                        <SaveButton onPress={handleSave} accessibilityLabel="Salvar alterações">
                             <SaveButtonText>Salvar</SaveButtonText>
                         </SaveButton>
                     </ActionsRow>

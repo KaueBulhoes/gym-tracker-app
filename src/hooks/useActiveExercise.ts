@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { LayoutAnimation } from 'react-native';
 import { useWorkoutStore } from '../stores/workoutStore';
 import type { Exercise } from '../types/workout';
@@ -20,11 +20,11 @@ export type UncheckSetTarget = { groupId: string; setIndex: number };
  * expanded (pure consultation, no timer side effects), the play button with
  * the switch confirmation, set toggling (with the B3 confirmation) and
  * recording the time when a timed group gets completed. `onRestAfterSet` is
- * called after a set that is not the last one is checked.
+ * called after any set is checked, the last one included (2026-12-29).
  */
 export const useActiveExercise = (
   groups: ExerciseGroup[],
-  onRestAfterSet: (group: ExerciseGroup) => void,
+  onRestAfterSet: (group: ExerciseGroup, setIndex: number) => void,
 ) => {
   const completedSets = useWorkoutStore(s => s.activeWorkout?.completedSets);
   const toggleActiveSet = useWorkoutStore(s => s.toggleActiveSet);
@@ -93,24 +93,42 @@ export const useActiveExercise = (
     });
   };
 
-  const toggleGroupSet = (group: ExerciseGroup, setIndex: number, totalSets: number) => {
+  /** True when checking every set up to `setIndex` completes the group. */
+  const completesGroupUpTo = (group: ExerciseGroup, setIndex: number) =>
+    group.exercises.every(ex =>
+      buildSetList(ex).every(s => s.index <= setIndex || isSetCompleted(ex.id, s.index)),
+    );
+
+  const toggleGroupSet = (group: ExerciseGroup, setIndex: number) => {
     const targets = exercisesWithSet(group, setIndex);
     if (targets.length === 0) {
       return;
     }
     const target = !isGroupSetCompleted(group, sets, setIndex);
 
-    if (!target && isGroupDone(group)) {
-      // Unchecking a set of a completed exercise reopens it: ask first (B3).
-      setUncheckSet({ groupId: group.id, setIndex });
+    if (!target) {
+      if (isGroupDone(group)) {
+        // Unchecking a set of a completed exercise reopens it: ask first (B3).
+        setUncheckSet({ groupId: group.id, setIndex });
+        return;
+      }
+      applyGroupSet(targets, setIndex, false);
       return;
     }
 
-    applyGroupSet(targets, setIndex, target);
-
-    if (target && setIndex < totalSets - 1) {
-      onRestAfterSet(group);
+    const completes = completesGroupUpTo(group, setIndex);
+    // Earlier sets the user forgot to check are checked too.
+    for (let i = 0; i <= setIndex; i++) {
+      applyGroupSet(exercisesWithSet(group, i), i, true);
     }
+
+    // Play was forgotten: checking a set starts the exercise clock. A check
+    // that already completes the exercise has no time to measure.
+    if (!completes && group.id !== activeGroupId) {
+      startGroup(group);
+    }
+
+    onRestAfterSet(group, setIndex);
   };
 
   const confirmUncheckSet = () => {
@@ -144,6 +162,22 @@ export const useActiveExercise = (
       }
     });
   }, [activeGroupId, completeGroup, completedSets, exerciseTimers, groups]);
+
+  // An exercise that gets completed (last set checked or "Finalizar
+  // exercício") collapses. Groups already done when the screen opens or
+  // expanded again by the user stay as they are.
+  const doneIdsRef = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    const done = new Set(
+      groups.filter(g => isGroupCompleted(g, completedSets ?? {})).map(g => g.id),
+    );
+    const previous = doneIdsRef.current;
+    doneIdsRef.current = done;
+    if (previous && expandedGroup && done.has(expandedGroup) && !previous.has(expandedGroup)) {
+      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+      setExpandedGroup(null);
+    }
+  }, [completedSets, expandedGroup, groups]);
 
   const playStateOf = (group: ExerciseGroup): PlayState =>
     getPlayState(group.id, activeGroupId, isGroupDone(group));

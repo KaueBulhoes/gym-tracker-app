@@ -31,6 +31,14 @@ export const computeElapsedSeconds = (
 };
 
 /** Closes the current running segment, returning the new accumulated value. */
+/** Seconds as HH:MM:SS (workout clock). */
+export const formatClock = (totalSeconds: number): string => {
+  const h = Math.floor(totalSeconds / 3600);
+  const m = Math.floor((totalSeconds % 3600) / 60);
+  const s = totalSeconds % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+};
+
 export const accumulateRunningSegment = (
   workout: ElapsedSource,
   now: number,

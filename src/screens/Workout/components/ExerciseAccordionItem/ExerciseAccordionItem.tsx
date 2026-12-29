@@ -38,13 +38,13 @@ interface ExerciseAccordionItemProps {
     playState: PlayState;
     completedSets: Record<string, number[]>;
     exerciseWeights: Record<string, ExerciseWeight>;
-    /** Rest between sets of this group, in seconds (0 = none). */
-    restSeconds: number;
+    /** Rest after a set of this group, in seconds (0 = none). */
+    restForSet: (setIndex: number) => number;
     timer: ExerciseTimer | null;
     recordedSeconds: number | null;
     onToggleExpanded: () => void;
     onPlay: () => void;
-    onToggleSet: (setIndex: number, totalSets: number) => void;
+    onToggleSet: (setIndex: number) => void;
     onOpenWeight: () => void;
 }
 
@@ -54,7 +54,7 @@ const ExerciseAccordionItem: React.FC<ExerciseAccordionItemProps> = ({
     playState,
     completedSets,
     exerciseWeights,
-    restSeconds,
+    restForSet,
     timer,
     recordedSeconds,
     onToggleExpanded,
@@ -103,13 +103,13 @@ const ExerciseAccordionItem: React.FC<ExerciseAccordionItemProps> = ({
                     </ExerciseMetaRow>
                 </ExerciseInfo>
                 <ExerciseHeaderRight>
-                    <WeightButton onPress={onOpenWeight} accessibilityLabel={`Carga de ${groupName}`}>
-                        <MaterialCommunityIcons
-                            name="weight-kilogram"
-                            size={spacing.iconSize.md}
-                            color={colors.primary}
-                        />
-                        <WeightButtonLabel>Carga</WeightButtonLabel>
+                    <WeightButton
+                        onPress={onOpenWeight}
+                        hitSlop={8}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Editar carga e séries de ${groupName}`}
+                    >
+                        <WeightButtonLabel>Editar</WeightButtonLabel>
                     </WeightButton>
                     <MaterialCommunityIcons
                         name={isExpanded ? 'chevron-up' : 'chevron-down'}
@@ -121,15 +121,15 @@ const ExerciseAccordionItem: React.FC<ExerciseAccordionItemProps> = ({
 
             {isExpanded && (
                 <ExerciseBody>
-                    {setList.map((set, setIdx) => (
+                    {setList.map(set => (
                         <ExerciseSetRow
                             key={set.index}
                             setIndex={set.index}
                             reps={set.reps}
                             checked={isGroupSetCompleted(group, completedSets, set.index)}
                             weightLabel={buildGroupWeightLabel(group, exerciseWeights, set.index)}
-                            restSeconds={setIdx === setList.length - 1 ? 0 : restSeconds}
-                            onPress={() => onToggleSet(set.index, setList.length)}
+                            restSeconds={restForSet(set.index)}
+                            onPress={() => onToggleSet(set.index)}
                         />
                     ))}
                     <ExerciseNoteBlock items={buildExerciseNoteItems(group.exercises, exerciseWeights)} />

@@ -14,7 +14,7 @@ Tela principal do app após login. Vê métricas do seu treino e lista dos trein
 3. **Métricas** — 2 cards: último treino (nome do dia ou "-") e total de treinos no mês
 4. **Começar Treino** — Card destacado visível quando há planos salvos mas nenhum treino iniciado. Botão ativa `lastCompleted` no store
 5. **Próximo Treino** — Card destacado com badge "Próximo", aparece somente após o usuário ter iniciado. Mostra o próximo dia na rotação
-6. **Meus Treinos** — Accordion (inicia fechado) com todos os dias de todos os planos salvos. Cada dia é expandível mostrando exercícios com séries/reps. O próximo dia tem borda e badge amarelos
+6. **Meus Treinos** — Accordion (inicia fechado) com todos os dias de todos os planos salvos. Cada dia mostra o nome em destaque, a descrição embaixo em fonte menor e a contagem de exercícios (desde 2026-12-29; antes era "Nome - Descrição" numa linha). É expandível mostrando exercícios com séries/reps. O próximo dia tem borda e badge amarelos. Com treino em andamento, o dia dele mostra o badge **"Em execução"** com o relógio geral (desde 2026-12-29)
 
 ### Botão do accordion com treino em andamento (desde 2026-12-21)
 
@@ -73,3 +73,9 @@ Enquanto a primeira carga dos planos não terminou (`useWorkoutStore.isPlansLoad
 - **Regra do dia:** um dia é "treinado" se tem pelo menos uma sessão com `finishedAt` naquele dia, no **fuso local**. O contador do card usa a mesma função (`countSessionsInMonth`), então os dois batem quando há no máximo um treino por dia.
 - **Dados:** só `useWorkoutStore(s => s.sessions)`, já carregado na Home. Nenhuma query nova. Um treino finalizado agora entra no `sessions` pelo `finishWorkout` e aparece marcado ao voltar para a Home.
 - Detalhes: [Calendário de check-ins](../funcionalidades/calendario-checkins.md).
+
+## Badge "Em execução" (2026-12-29)
+
+- Com um treino ativo, o dia dele em "Meus Treinos" troca o badge "Próximo" por **"Em execução"** com o relógio **⏱ HH:MM:SS** embaixo (relógio geral do treino; com o treino pausado o texto vira "Pausado" e o relógio para).
+- Enquanto há treino ativo, só o dia em execução fica destacado (borda/ícone amarelos); o "Próximo" volta quando o treino termina ou é zerado.
+- Componente [`RunningWorkoutBadge`](../../src/screens/Home/components/RunningWorkoutBadge/RunningWorkoutBadge.tsx): usa `useElapsedSeconds` e `formatClock`. É separado para que só ele re-renderize a cada segundo, não a Home inteira.

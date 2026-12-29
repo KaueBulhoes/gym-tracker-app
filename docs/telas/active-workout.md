@@ -206,3 +206,31 @@ Split antes da feature (sem mudança de comportamento): a tela caiu de ~750 para
 - O "Zerar" do dia volta para a Home com `navigation.popTo('Home')`. Com `navigate`, o React Navigation 7 empilhava uma Home nova e deixava esta tela montada embaixo.
 - O `RestTimerModal` só aparece na instância em foco (`useIsFocused`). Modais nativos aparecem por cima de qualquer tela.
 - A notificação de descanso abre a tela com `navigate(..., { pop: true })` ([useRestNotificationNavigation](../../src/hooks/useRestNotificationNavigation.ts)).
+
+## Atualizações de 2026-12-29 (ajustes do treino)
+
+### Accordion
+- O botão do header virou só o texto **"Editar"** (saiu o ícone de peso). Abre o modal de edição do exercício.
+- Linha da série: `Série 1  •  Repetições: 15  •  ⏱ 60s` (antes `Série 1 x 15`). Num conjugado: `Repetições: 12 + 10`. Faixas como `8 - 10` aparecem como estão.
+- O descanso aparece e dispara **também na última série** (antes só entre séries). Vale o descanso daquela série.
+- O checkbox fica centralizado embaixo do botão de play (slot de 32px) e o texto da série começa alinhado com o nome do exercício.
+- Marcar a série N marca também as anteriores que estavam desmarcadas; o descanso começa normalmente.
+- Marcar uma série sem ter apertado o play inicia o cronômetro do exercício (sem confirmação; o exercício que estava ativo fica pausado com o tempo dele). Se a marcação já conclui o exercício, não inicia (não há tempo a medir).
+- Exercício concluído (última série marcada ou "Finalizar exercício") **fecha o accordion**. Exercício já concluído que o usuário reabre continua aberto.
+
+### Modal de edição (antigo modal de carga)
+- Grade com colunas **Série / Carga / Descanso**. Carga e descanso são caixas editáveis (fundo mais escuro que o card, `theme.colors.background`, com borda); toque edita direto.
+- Lixeira no fim de cada linha exclui a série (a última que sobrar não pode ser excluída). **"+ Adicionar Série"** abaixo das linhas copia repetições, carga e descanso da última série.
+- "Cargas diferentes por série" continua: desligado, editar qualquer linha muda a carga de todas.
+- Num conjugado, cada aba tem suas séries; o descanso de uma série é editado nos dois exercícios ao mesmo tempo (o descanso do par é um só).
+- As mudanças valem **só para a sessão** (o plano não muda) e ficam em `ExerciseWeight.setReps` / `ExerciseWeight.rests`. As séries marcadas acompanham a série certa quando outras são excluídas (`remapCompletedSets`).
+- Observação, Cancelar/X (descartam) e Salvar seguem iguais. O card passou de 300px fixos para `max-width: 340px`.
+
+| Recurso | Tipo | Descrição |
+|---------|------|-----------|
+| `SetGridRow` | Componente | Linha da grade (número, carga, descanso, excluir) — `src/screens/Workout/components/SetGridRow/` |
+| `utils/setOverrides.ts` | Util | `applySetOverride` (exercício da sessão), `getSetRest`, `remapCompletedSets`, `toWeightModalExercises` (testados) |
+| `utils/weightInputs.ts` | Util | Estado do modal em linhas (`rows`) e operações `addSetRow`, `removeSetRow`, `updateRowWeight`, `updateRowRest`, `setDifferentWeights`, `toSetSources` (testados) |
+| `utils/workoutTimer.ts` | Util | `formatClock` (HH:MM:SS), compartilhado com a Home |
+| `useWorkoutStore.setActiveExerciseWeight(weight, setSources?)` | Store | Grava o `ExerciseWeight` inteiro e remapeia as séries marcadas |
+| `workout_session_weights.set_reps` / `rests` | Tabela | Migration 011, ver [workout_session_weights](../banco/workout-session-weights.md) |
