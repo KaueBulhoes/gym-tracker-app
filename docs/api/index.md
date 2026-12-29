@@ -38,6 +38,6 @@ Documentação detalhada de cada tabela em [docs/banco/](../banco/index.md).
 | [workout_plan_exercises](../banco/workout-plan-exercises.md) | Integrada | workoutService | Exercícios de cada dia |
 | [exercise_rep_schemes](../banco/exercise-rep-schemes.md) | Integrada | workoutService | Blocos de reps (drop sets) |
 | [workout_sessions](../banco/workout-sessions.md) | Integrada | workoutService | Sessões de treino finalizadas |
-| [workout_session_weights](../banco/workout-session-weights.md) | Integrada | workoutService | Cargas por exercício por sessão |
+| [workout_session_weights](../banco/workout-session-weights.md) | Integrada (migration 011 pendente) | workoutService | Cargas, observação, séries e descanso por série, por sessão |
 | [workout_session_feedback](../banco/workout-session-feedback.md) | Integrada | workoutService | Feedback da sessão (intensidade, exercícios difíceis, comentário) |
 | [exercises](../banco/exercises.md) | A criar (migrations 003/004) | exerciseService | Catálogo global de exercícios |

@@ -82,6 +82,10 @@ export type WeightRow = {
    * `note` is null; never written. Will be dropped by a future migration.
    */
   notes?: string[] | null;
+  /** Reps of each set when changed in the session (migration 011). Null = plan. */
+  set_reps?: string[] | null;
+  /** Rest (s) after each set when changed in the session (migration 011). Null = default. */
+  rests?: string[] | null;
   created_at: string;
 };
 

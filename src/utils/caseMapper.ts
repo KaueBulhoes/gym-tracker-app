@@ -293,6 +293,9 @@ export const weightToRow = (
   // Omitted (column stays null) when there is no note. The deprecated
   // `notes` column is never written.
   ...withNote(normalizeNote(weight.note)),
+  // Sent only when customized, so inserts keep working before migration 011.
+  ...(weight.setReps?.length ? { set_reps: weight.setReps } : {}),
+  ...(weight.rests?.length ? { rests: weight.rests } : {}),
 });
 
 export const exerciseTimeToRow = (
@@ -344,6 +347,8 @@ export const rowToSession = (
       // Falls back to the deprecated per-set notes (sessions saved
       // between migrations 009 and 010).
       ...withNote(normalizeNote(w.note) ?? legacyNotesToNote(w.notes)),
+      ...(w.set_reps?.length ? { setReps: w.set_reps } : {}),
+      ...(w.rests?.length ? { rests: w.rests } : {}),
     })),
     feedback: feedbackRow ? rowToFeedback(feedbackRow) : null,
     exerciseDurations: row.workout_session_exercise_times?.map(t => ({

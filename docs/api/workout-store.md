@@ -56,7 +56,11 @@
 ### `startLastWorkout(): void`
 - **O que faz:** Marca o primeiro dia do último plano como `lastCompleted`
 
-### `setActiveExerciseWeight(exerciseId, exerciseName, uniform, weights, note?): void`
+### `setActiveExerciseWeight(weight, setSources?): void` (assinatura nova em 2026-12-29)
+- Recebe o `ExerciseWeight` inteiro (carga, `note`, `setReps`, `rests`). A nota continua normalizada (trim; vazia = omitida).
+- `setSources?: (number | null)[]` — índice antigo de cada série (null = adicionada no modal). Quando vem, `completedSets` do exercício é remapeado (`remapCompletedSets`): série marcada continua marcada mesmo se outra antes dela foi excluída. Usado pelo "Salvar" do modal; o pré-preenchimento não passa.
+
+#### Histórico: `setActiveExerciseWeight(exerciseId, exerciseName, uniform, weights, note?)`
 - Grava a carga do exercício no `activeWorkout.exerciseWeights` e no AsyncStorage.
 - Desde 2026-12-23 aceita `note?: string` (observação do exercício, texto único). É gravada com trim; vazia ou `undefined` = o campo não é gravado. (A primeira versão do mesmo dia usava `notes?: string[]` por série.) Chamada pelo "Salvar" do modal de carga e pelo pré-preenchimento a partir da última sessão do mesmo plano + dia.
 

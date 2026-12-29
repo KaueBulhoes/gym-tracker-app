@@ -22,3 +22,4 @@ Registro cronológico do progresso do projeto.
 - [2026-12-20](2026-12-20.md) — Instruções em PT-BR (349 exercícios) + modal de detalhe do exercício
 - [2026-12-21](2026-12-21.md) — Teste na academia: fix dos bugs (timers por timestamp, header, retomar treino, status bar, teclado) + Lote A (cronômetro por exercício, modal de carga, loaders, confirmação ao desmarcar, ícone)
 - [2026-12-23](2026-12-23.md) — Teste na academia 2: desmarcar série de exercício concluído, teclado em modais e formulários, salvar treino mais rápido (timeout e retry sem duplicar), vibrar com a tela bloqueada (alarme exato); calendário de check-ins na Home e observação por série
+- [2026-12-29](2026-12-29.md) — Ajustes do treino ativo: modal de edição em grade (séries e descanso por série, migration 011), rótulo de série, descanso na última série, marcar séries anteriores, play automático ao marcar, accordion fecha ao concluir, "Em execução" na Home
