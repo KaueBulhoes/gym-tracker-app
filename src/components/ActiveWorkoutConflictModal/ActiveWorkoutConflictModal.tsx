@@ -2,7 +2,7 @@ import React from 'react';
 import { Modal } from 'react-native';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useTheme } from 'styled-components/native';
-import Button from '../../../../components/Button';
+import Button from '../Button';
 import {
   Card,
   CloseButton,

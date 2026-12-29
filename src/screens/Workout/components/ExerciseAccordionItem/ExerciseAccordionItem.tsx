@@ -96,9 +96,10 @@ const ExerciseAccordionItem: React.FC<ExerciseAccordionItemProps> = ({
                     </PlayButton>
                 )}
                 <ExerciseInfo>
-                    <ExerciseName $done={done}>{groupName}</ExerciseName>
+                    {/* Single lines keep every card the same height. */}
+                    <ExerciseName $done={done} numberOfLines={1}>{groupName}</ExerciseName>
                     <ExerciseMetaRow>
-                        <ExerciseMeta>{buildGroupSchemeLabel(group)}</ExerciseMeta>
+                        <ExerciseMeta numberOfLines={1}>{buildGroupSchemeLabel(group)}</ExerciseMeta>
                         <ExerciseTimerBadge timer={timer} recordedSeconds={recordedSeconds} />
                     </ExerciseMetaRow>
                 </ExerciseInfo>

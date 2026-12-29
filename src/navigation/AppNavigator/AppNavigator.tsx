@@ -13,6 +13,7 @@ import AddWorkoutExercisesScreen from '../../screens/Workout/AddWorkoutExercises
 import AddWorkoutPlanScreen from '../../screens/Workout/AddWorkoutPlanScreen';
 import WorkoutDayScreen from '../../screens/Workout/WorkoutDayScreen';
 import WorkoutFeedbackScreen from '../../screens/Workout/WorkoutFeedbackScreen';
+import WorkoutOverviewScreen from '../../screens/Workout/WorkoutOverviewScreen';
 import WorkoutPlansScreen from '../../screens/Workout/WorkoutPlansScreen';
 import { useRestNotificationNavigation } from '../../hooks/useRestNotificationNavigation';
 import { useProfileStore } from '../../stores/profileStore';
@@ -59,6 +60,7 @@ const AppNavigator: React.FC = () => {
             <Stack.Screen name="AddWorkoutPlan" component={AddWorkoutPlanScreen} />
             <Stack.Screen name="AddWorkoutExercises" component={AddWorkoutExercisesScreen} />
             <Stack.Screen name="WorkoutDay" component={WorkoutDayScreen} />
+            <Stack.Screen name="WorkoutOverview" component={WorkoutOverviewScreen} />
             <Stack.Screen name="ActiveWorkout" component={ActiveWorkoutScreen} />
             <Stack.Screen name="WorkoutFeedback" component={WorkoutFeedbackScreen} />
             <Stack.Screen name="Statistics" component={StatisticsScreen} />

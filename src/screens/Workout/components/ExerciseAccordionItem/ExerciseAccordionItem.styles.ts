@@ -39,10 +39,12 @@ export const DoneMark = styled.View`
 
 export const ExerciseInfo = styled.View`
   flex: 1;
+  margin-right: ${spacing.xs}px;
 `;
 
 export const ExerciseName = styled.Text<{ $done: boolean }>`
   font-size: ${typography.bodyBold.fontSize}px;
+  line-height: ${typography.bodyBold.lineHeight}px;
   font-weight: ${typography.bodyBold.fontWeight};
   color: ${({ $done, theme }) =>
     $done ? theme.colors.success : theme.colors.text};
@@ -51,13 +53,15 @@ export const ExerciseName = styled.Text<{ $done: boolean }>`
 export const ExerciseMetaRow = styled.View`
   flex-direction: row;
   align-items: center;
-  flex-wrap: wrap;
+  height: ${typography.caption.lineHeight}px;
   gap: ${spacing.sm}px;
   margin-top: ${spacing.xxs}px;
 `;
 
 export const ExerciseMeta = styled.Text`
+  flex-shrink: 1;
   font-size: ${typography.caption.fontSize}px;
+  line-height: ${typography.caption.lineHeight}px;
   font-weight: ${typography.caption.fontWeight};
   color: ${({ theme }) => theme.colors.textSecondary};
 `;

@@ -25,7 +25,8 @@ Executa um treino em tempo real. Vê o cronômetro total do treino (hh:mm:ss) no
 
 ## Header
 
-- `HeaderLeft` e `HeaderRight` têm a mesma largura (44px, só o botão voltar) para manter o cronômetro centralizado. O `HeaderCenter` é uma linha: com o descanso minimizado, a caixa (`RestHeaderBadge`, F2) fica logo à direita do cronômetro geral, alinhada verticalmente, e uma cópia invisível dela (`RestBadgeGhost`) à esquerda mantém o cronômetro no centro. Em telas estreitas o cronômetro encolhe (`adjustsFontSizeToFit`).
+- Desde 2026-12-29 o header junta **título do dia** (`h2`, 1 linha), **descrição** (até 2 linhas) e, abaixo, o **cronômetro geral** menor (20px). A altura do header segue o conteúdo (não usa mais a altura fixa dos outros headers).
+- `HeaderLeft` e `HeaderRight` têm a mesma largura (44px, só o botão voltar) para manter a coluna central centralizada. O cronômetro fica numa linha própria (`ClockRow`): com o descanso minimizado, a caixa (`RestHeaderBadge`, F2) fica logo à direita do cronômetro geral, alinhada verticalmente, e uma cópia invisível dela (`RestBadgeGhost`) à esquerda mantém o cronômetro no centro. Em telas estreitas o cronômetro encolhe (`adjustsFontSizeToFit`).
 - `TimerText` usa `numberOfLines={1}` + `adjustsFontSizeToFit` como rede de segurança; `00:04:04` e `01:23:45` cabem numa linha em 360dp.
 
 ## Dados e integrações
@@ -102,7 +103,7 @@ Executa um treino em tempo real. Vê o cronômetro total do treino (hh:mm:ss) no
 - O `RestTimerModal` tem um botão só com ícone (`arrow-collapse`, `accessibilityLabel="Minimizar descanso"`) no canto superior direito do card, além de "Pular".
 - Ao minimizar, o card anima com `Animated` (escala 1 → 0,25 + translação, 300 ms, `useNativeDriver`) até a posição da caixinha no header, e o overlay some junto. A posição é calculada com `measureInWindow` no `onLayout` do cronômetro geral (borda direita + gap + meia caixa), em `useRestMinimizeTarget`. No Android soma `StatusBar.currentHeight`, porque o modal é `statusBarTranslucent` e começa em y = 0. Sem medição, usa o canto superior direito.
 - Com o descanso minimizado, o modal não fica montado: não há overlay e dá para abrir o modal de carga e marcar séries.
-- No `HeaderRight` aparece o `RestHeaderBadge` (ícone `timer-outline` + `mm:ss`). Tocar nele reabre o modal com a animação inversa.
+- Ao lado do cronômetro geral (linha `ClockRow` do header) aparece o `RestHeaderBadge` (ícone `timer-outline` + `mm:ss`). Tocar nele reabre o modal com a animação inversa.
 - O estado fica em `activeWorkout.rest.minimized` (persistido). Sair da tela e voltar mantém o descanso minimizado.
 - O descanso acabou minimizado: a caixinha some (e vibra, F3). Um novo descanso sempre começa com o modal aberto.
 - O voltar do Android com o modal aberto agora **minimiza** em vez de pular (antes pulava o descanso sem querer).
@@ -250,3 +251,12 @@ Split antes da feature (sem mudança de comportamento): a tela caiu de ~750 para
 - Espelho de "marcar a série N marca as anteriores": **desmarcar a série N desmarca ela e todas as seguintes** (`uncheckFrom` em `useActiveExercise`, nos dois exercícios de um conjugado).
 - Exercício em andamento: desmarca direto. Exercício concluído: continua pedindo confirmação (B3). O título vira "Desmarcar séries?" e a mensagem diz "As séries N a M de {exercício} serão desmarcadas…" quando há mais de uma. Para a última série, o texto continua no singular.
 - Novo helper `countGroupSets(group)` em `src/utils/exerciseGroups.ts` (número de linhas de séries do grupo; num par, o exercício com mais séries), testado.
+
+### Ajuste 2026-12-29 — header com título, card de progresso e accordions iguais
+
+- **Header:** título e descrição do dia saíram da seção abaixo do header e foram para dentro dele, acima do cronômetro geral (agora menor). O descanso minimizado continua à direita do cronômetro; a animação de minimizar mira o mesmo ponto (medido no `onLayout` do cronômetro, `useRestMinimizeTarget` sem mudança).
+- **Card de progresso** (fixo abaixo do header, `WorkoutStatsBar` com `compact`): duas colunas.
+  - **Volume** — soma de carga × repetições das séries **marcadas** (`computeWorkoutProgress` em `src/utils/workoutProgress.ts`). Reps em faixa (`8-10`) usam o primeiro número; reps sem número (`falha`) e séries sem carga somam 0. Exibido arredondado com separador de milhar (`1.250 kg`).
+  - **Séries** — `feitas/total`, contando as séries da sessão (já com as séries adicionadas/removidas no modal de edição).
+- **Accordion com altura padrão:** nome do exercício (ou do par conjugado) e esquema de séries em **uma linha** cada, com reticências; a linha do esquema tem altura fixa com ou sem o mini-cronômetro. Todos os cards fechados ficam com a mesma altura. O nome completo continua no `accessibilityLabel` e no modal de edição.
+
