@@ -1,4 +1,4 @@
-import styled from 'styled-components/native';
+import styled, { type DefaultTheme } from 'styled-components/native';
 import { spacing, typography } from '../../../constants';
 
 export const Container = styled.View`
@@ -51,7 +51,7 @@ export const ProfileButton = styled.Pressable`
 export const ContentArea = styled.View<{ $bottomInset: number }>`
   padding-horizontal: ${spacing.screenHorizontal}px;
   padding-top: ${spacing.lg}px;
-  padding-bottom: ${({ $bottomInset }) => 100 + $bottomInset}px;
+  padding-bottom: ${({ $bottomInset }) => spacing.xl + $bottomInset}px;
   gap: ${spacing.base}px;
 `;
 
@@ -139,67 +139,34 @@ export const SectionTitle = styled.Text`
   margin-top: ${spacing.sm}px;
 `;
 
-export const BottomBar = styled.View<{ $bottomInset: number }>`
-  position: absolute;
-  bottom: ${({ $bottomInset }) => $bottomInset}px;
-  left: 0;
-  right: 0;
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-around;
-  padding-vertical: ${spacing.sm}px;
-  padding-bottom: ${spacing.md}px;
-  background-color: ${({ theme }) => theme.colors.backgroundElevated};
-  border-top-width: 1px;
-  border-top-color: ${({ theme }) => theme.colors.neutral600};
-`;
-
-export const BottomBarButton = styled.Pressable`
-  align-items: center;
-  justify-content: center;
-  gap: ${spacing.xxs}px;
-  flex: 1;
-`;
-
-export const BottomBarLabel = styled.Text`
-  font-size: ${typography.small.fontSize}px;
-  font-weight: ${typography.small.fontWeight};
-  color: ${({ theme }) => theme.colors.neutral300};
-`;
-
-export const BottomBarStartButton = styled.Pressable<{ $disabled?: boolean }>`
-  align-items: center;
-  justify-content: center;
-  width: 64px;
-  height: 64px;
-  border-radius: 32px;
-  background-color: ${({ theme }) => theme.colors.primary};
-  margin-top: -${spacing.xl}px;
-  elevation: 6;
-  shadow-color: ${({ theme }) => theme.colors.primary};
-  shadow-offset: 0px 4px;
-  shadow-opacity: 0.35;
-  shadow-radius: 8px;
-  opacity: ${({ $disabled }) => ($disabled ? 0.4 : 1)};
-`;
-
-export const BottomBarStartLabel = styled.Text`
-  font-size: 10px;
-  font-weight: ${typography.bodyBold.fontWeight};
-  color: ${({ theme }) => theme.colors.textInverse};
-  margin-top: 1px;
-`;
-
 export const WorkoutList = styled.View`
   gap: ${spacing.sm}px;
 `;
 
-export const WorkoutAccordion = styled.Pressable<{ $isNext: boolean }>`
+/**
+ * Highlight of a workout day: 'next' = day of the rotation (yellow),
+ * 'running' = workout in progress (green, 2026-12-29), 'default' = others.
+ */
+export type DayTone = 'default' | 'next' | 'running';
+
+const toneColor = (tone: DayTone, theme: DefaultTheme, fallback: string): string => {
+  if (tone === 'running') {
+    return theme.colors.success;
+  }
+  return tone === 'next' ? theme.colors.primary : fallback;
+};
+
+const TONE_TINT: Record<DayTone, string | null> = {
+  default: null,
+  next: 'rgba(255, 214, 10, 0.15)',
+  running: 'rgba(34, 197, 94, 0.15)',
+};
+
+export const WorkoutAccordion = styled.Pressable<{ $tone: DayTone }>`
   background-color: ${({ theme }) => theme.colors.backgroundElevated};
   border-radius: ${spacing.cardRadius}px;
   border-width: 1px;
-  border-color: ${({ $isNext, theme }) =>
-    $isNext ? theme.colors.primary : theme.colors.neutral600};
+  border-color: ${({ $tone, theme }) => toneColor($tone, theme, theme.colors.neutral600)};
   overflow: hidden;
 `;
 
@@ -216,12 +183,12 @@ export const WorkoutAccordionLeft = styled.View`
   flex: 1;
 `;
 
-export const WorkoutIconContainer = styled.View<{ $isNext: boolean }>`
+/** Play button of the day (replaces the footer's "Começar", 2026-12-29). */
+export const WorkoutPlayButton = styled.Pressable<{ $tone: DayTone }>`
   width: 44px;
   height: 44px;
   border-radius: 22px;
-  background-color: ${({ $isNext, theme }) =>
-    $isNext ? 'rgba(255, 214, 10, 0.15)' : theme.colors.backgroundHighlight};
+  background-color: ${({ $tone, theme }) => TONE_TINT[$tone] ?? theme.colors.backgroundHighlight};
   align-items: center;
   justify-content: center;
   margin-right: ${spacing.md}px;
@@ -231,11 +198,10 @@ export const WorkoutAccordionInfo = styled.View`
   flex: 1;
 `;
 
-export const WorkoutAccordionTitle = styled.Text<{ $isNext: boolean }>`
+export const WorkoutAccordionTitle = styled.Text<{ $tone: DayTone }>`
   font-size: ${typography.bodyBold.fontSize}px;
   font-weight: ${typography.bodyBold.fontWeight};
-  color: ${({ $isNext, theme }) =>
-    $isNext ? theme.colors.primary : theme.colors.text};
+  color: ${({ $tone, theme }) => toneColor($tone, theme, theme.colors.text)};
 `;
 
 /** Day description ("Costas, Deltoide Posterior e Bíceps"), below the name. */
@@ -386,22 +352,6 @@ export const ProfileMenuItem = styled.Pressable`
   padding-left: ${spacing.md}px;
   padding-right: ${spacing.sm}px;
   padding-vertical: ${spacing.md}px;
-`;
-
-export const ProfileMenuToggleRow = styled.View`
-  flex-direction: row;
-  align-items: center;
-  gap: ${spacing.sm}px;
-  padding-left: ${spacing.md}px;
-  padding-right: ${spacing.sm}px;
-  padding-vertical: ${spacing.md}px;
-`;
-
-export const ProfileMenuToggleLabel = styled.Text`
-  flex: 1;
-  font-size: ${typography.body.fontSize}px;
-  font-weight: ${typography.body.fontWeight};
-  color: ${({ theme }) => theme.colors.text};
 `;
 
 export const ProfileMenuItemText = styled.Text<{ $danger?: boolean }>`

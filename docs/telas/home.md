@@ -9,7 +9,7 @@ Tela principal do app após login. Vê métricas do seu treino e lista dos trein
 
 ## Seções
 
-1. **Header** (fixo, fora do scroll; altura = status bar + `headerTopGap` + `headerBodyHeight`, igual às outras telas) — Boas-vindas com nome do usuário e botão de perfil, que abre o menu com: Editar perfil, Exercícios, Dark/Light Mode, Manter tela ativa e Sair
+1. **Header** (fixo, fora do scroll; altura = status bar + `headerTopGap` + `headerBodyHeight`, igual às outras telas) — Boas-vindas com nome do usuário e botão de perfil, que abre o menu com: Configurações, Fichas, Estatísticas, Exercícios e Sair (desde 2026-12-29; antes: Editar perfil, Exercícios, Dark/Light Mode, Manter tela ativa e Sair)
 2. **Meta Semanal** — Card roxo com progresso X/Y, barra de progresso e texto motivacional
 3. **Métricas** — 2 cards: último treino (nome do dia ou "-") e total de treinos no mês
 4. **Começar Treino** — Card destacado visível quando há planos salvos mas nenhum treino iniciado. Botão ativa `lastCompleted` no store
@@ -44,14 +44,14 @@ No modal: **Retomar {dia}** abre o treino ativo; **Zerar e começar este** chama
 
 - `Card` — variantes purple (meta) e highlighted (próximo treino / começar)
 - `ProgressBar` — barra de progresso da meta semanal
-- `Button` — "Começar Treino" / "Retomar treino"
+- `Button` — botões do modal de ficha vencida (o "Começar Treino" / "Retomar treino" do accordion saiu em 2026-12-29)
 - `ActiveWorkoutConflictModal` (`src/screens/Home/components/`) — modal compacto (padding 16px, botões `size="sm"`, X no canto superior direito) de escolha entre retomar o treino ativo ou zerar e começar outro dia
 - `MaterialCommunityIcons` — ícones (target, dumbbell, chevron, account)
 
 ## Navegação
 
 - **Vem de:** RootNavigator (quando há sessão ativa)
-- **Vai para:** [Adicionar Plano de Treino](add-workout-plan.md) (FAB +) | [Configurações](settings.md) (menu → Editar perfil) | [Exercícios](exercicios.md) (menu → Exercícios) | LoginScreen (logout)
+- **Vai para:** [Adicionar Plano de Treino](add-workout-plan.md) (FAB +) | [Configurações](settings.md) (menu → Configurações) | [Fichas](workout-plans.md) (menu → Fichas) | [Estatísticas](statistics.md) (menu → Estatísticas) | [Treino Ativo](active-workout.md) (play do dia) | [Exercícios](exercicios.md) (menu → Exercícios) | LoginScreen (logout)
 
 ## Loader (2026-12-21)
 
@@ -76,6 +76,26 @@ Enquanto a primeira carga dos planos não terminou (`useWorkoutStore.isPlansLoad
 
 ## Badge "Em execução" (2026-12-29)
 
-- Com um treino ativo, o dia dele em "Meus Treinos" troca o badge "Próximo" por **"Em execução"** com o relógio **⏱ HH:MM:SS** embaixo (relógio geral do treino; com o treino pausado o texto vira "Pausado" e o relógio para).
+- Com um treino ativo, o dia dele em "Meus Treinos" troca o badge "Próximo" por **"Em execução"** com o relógio **HH:MM:SS** embaixo (sem ícone desde 2026-12-29) (relógio geral do treino; com o treino pausado o texto vira "Pausado" e o relógio para).
 - Enquanto há treino ativo, só o dia em execução fica destacado (borda/ícone amarelos); o "Próximo" volta quando o treino termina ou é zerado.
 - Componente [`RunningWorkoutBadge`](../../src/screens/Home/components/RunningWorkoutBadge/RunningWorkoutBadge.tsx): usa `useElapsedSeconds` e `formatClock`. É separado para que só ele re-renderize a cada segundo, não a Home inteira.
+
+## Sem rodapé, play no card do dia (2026-12-29)
+
+- O rodapé (Fichas · Começar · Estatísticas) foi removido. Fichas e Estatísticas foram para o menu do perfil; o conteúdo ganhou o espaço de baixo (`ContentArea` com `padding-bottom` de `spacing.xl` + inset).
+- O ícone de halter de cada dia em "Meus Treinos" virou um **botão de play** (`WorkoutPlayButton`, mesmo círculo de 44px, amarelo no dia em destaque). Tocar no play faz o que o "Começar Treino" fazia: abre o dia, retoma se ele já está em andamento ou mostra o `ActiveWorkoutConflictModal` se outro dia está em andamento. Tocar no resto do card só abre/fecha a lista de exercícios.
+- O botão "Começar Treino" / "Retomar treino" dentro do accordion foi removido.
+- "Editar perfil" virou **Configurações**. "Light Mode" e "Manter tela ativa" saíram do menu e foram para a aba Preferências das [Configurações](settings.md).
+
+| Situação | Play do dia | Ação |
+|----------|-------------|------|
+| Sem treino ativo | "Começar {dia}" | Abre o dia |
+| Dia do treino ativo | "Retomar {dia}" | Abre o treino ativo |
+| Outro dia, com treino ativo | "Começar {dia}" | `ActiveWorkoutConflictModal` |
+
+## Cor e botão do dia em execução (2026-12-29)
+
+- Três tons para o card do dia (`DayTone` em `HomeScreen.styles.ts`): **amarelo** = próximo da rotação ("treino do dia"), **verde** (`colors.success`) = treino em execução, roxo/neutro = demais. Borda, título, círculo do botão e badge seguem o tom.
+- No dia em execução o play vira uma **seta →** (`arrow-right`, "Retomar {dia}"), indicando voltar para o treino.
+- Com cores diferentes, o "Próximo" amarelo volta a aparecer em outro dia enquanto um treino está em execução (antes ficava escondido para não destacar dois cards da mesma cor).
+- `RunningWorkoutBadge` agora verde e sem o ícone de relógio.

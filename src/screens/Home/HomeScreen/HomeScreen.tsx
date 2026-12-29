@@ -1,7 +1,7 @@
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useState } from 'react';
-import { LayoutAnimation, Modal, Platform, StatusBar, Switch, TextInput, UIManager } from 'react-native';
+import { LayoutAnimation, Modal, Platform, StatusBar, TextInput, UIManager } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useTheme } from 'styled-components/native';
@@ -15,11 +15,6 @@ import CheckInCalendar from '../components/CheckInCalendar';
 import MonthlyTotalCard from '../components/MonthlyTotalCard';
 import { countSessionsInMonth } from '../../../utils/checkInCalendar';
 import {
-  BottomBar,
-  BottomBarButton,
-  BottomBarLabel,
-  BottomBarStartButton,
-  BottomBarStartLabel,
   Container,
   ContentArea,
   GoalCount,
@@ -60,19 +55,17 @@ import {
   WorkoutDetailRow,
   WorkoutDetailScheme,
   WorkoutDetailText,
-  WorkoutIconContainer,
+  WorkoutPlayButton,
   WorkoutList,
   ProfileMenuOverlay,
   ProfileMenuCard,
   ProfileMenuItem,
   ProfileMenuItemText,
   ProfileMenuDivider,
-  ProfileMenuToggleRow,
-  ProfileMenuToggleLabel,
+  type DayTone,
 } from './HomeScreen.styles';
 import { useHomeStats, type HomeStatKey } from '../../../hooks/useHomeStats';
 import { useAuthStore } from '../../../stores/authStore';
-import { useKeepAwakeStore } from '../../../stores/keepAwakeStore';
 import { useProfileStore } from '../../../stores/profileStore';
 import { useThemeStore } from '../../../stores/themeStore';
 import { useWorkoutStore } from '../../../stores/workoutStore';
@@ -85,6 +78,16 @@ if (
 ) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
 }
+
+type ProfileMenuRoute = 'Settings' | 'WorkoutPlans' | 'Statistics' | 'Exercises';
+
+/** Profile menu entries (the footer was removed on 2026-12-29). */
+const PROFILE_MENU_LINKS: { route: ProfileMenuRoute; label: string; icon: string }[] = [
+  { route: 'Settings', label: 'Configurações', icon: 'cog-outline' },
+  { route: 'WorkoutPlans', label: 'Fichas', icon: 'clipboard-text-outline' },
+  { route: 'Statistics', label: 'Estatísticas', icon: 'chart-line' },
+  { route: 'Exercises', label: 'Exercícios', icon: 'dumbbell' },
+];
 
 const getWeekStart = (): string => {
   const now = new Date();
@@ -107,12 +110,8 @@ const HomeScreen: React.FC = () => {
   const cancelActiveWorkout = useWorkoutStore(state => state.cancelActiveWorkout);
   const profile = useProfileStore(state => state.profile);
   const sessions = useWorkoutStore(state => state.sessions);
-  const themeMode = useThemeStore(state => state.mode);
   const isThemeLoaded = useThemeStore(state => state.isLoaded);
   const loadTheme = useThemeStore(state => state.loadTheme);
-  const toggleTheme = useThemeStore(state => state.toggleTheme);
-  const keepAwakeEnabled = useKeepAwakeStore(state => state.enabled);
-  const setKeepAwake = useKeepAwakeStore(state => state.setEnabled);
 
   const weeklyTarget = profile?.weeklyGoal ?? 5;
   const weekStart = getWeekStart();
@@ -240,8 +239,6 @@ const HomeScreen: React.FC = () => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
     setExpandedWorkout(prev => (prev === key ? null : key));
   };
-
-  const startButtonLabel = activeWorkout ? 'Voltar' : 'Começar';
 
   const openWorkout = (fallbackPlanId: string, fallbackDayName: string) => {
     if (activeWorkout) {
@@ -387,31 +384,42 @@ const HomeScreen: React.FC = () => {
                 {allDays.map(day => {
                   const key = `${day.planId}-${day.name}`;
                   const isRunning = isActiveDay(day.planId, day.name);
-                  // With a workout in progress, its day replaces "Próximo".
-                  const isNext = activeWorkout
-                    ? isRunning
-                    : nextDay?.planId === day.planId && nextDay?.name === day.name;
+                  const isNext = !isRunning && nextDay?.planId === day.planId && nextDay?.name === day.name;
+                  let tone: DayTone = 'default';
+                  if (isRunning) {
+                    tone = 'running';
+                  } else if (isNext) {
+                    tone = 'next';
+                  }
+                  const toneIconColor = { default: colors.secondary, next: colors.primary, running: colors.success }[tone];
                   const isExpanded = expandedWorkout === key;
                   const exerciseCount = day.exercises.length;
 
                   return (
                     <WorkoutAccordion
                       key={key}
-                      $isNext={isNext}
+                      $tone={tone}
                       onPress={() => toggleWorkout(key)}
                       accessibilityLabel={day.name}
                     >
                       <WorkoutAccordionHeader>
                         <WorkoutAccordionLeft>
-                          <WorkoutIconContainer $isNext={isNext}>
+                          <WorkoutPlayButton
+                            $tone={tone}
+                            onPress={() => handleAccordionStart(day.planId, day.name)}
+                            hitSlop={4}
+                            accessibilityRole="button"
+                            accessibilityLabel={isRunning ? `Retomar ${day.name}` : `Começar ${day.name}`}
+                          >
+                            {/* In progress: an arrow back into the workout, not "play". */}
                             <MaterialCommunityIcons
-                              name="dumbbell"
-                              size={spacing.iconSize.md}
-                              color={isNext ? colors.primary : colors.secondary}
+                              name={isRunning ? 'arrow-right' : 'play'}
+                              size={isRunning ? 24 : 26}
+                              color={toneIconColor}
                             />
-                          </WorkoutIconContainer>
+                          </WorkoutPlayButton>
                           <WorkoutAccordionInfo>
-                            <WorkoutAccordionTitle $isNext={isNext}>
+                            <WorkoutAccordionTitle $tone={tone}>
                               {day.name}
                             </WorkoutAccordionTitle>
                             {day.description ? (
@@ -424,7 +432,7 @@ const HomeScreen: React.FC = () => {
                         </WorkoutAccordionLeft>
                         <WorkoutAccordionRight>
                           {isRunning && <RunningWorkoutBadge />}
-                          {isNext && !isRunning && <NextBadge><NextBadgeText>Próximo</NextBadgeText></NextBadge>}
+                          {isNext && <NextBadge><NextBadgeText>Próximo</NextBadgeText></NextBadge>}
                           <MaterialCommunityIcons
                             name={isExpanded ? 'chevron-up' : 'chevron-down'}
                             size={spacing.iconSize.md}
@@ -474,11 +482,6 @@ const HomeScreen: React.FC = () => {
                               </WorkoutDetailRow>
                             );
                           })}
-                          <Button
-                            title={isActiveDay(day.planId, day.name) ? 'Retomar treino' : 'Começar Treino'}
-                            onPress={() => handleAccordionStart(day.planId, day.name)}
-                            style={{ marginTop: spacing.md }}
-                          />
                         </WorkoutAccordionBody>
                       )}
                     </WorkoutAccordion>
@@ -489,38 +492,6 @@ const HomeScreen: React.FC = () => {
           )}
         </ContentArea>
       </ScrollContent>
-
-      <BottomBar $bottomInset={insets.bottom}>
-        <BottomBarButton
-          onPress={() => navigation.navigate('WorkoutPlans')}
-          accessibilityLabel="Planos de treino"
-        >
-          <MaterialCommunityIcons name="clipboard-text-outline" size={24} color={colors.neutral300} />
-          <BottomBarLabel>Fichas</BottomBarLabel>
-        </BottomBarButton>
-
-        <BottomBarStartButton
-          $disabled={!hasPlan}
-          disabled={!hasPlan}
-          onPress={() => {
-            if (nextDay) {
-              openWorkout(nextDay.planId, nextDay.name);
-            }
-          }}
-          accessibilityLabel="Começar treino do dia"
-        >
-          <MaterialCommunityIcons name="play" size={28} color={colors.textInverse} />
-          <BottomBarStartLabel>{startButtonLabel}</BottomBarStartLabel>
-        </BottomBarStartButton>
-
-        <BottomBarButton
-          onPress={() => navigation.navigate('Statistics')}
-          accessibilityLabel="Estatísticas"
-        >
-          <MaterialCommunityIcons name="chart-line" size={24} color={colors.neutral300} />
-          <BottomBarLabel>Estatísticas</BottomBarLabel>
-        </BottomBarButton>
-      </BottomBar>
 
       <Modal
         visible={showExpiryModal}
@@ -594,67 +565,21 @@ const HomeScreen: React.FC = () => {
       >
         <ProfileMenuOverlay onPress={() => setShowProfileMenu(false)}>
           <ProfileMenuCard>
-            <ProfileMenuItem
-              onPress={() => {
-                setShowProfileMenu(false);
-                navigation.navigate('Settings');
-              }}
-              accessibilityLabel="Editar perfil"
-            >
-              <MaterialCommunityIcons name="pencil-outline" size={20} color={colors.text} />
-              <ProfileMenuItemText>Editar perfil</ProfileMenuItemText>
-            </ProfileMenuItem>
-            <ProfileMenuDivider />
-            <ProfileMenuItem
-              onPress={() => {
-                setShowProfileMenu(false);
-                navigation.navigate('Exercises');
-              }}
-              accessibilityLabel="Exercícios"
-            >
-              <MaterialCommunityIcons name="dumbbell" size={20} color={colors.text} />
-              <ProfileMenuItemText>Exercícios</ProfileMenuItemText>
-            </ProfileMenuItem>
-            <ProfileMenuDivider />
-            <ProfileMenuItem
-              onPress={() => {
-                toggleTheme().finally(() => {
-                  setShowProfileMenu(false);
-                });
-              }}
-              accessibilityLabel={themeMode === 'dark' ? 'Ativar modo claro' : 'Ativar modo escuro'}
-            >
-              <MaterialCommunityIcons
-                name={themeMode === 'dark' ? 'weather-sunny' : 'weather-night'}
-                size={20}
-                color={colors.text}
-              />
-              <ProfileMenuItemText>
-                {themeMode === 'dark' ? 'Light Mode' : 'Dark Mode'}
-              </ProfileMenuItemText>
-            </ProfileMenuItem>
-            <ProfileMenuDivider />
-            <ProfileMenuToggleRow
-              accessibilityRole="switch"
-              accessibilityLabel="Manter tela ativa"
-              accessibilityState={{ checked: keepAwakeEnabled }}
-            >
-              <MaterialCommunityIcons
-                name="lightbulb-on-outline"
-                size={20}
-                color={colors.text}
-              />
-              <ProfileMenuToggleLabel>Manter tela ativa</ProfileMenuToggleLabel>
-              <Switch
-                value={keepAwakeEnabled}
-                onValueChange={value => {
-                  setKeepAwake(value);
-                }}
-                trackColor={{ false: colors.neutral600, true: colors.primary }}
-                thumbColor={colors.onSecondary}
-              />
-            </ProfileMenuToggleRow>
-            <ProfileMenuDivider />
+            {PROFILE_MENU_LINKS.map(link => (
+              <React.Fragment key={link.route}>
+                <ProfileMenuItem
+                  onPress={() => {
+                    setShowProfileMenu(false);
+                    navigation.navigate(link.route);
+                  }}
+                  accessibilityLabel={link.label}
+                >
+                  <MaterialCommunityIcons name={link.icon} size={20} color={colors.text} />
+                  <ProfileMenuItemText>{link.label}</ProfileMenuItemText>
+                </ProfileMenuItem>
+                <ProfileMenuDivider />
+              </React.Fragment>
+            ))}
             <ProfileMenuItem
               onPress={() => {
                 setShowProfileMenu(false);
