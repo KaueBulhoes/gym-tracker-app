@@ -221,7 +221,7 @@ Split antes da feature (sem mudança de comportamento): a tela caiu de ~750 para
 ### Modal de edição (antigo modal de carga)
 - Grade com colunas **Série / Carga / Descanso**. Carga e descanso são caixas editáveis (fundo mais escuro que o card, `theme.colors.background`, com borda); toque edita direto.
 - Lixeira no fim de cada linha exclui a série (a última que sobrar não pode ser excluída). **"+ Adicionar Série"** abaixo das linhas copia repetições, carga e descanso da última série.
-- "Cargas diferentes por série" continua: desligado, editar qualquer linha muda a carga de todas.
+- "Cargas diferentes por série" continua: desligado, editar qualquer linha muda a carga de todas. **Atualizado no mesmo dia (fix):** virou **"Séries diferentes"**, ver abaixo.
 - Num conjugado, cada aba tem suas séries; o descanso de uma série é editado nos dois exercícios ao mesmo tempo (o descanso do par é um só).
 - As mudanças valem **só para a sessão** (o plano não muda) e ficam em `ExerciseWeight.setReps` / `ExerciseWeight.rests`. As séries marcadas acompanham a série certa quando outras são excluídas (`remapCompletedSets`).
 - Observação, Cancelar/X (descartam) e Salvar seguem iguais. O card passou de 300px fixos para `max-width: 340px`.
@@ -234,3 +234,19 @@ Split antes da feature (sem mudança de comportamento): a tela caiu de ~750 para
 | `utils/workoutTimer.ts` | Util | `formatClock` (HH:MM:SS), compartilhado com a Home |
 | `useWorkoutStore.setActiveExerciseWeight(weight, setSources?)` | Store | Grava o `ExerciseWeight` inteiro e remapeia as séries marcadas |
 | `workout_session_weights.set_reps` / `rests` | Tabela | Migration 011, ver [workout_session_weights](../banco/workout-session-weights.md) |
+
+### Fix 2026-12-29 — "Séries diferentes"
+
+- Bug: o switch "Cargas diferentes por série" não fazia diferença visível. Todas as linhas continuavam editáveis, e só a carga era sincronizada (o descanso não).
+- O switch virou **"Séries diferentes"**, porque o modal edita carga e descanso. Embaixo do título aparece uma dica: "A série 1 vale para todas." (desligado) ou "Carga e descanso editados em cada série." (ligado).
+- **Desligado:** só a série 1 é editável. As outras linhas ficam esmaecidas (`SetGridRow` com `locked`) e copiam a carga **e o descanso** da série 1. Desligar o switch copia a série 1 para todas.
+- **Ligado:** cada série é editada à parte.
+- Ao abrir, o switch já vem ligado se a carga é por série **ou** se os descansos salvos são diferentes entre si.
+- Adicionar e excluir séries funciona nos dois modos. Num conjugado, o descanso continua sincronizado entre os dois exercícios.
+- `updateRowRest(state, exerciseId, index, text)` ganhou `exerciseId` para saber o modo do exercício (testado em `__tests__/weightInputs.test.ts`).
+
+### Fix 2026-12-29 — desmarcar série desmarca as seguintes
+
+- Espelho de "marcar a série N marca as anteriores": **desmarcar a série N desmarca ela e todas as seguintes** (`uncheckFrom` em `useActiveExercise`, nos dois exercícios de um conjugado).
+- Exercício em andamento: desmarca direto. Exercício concluído: continua pedindo confirmação (B3). O título vira "Desmarcar séries?" e a mensagem diz "As séries N a M de {exercício} serão desmarcadas…" quando há mais de uma. Para a última série, o texto continua no singular.
+- Novo helper `countGroupSets(group)` em `src/utils/exerciseGroups.ts` (número de linhas de séries do grupo; num par, o exercício com mais séries), testado.

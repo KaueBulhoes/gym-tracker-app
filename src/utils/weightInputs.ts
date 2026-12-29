@@ -24,6 +24,10 @@ export type SetRowInput = {
 
 export type WeightInputsState = {
   rows: Record<string, SetRowInput[]>;
+  /**
+   * "Séries diferentes" per exercise. Off = every set copies the weight and
+   * rest of set 1 (only set 1 is editable in the modal).
+   */
   different: Record<string, boolean>;
   /** One free-text note per exercise ('' = no note). */
   notes: Record<string, string>;
@@ -47,7 +51,6 @@ export const buildWeightInputs = (
   exercises.forEach(ex => {
     const existing = existingWeights[ex.id];
     notes[ex.id] = existing?.note ?? '';
-    different[ex.id] = existing ? !existing.uniform : false;
     rows[ex.id] = ex.currentReps.map((reps, i) => {
       let weight = '';
       if (existing) {
@@ -61,6 +64,10 @@ export const buildWeightInputs = (
         rest: existing?.rests?.[i] ?? ex.defaultRest,
       };
     });
+    // Sets differ when weights are per set or rests are not all the same.
+    const rests = rows[ex.id].map(r => r.rest);
+    const restsDiffer = rests.some(r => r !== rests[0]);
+    different[ex.id] = (existing ? !existing.uniform : false) || restsDiffer;
   });
 
   return { rows, different, notes };
@@ -82,14 +89,16 @@ export const updateExerciseNote = (
   notes: { ...state.notes, [exerciseId]: text.slice(0, MAX_EXERCISE_NOTE_LENGTH) },
 });
 
-/** Toggles "Cargas diferentes por série"; turning it off copies the first weight. */
+/** Toggles "Séries diferentes"; turning it off copies weight and rest of set 1. */
 export const setDifferentWeights = (
   state: WeightInputsState,
   exerciseId: string,
   value: boolean,
 ): WeightInputsState => {
   const rows = state.rows[exerciseId] ?? [];
-  const next = value ? rows : rows.map(r => ({ ...r, weight: rows[0]?.weight ?? '' }));
+  const first = rows[0];
+  const next =
+    value || !first ? rows : rows.map(r => ({ ...r, weight: first.weight, rest: first.rest }));
   return { ...withRows(state, exerciseId, next), different: { ...state.different, [exerciseId]: value } };
 };
 
@@ -108,16 +117,22 @@ export const updateRowWeight = (
   return withRows(state, exerciseId, rows);
 };
 
-/** Rest of a set; in a pair it changes the same set of both exercises. */
+/**
+ * Rest of a set. With equal sets it changes every set of the exercise. In a
+ * pair, the same sets of the other exercise change too (one rest per pair).
+ */
 export const updateRowRest = (
   state: WeightInputsState,
+  exerciseId: string,
   index: number,
   text: string,
 ): WeightInputsState => {
   const cleaned = digitsOnly(text);
+  const uniform = !(state.different[exerciseId] ?? false);
+  const changes = (i: number) => uniform || i === index;
   const rows: Record<string, SetRowInput[]> = {};
   Object.entries(state.rows).forEach(([id, list]) => {
-    rows[id] = list.map((r, i) => (i === index ? { ...r, rest: cleaned } : r));
+    rows[id] = list.map((r, i) => (changes(i) ? { ...r, rest: cleaned } : r));
   });
   return { ...state, rows };
 };
